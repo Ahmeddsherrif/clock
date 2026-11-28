@@ -2293,13 +2293,16 @@ body:not(.dial24) .mark.pm i {
 
   /* Copy hosted elsewhere (GitHub Pages, a local file, a Lively wallpaper): it syncs with the Apps Script web app over HTTPS.
      Put the web app address in REMOTE_URL (it is useless without the key, so it may be public). NEVER put the key in this file:
-     open the page once with ?key=<your ACCESS_KEY> and the browser remembers it. Lively forgets storage, so give it the full address
-     with ?key=... Leave both empty when this file is the one hosted inside Apps Script. */
-  const REMOTE_URL = "https://script.google.com/macros/s/AKfycbxxoxd9XiFwz4pNGy0ABfU_TT2gjdzhf-YDb-DRrb7r0QpBSXz5eaUH_Whm83daeO1VhA/exec";   // e.g. "https://script.google.com/macros/s/XXXXXXXX/exec"  (a pasted address ending in ?key=... also works)
+     open the page with ?key=<your ACCESS_KEY> (bookmark that address; Lively gets the same address). Set REMEMBER_KEY to true
+     below if you would rather have the browser remember the key. Leave both empty when this file is the one hosted inside Apps Script. */
+  const REMOTE_URL = "";   // e.g. "https://script.google.com/macros/s/XXXXXXXX/exec"  (a pasted address ending in ?key=... also works)
   const REMOTE_KEY = "";   // the ACCESS_KEY you set in Code.gs
+  const REMEMBER_KEY = false;   // false: the key is read from the address (?key=...) every time and never saved in the browser
   const REMOTE_STORE = "analogClock.remote.v1";
   const remoteCfg = (() => {
-    let saved = {}; try { saved = JSON.parse(localStorage.getItem(REMOTE_STORE)) || {}; } catch {}
+    let saved = {};
+    if (REMEMBER_KEY) { try { saved = JSON.parse(localStorage.getItem(REMOTE_STORE)) || {}; } catch {} }
+    else { try { localStorage.removeItem(REMOTE_STORE); } catch {} }   // clear anything an earlier version saved
     const q = new URLSearchParams(location.search);
     const qUrl = (q.get("url") || "").trim(), qKey = (q.get("key") || "").trim();
     let url = qUrl || REMOTE_URL.trim() || saved.url || "", key = qKey || REMOTE_KEY.trim() || saved.key || "";
@@ -2308,7 +2311,7 @@ body:not(.dial24) .mark.pm i {
       if (!key && u.searchParams.get("key")) key = u.searchParams.get("key");
       u.search = ""; u.hash = ""; url = u.href;
     } catch { url = ""; }
-    if (!isAppsScriptRuntime && (qUrl || qKey)) {   // remember it in this browser and take the key out of the address bar
+    if (REMEMBER_KEY && !isAppsScriptRuntime && (qUrl || qKey)) {   // remember it in this browser and take the key out of the address bar
       try { localStorage.setItem(REMOTE_STORE, JSON.stringify({ url, key })); } catch {}
       try { q.delete("key"); q.delete("url"); const rest = q.toString(); history.replaceState(null, "", location.pathname + (rest ? "?" + rest : "") + location.hash); } catch {}
     }
