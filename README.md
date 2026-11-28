@@ -9,7 +9,7 @@ Files: `index.html` (the page), `Code.gs` (the sync server), `SETUP.md` (this fi
 ## 1. Deploy the sync server (Apps Script)
 
 1. Go to <https://script.google.com> and click **New project**.
-2. Paste `Code.gs` over the default file. Change `ACCESS_KEY` to a long random string (letters and digits only, 16+ characters). Write it down.
+2. Paste `Code.gs` over the default file (it must contain the `doPost` function: the sync stops working without it). Change `ACCESS_KEY` to a long random string (letters and digits only, 16+ characters). Write it down.
 3. Select the `authorize` function, click **Run**, and accept the permission prompt.
 4. **Deploy > New deployment > Web app**. Set **Execute as: Me** and **Who has access: Anyone**. Click **Deploy** and copy the Web app URL
    (`https://script.google.com/macros/s/XXXX/exec`).
@@ -48,6 +48,7 @@ this device's data: choose **OK** to load the cloud copy. (If you would rather h
 
 ## Troubleshooting
 
+- **Sync button says "Offline. Retrying…"**: open Settings > Save & restore and read the text in brackets. If it says `The web app did not answer with data`, `Code.gs` in Apps Script has no `doPost`, or you did not deploy a **New version** after pasting it.
 - **"Not authorized"**: the key differs from `ACCESS_KEY`, or you did not deploy a new version after editing.
 - **Google sign-in page**: set **Who has access** to Anyone.
 - **"Local mode"**: `REMOTE_URL` is empty or wrong, or the address you opened has no `?key=...` at the end.

@@ -48,6 +48,18 @@ function doGet(e) {
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }
 
+/** Sync entry point for a copy of the page hosted elsewhere (GitHub Pages, Lively): called with fetch(). */
+function doPost(e) {
+  var out;
+  try {
+    var body = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+    out = exchange(body.pushes, body.known, body.key);
+  } catch (err) {
+    out = { error: String(err && err.message ? err.message : err) };
+  }
+  return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
+}
+
 function keyOk_(key) {
   return ACCESS_KEY.length >= 16 && ACCESS_KEY !== 'CHANGE-ME-to-a-long-random-string' && key === ACCESS_KEY;
 }
