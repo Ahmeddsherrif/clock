@@ -3623,11 +3623,8 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
     const h = Math.floor(m / 60) % 24, mm = m % 60;
     return `${h % 12 || 12}:${String(mm).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
   };
-  const eventDayOffsetText = (event) => {
-    if (event.allDay || event.alarm) return "";
-    const nextDays = Math.floor((toMin(event.time) + event.durationMinutes - 1) / 1440);
-    return nextDays ? ` (+${nextDays}d)` : "";
-  };
+  // the clock is cyclic: there is no "tomorrow", so an event that passes midnight carries on round the dial with no "+1d" note
+  const eventDayOffsetText = () => "";
   const eventTimeText = (event) => {
     if (event.allDay) return `All day${event.durationDays > 1 ? ` · ${event.durationDays} days` : ""}`;
     if (event.alarm) return fmt12(event.time);

@@ -41,6 +41,23 @@ this device's data: choose **OK** to load the cloud copy. (If you would rather h
 
 **+ Add wallpaper**, paste the same address (`https://YOUR_USERNAME.github.io/clock/?key=YOUR_ACCESS_KEY`), confirm. Nothing needs to run on your PC.
 
+## Google Calendar (one way: app -> calendar)
+
+Everything you do in the app is copied to Google Calendar. Nothing is ever read back from the calendar, and `index.html` is not involved at all.
+
+1. In the same Apps Script project add a second file **Calendar.gs** (paste it) and replace `Code.gs` with the new one (only `doGet` and `authorize` changed; `exchange` is untouched, so device sync behaves exactly as before).
+2. Project Settings: check **Time zone** is the one your devices use (events are written in it).
+3. Select `calendarSetup` and **Run**, accept the Calendar permission. It creates the 1-minute trigger and does the first sync.
+4. **Deploy > Manage deployments > pencil > New version > Deploy** (the address stays the same, no new HTML deployment).
+
+What you get: one calendar per category ("Clock · Work", coloured like the category; events without one go to "Clock · No category"). An alarm is a 5 minute entry. The notification (countdown arc) is the calendar's pop-up reminder, as many minutes before the start as the arc is long; alarms and events with the chime on also get a pop-up at the start. An event past midnight becomes two entries on the same day, as on the dial. Past days are never deleted from the calendar.
+
+The two syncs are independent:
+- **App sync** (the button in the page): unchanged.
+- **Calendar sync**: automatic (about a minute after a change, then within a couple of seconds while you keep editing), or press it yourself by opening `WEB_APP_URL?key=YOUR_ACCESS_KEY&action=calsync` (bookmark it). Add `&full=1` to also repair anything changed by hand in the calendar. `&action=calstatus` shows the last sync and any error.
+
+Not synced: timers, stopwatch, gauges, the "show on the clock" checkboxes. Stop the automatic sync with `calendarStop`.
+
 ## Auto refresh after you publish
 
 Every open copy of the page (browsers, phones, the Lively wallpaper) reloads itself shortly after you commit a new `index.html`.

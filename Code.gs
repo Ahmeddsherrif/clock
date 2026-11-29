@@ -34,6 +34,8 @@ function doGet(e) {
     return HtmlService.createHtmlOutput('<p style="font:16px sans-serif;margin:24px">Not authorized. Open this address with <code>?key=YOUR_ACCESS_KEY</code> at the end.</p>')
       .setTitle('Analog Clock');
   }
+  var action = e.parameter.action ? String(e.parameter.action) : '';
+  if (action === 'calsync' || action === 'calstatus') return calendarWebAction_(action, e.parameter);   // Calendar.gs: the manual calendar-sync "button"
   var page = null;
   try { page = HtmlService.createHtmlOutputFromFile('index').getContent(); } catch (err) { /* no index file: this project is only the sync server */ }
   if (page === null) {
@@ -124,6 +126,7 @@ function exchange(pushes, known, key) {
 /** Optional: run this once from the editor to grant Drive access before the first deployment. */
 function authorize() {
   DriveApp.getRootFolder();
+  CalendarApp.getDefaultCalendar();   // Calendar.gs: also asks for Calendar access (one-way sync app -> Google Calendar)
   return 'ok';
 }
 
