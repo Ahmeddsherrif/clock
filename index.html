@@ -165,8 +165,8 @@ body {
   max-width: min(250px, calc(var(--size) * 0.55), calc(100vw - 16px));
   padding: .12em .45em .12em .35em;
   border-radius: 999px;
-  background: #0e1014;
-  border: 1px solid var(--c);
+  background: color-mix(in srgb, var(--c) 16%, #0e1014);
+  border: 1.5px solid var(--c);
   color: var(--text);
   font-size: clamp(10px, calc(var(--size) * 0.024), 12px);
   white-space: nowrap;
@@ -174,7 +174,7 @@ body {
 }
 .mark[hidden] { display: none; }
 .mark.dimmed, .ag.dimmed { opacity: .25; }
-.mark i { flex: none; width: .6em; height: .6em; border-radius: 50%; background: var(--c); }
+.mark i { flex: none; width: .78em; height: .78em; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 .18em color-mix(in srgb, var(--c) 30%, transparent); }
 .mark span { overflow: hidden; text-overflow: ellipsis; }
 .simple .marks { display: none; }
 
@@ -670,14 +670,24 @@ input[type="range"] { width: 100%; accent-color: var(--accent); }
 }
 .quick[hidden] { display: none; }
 /* one form for adding and for editing an event: same fields, same order, same look */
-.evField { display: flex; min-width: 0; flex-direction: column; gap: 4px; color: var(--muted); font-size: 11px; }
+.evField { display: flex; min-width: 0; flex-direction: column; gap: 4px; color: color-mix(in srgb, var(--text) 82%, transparent); font-size: 12px; }
 .evField[hidden], .evCheck[hidden] { display: none; }
 .evField input:not([type="checkbox"]) { width: 100%; min-width: 0; min-height: 36px; }
 .evGrid { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; align-items: end; }
 .evGrid .t12 { flex-wrap: nowrap; }
 .evCheck { display: flex; align-items: center; gap: 8px; min-height: 28px; color: var(--text); font-size: 13px; }
 .evCheck input { width: 18px; height: 18px; accent-color: var(--accent); }
-.evNotify { display: flex; flex-direction: column; margin: 0 -8px; padding-top: 4px; border-top: 1px solid var(--line); }
+.evNotify { display: flex; flex-direction: column; }
+.evPresets { display: flex; flex-wrap: wrap; gap: 6px; }
+.evPresets .qc { --c: var(--accent); }
+.evMore > summary { cursor: pointer; color: var(--muted); font-size: 13px; padding: 4px 0; }
+.evMore > summary:hover, .evMore > summary:focus-visible { color: var(--text); outline: none; }
+.evMore[open] > summary { margin-bottom: 2px; }
+.evMenu { position: fixed; z-index: 90; display: flex; flex-direction: column; min-width: 150px; padding: 4px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 12px 36px rgba(0,0,0,.65); }
+.evMenu[hidden] { display: none; }
+.evMenu button { padding: 9px 12px; border: 0; border-radius: 8px; background: none; color: var(--text); font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
+.evMenu button:hover, .evMenu button:focus-visible { background: var(--panel-2); outline: none; }
+.evMenu button.danger { color: #ff9a9a; }
 .ag, .lrow, .mark { touch-action: manipulation; }
 .t12[hidden] { display: none; }
 .qCats { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -698,7 +708,8 @@ input[type="range"] { width: 100%; accent-color: var(--accent); }
 .qcNew button { border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 14px; line-height: 1; padding: 4px 7px; border-radius: 999px; cursor: pointer; }
 .qcNew button:hover, .qcNew button:focus-visible { color: var(--text); background: rgba(255,255,255,.08); outline: none; }
 .qcNew .qcOk { color: var(--text); font-weight: 700; }
-.qAct { display: flex; justify-content: flex-end; gap: 8px; }
+.qAct { display: flex; justify-content: flex-end; gap: 8px; align-items: center; }
+.evHint { margin-right: auto; color: var(--muted); font-size: 12px; white-space: nowrap; }
 .btn.pri { background: #eceef4; color: #000; border-color: transparent; font-weight: 600; }
 .btn.pri:hover { background: #fff; }
 
@@ -781,7 +792,16 @@ input[type="range"] { width: 100%; accent-color: var(--accent); }
 .eventSettingsHead b { overflow: hidden; font-size: 17px; text-overflow: ellipsis; white-space: nowrap; }
 .eventSettingsHead small { color: var(--muted); font-size: 12px; }
 .eventSettingsBody { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
-.eventSettingsForm.led { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 14px 16px 14px; border: 0; background: transparent; }
+.evForm { display: flex; flex-direction: column; gap: 12px; }
+.eventSettingsBody .evForm { padding: 14px 16px; }
+.evForm .row { padding: 6px 0; min-height: 36px; }
+.eventSettingsFoot { display: flex; justify-content: space-between; gap: 8px; padding: 10px 14px max(10px, env(safe-area-inset-bottom)); border-top: 1px solid var(--line); }
+.btn.danger { color: #ff9a9a; }
+.btn.danger:hover, .btn.danger:focus-visible { background: rgba(255,90,90,.14); border-color: rgba(255,120,120,.5); }
+/* on a wide screen the settings sit beside the event instead of dimming the clock, so the arc can be watched while editing */
+.eventSettingsDialog.pop:not([hidden]) { display: block; padding: 0; }
+.eventSettingsDialog.pop .eventSettingsBackdrop { background: transparent; }
+.eventSettingsDialog.pop .eventSettingsPanel { position: fixed; max-height: calc(100vh - 16px); box-shadow: 0 10px 36px rgba(0,0,0,.65); }
 .lwFoot { display: grid; grid-template-columns: 1fr 1fr 1.25fr; gap: 8px; padding: 10px 12px max(10px, env(safe-area-inset-bottom)); border-top: 1px solid var(--line); }
 .lwFoot .btn { width: auto; min-width: 0; min-height: 44px; margin: 0; padding: 8px 10px; }
 .lwFoot .btn.pri { font-weight: 700; }
@@ -996,7 +1016,18 @@ summary:hover { background: rgba(255,255,255,.03); }
   .eventSettingsPanel { width: 100vw; max-height: calc(var(--vh, 1vh) * 100 - 24px); border-radius: 20px 20px 0 0; border-bottom: 0; animation: sheetUp .24s cubic-bezier(.2,.8,.2,1); }
   .lwFoot .btn { min-height: 46px; }
   .evGrid { gap: 10px; }
-  .qc { padding: 8px 12px; font-size: 14px; }
+  .qc { padding: 8px 12px; font-size: 14px; min-height: 44px; }
+  .eventAction { min-width: 44px; min-height: 44px; }
+  .evField input:not([type="checkbox"]) { min-height: 44px; }
+  .evMore > summary { min-height: 44px; display: flex; align-items: center; }
+  .evMenu button { min-height: 48px; }
+}
+@media (pointer: coarse) {
+  .qc { min-height: 44px; }
+  .eventAction { min-width: 44px; min-height: 44px; }
+  .evField input:not([type="checkbox"]) { min-height: 44px; }
+  .evMore > summary { min-height: 44px; display: flex; align-items: center; }
+  .evMenu button { min-height: 48px; }
 }
 @media (max-width: 380px) {
   #rdNext { display: none; }
@@ -2172,14 +2203,9 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
 
   <!-- quick add -->
   <div class="quick" id="quick" hidden role="dialog" aria-label="New event">
-    <label class="evField"><span>Name</span><input type="text" class="txt" id="qName" maxlength="1024" placeholder="Event name" aria-label="Event name" autocomplete="off" /></label>
-    <div class="evGrid">
-      <label class="evField"><span>Time</span><div class="t12" id="qTime" aria-label="Time"></div></label>
-      <label class="evField" id="qDurationField"><span>Minutes</span><input type="number" id="qDuration" min="1" max="10080" value="30" aria-label="Event duration in minutes" /></label>
-    </div>
-    <label class="evCheck" id="qAlarmField"><input type="checkbox" id="qAlarm" /> Alarm (no duration)</label>
-    <div class="qCats" id="qCats" role="group" aria-label="Category"></div>
+    <div id="qForm"></div>
     <div class="qAct">
+      <span class="evHint">Enter to add</span>
       <button type="button" class="btn" id="qCancel">Cancel</button>
       <button type="button" class="btn pri" id="qAdd">Add</button>
     </div>
@@ -2253,6 +2279,10 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
         <button type="button" class="icon" id="eventSettingsClose" aria-label="Close event settings">✕</button>
       </header>
       <div class="eventSettingsBody" id="eventSettingsBody"></div>
+      <footer class="eventSettingsFoot">
+        <button type="button" class="btn danger" id="eventSettingsDelete">Delete event</button>
+        <button type="button" class="btn pri" id="eventSettingsDone">Done</button>
+      </footer>
     </div>
   </section>
 
@@ -3574,7 +3604,7 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
         sm.append(chip);
       }
       n.pill.setAttribute("aria-valuetext", `${l.name} at ${eventTimeText(l)}`);
-      n.pill.title = `${l.name || "Event"} ${eventTimeText(l)}. Drag to move, double-click to rename.`;
+      n.pill.title = `${l.name || "Event"} ${eventTimeText(l)}. Drag to move. Double-click the name to rename, or anywhere else for settings.`;
       return { n, a };
     }).filter(({ n }) => !n.pill.hidden).sort((p, q) => p.a - q.a);
     if (!items.length || !document.body.classList.contains("hasPills")) return;
@@ -3777,6 +3807,9 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
     const ang = (ev) => (Math.atan2(ev.clientX - cx, -(ev.clientY - cy)) * 180) / Math.PI;
     const rad = (ev) => (Math.hypot(ev.clientX - cx, ev.clientY - cy) / (rc.width / 2)) * 50;   // distance from the centre, in dial units
     drag = { tgt: e.target, n, ang, rad, rad0: rad(e), pri0: layerPri.get(n.l.id), layer: 0, prev: ang(e), acc: 0, startMin: toMin(n.l.time), before: n.l.time, moved: false, fromArc, hit: captureEl };
+    if (!fromArc && e.pointerType === "touch") drag.lp = setTimeout(() => {   // held without moving: the actions menu
+      if (drag && drag.n === n && !drag.moved) { drag.longPressed = true; showEventMenu(e.clientX, e.clientY, n.l.id, () => startPillRename(n), n.pill, true); }
+    }, 550);
     try { captureEl.setPointerCapture(e.pointerId); } catch {}
     n.pill.classList.add("drag");
     document.body.classList.add("dragging");
@@ -3830,7 +3863,8 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
   let lastTap = { t: 0, x: 0, y: 0, id: "" };
   const endDrag = (e) => {
     if (!drag) return;
-    const { n, before, moved, fromArc, hit, tgt } = drag;
+    const { n, before, moved, fromArc, hit, tgt, lp, longPressed } = drag;
+    clearTimeout(lp);
     n.pill.classList.remove("drag");
     document.body.classList.remove("dragging");
     dragTip.hidden = true;
@@ -3843,7 +3877,7 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
       });
     } else if (e.type === "pointerup" && fromArc) {
       arcTapReveal(e, hit && hit.closest && hit.closest(".ctl"));
-    } else if (e.type === "pointerup" && !fromArc) {
+    } else if (e.type === "pointerup" && !fromArc && !longPressed) {
       // double-click / double-tap on a pill: on the name it renames, anywhere else it opens the event's settings
       const now = performance.now();
       if (lastTap.id === n.l.id && now - lastTap.t < 400) {
@@ -4062,7 +4096,7 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
     const what = act(l);
     const refresh = (c) => {
       save(); buildFace(); renderLabelList(); syncNotifInput(c);
-      if (eventSettingsId === c.id && !eventSettings.hidden) openEventSettings(c.id);   // the open form shows the new alarm/duration too
+      if (eventSettingsId === c.id && !eventSettings.hidden) { const cur = state.labels.find((x) => x.id === c.id); if (cur) fillEventSettings(cur); }   // the open form shows the new alarm/duration too
     };
     refresh(l);
     pushUndo(`${l.name || "Event"}: ${what}`, () => {
@@ -4169,6 +4203,7 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
   const ctxCount = () => state.labels.filter((l) => (l.tpl || "") === editingTpl).length;
   function createLabel({
     time, name = "Event", cat = "", alarm = false, durationMinutes = 30,
+    reminder = false, windowMin = 60, chime = true, sound = "default",
   }) {
     if (ctxCount() >= 24) { toast("24 events is the max"); return null; }
     const eventTime = tm(time, nextFive());
@@ -4179,7 +4214,7 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
       durationMinutes: Math.max(1, Math.min(10080, Math.round(Number(durationMinutes) || 30))),
       durationDays: 1,
       color: k ? k.color : state.uncategorizedColor,
-      cat: k ? k.id : "", sound: "default", reminder: false, windowMin: 60, chime: true, tpl: editingTpl,
+      cat: k ? k.id : "", sound: pickSound(sound, "default"), reminder: !!reminder, windowMin: Math.max(5, Math.min(719, Math.round(Number(windowMin) || 60))), chime: !!chime, tpl: editingTpl,
     };
     clampToDay(l);
     state.labels.push(l);
@@ -4191,9 +4226,8 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
     return l;
   }
 
-  const quick = $("#quick"), qName = $("#qName"), qTime = $("#qTime"), qCats = $("#qCats");
-  const qDuration = $("#qDuration"), qAlarm = $("#qAlarm");
-  let qCat = null;
+  const quick = $("#quick"), qForm = $("#qForm");
+  let qCat = null, qModel = null;
   /* One category picker for the add pop-up and the event settings: a chip per category, "+" makes a new one,
      tapping the chosen chip again clears it. get() says which is chosen, set(id) stores a choice, done() runs after a pick. */
   const catPickers = [];
@@ -4273,36 +4307,36 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
     render();
     return picker;
   }
-  const qCatPicker = mountCatPicker(qCats, { get: () => qCat, set: (id) => { qCat = id; }, done: () => qName.focus() });
   function openQuick(time, x, y) {
     if (ctxCount() >= 24) return toast("24 events is the max");
     if (qCat === null || (qCat && !state.categories.some((c) => c.id === qCat))) qCat = state.categories.some((c) => c.id === "c-work") ? "c-work" : state.categories.length ? state.categories[0].id : "";
-    qTime.value = time; qName.value = "";
-    qDuration.value = "30"; qAlarm.checked = false;
-    $("#qDurationField").hidden = false;
-    qCatPicker.render();
+    qModel = { name: "", time, alarm: false, durationMinutes: 30, cat: qCat, reminder: false, windowMin: 60, chime: true, sound: "default" };
+    qForm.textContent = "";
+    qForm.appendChild(eventForm(qModel, { isNew: true, onChange: (f) => { if (f === "cat") qCat = qModel.cat; } }));
     quick.hidden = false;
     const w = quick.offsetWidth, h = quick.offsetHeight;
     quick.style.left = Math.min(Math.max(8, x + 12), innerWidth - w - 8) + "px";
     const topMin = editingTpl && !tplBar.hidden ? tplBar.offsetHeight + 24 : 8;   // keep clear of the design bar
     quick.style.top = Math.min(Math.max(topMin, y - h / 2), Math.max(topMin, innerHeight - h - 8)) + "px";
-    qName.focus();
+    $("[data-f=name]", qForm).focus();
   }
   const closeQuick = () => { quick.hidden = true; };
   function commitQuick() {
-    const time = qTime.value || nextFive(), alarm = qAlarm.checked;
-    const durationMinutes = Number(qDuration.value);
-    if (!alarm && !(durationMinutes >= 1 && durationMinutes <= 10080)) {
-      toast("Duration must be 1–10,080 minutes");
-      return;
-    }
-    const created = createLabel({ time, name: qName.value.trim() || "Event", cat: qCat || "", alarm, durationMinutes });
+    const m = qModel;
+    if (!m) return;
+    if (!m.alarm && !(m.durationMinutes >= 1 && m.durationMinutes <= 10080)) { toast("Duration must be 1–10,080 minutes"); return; }
+    const created = createLabel({
+      time: m.time || nextFive(), name: m.name.trim() || "Event", cat: m.cat || "", alarm: m.alarm, durationMinutes: m.durationMinutes,
+      reminder: m.reminder, windowMin: m.windowMin, chime: m.chime, sound: m.sound,
+    });
     if (created) closeQuick();
   }
-  qAlarm.addEventListener("change", () => { $("#qDurationField").hidden = qAlarm.checked; });
   $("#qAdd").addEventListener("click", commitQuick);
   $("#qCancel").addEventListener("click", closeQuick);
-  quick.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); commitQuick(); } });
+  quick.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.target.closest("button, summary")) { e.preventDefault(); commitQuick(); }
+    else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closeQuick(); }
+  });
   document.addEventListener("pointerdown", (e) => {
     if (!quick.hidden && !quick.contains(e.target) && !e.target.closest(".addDot, #agAdd")) closeQuick();
   });
@@ -5037,7 +5071,7 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
       const category = state.categories.find((c) => c.id === l.cat);
       $(".cat", li).textContent = showCategory ? (category ? category.name : "No category") : "";
       $(".eventName", li).textContent = l.name || "Event";
-      $(".eventName", li).setAttribute("aria-label", `Rename ${l.name || "event"}`);
+      $(".eventName", li).setAttribute("aria-label", `${l.name || "event"}, press Enter to rename`); $(".eventName", li).title = "Double-click to rename, or press Enter";
       $("[data-event-settings]", li).setAttribute("aria-label", `Edit settings for ${l.name || "event"}`);
       $("[data-event-delete]", li).setAttribute("aria-label", `Delete ${l.name || "event"}`);
       $(".tm", li).textContent = eventTimeText(l);
@@ -5776,38 +5810,79 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
     lwCollapsed.add("__sequence__");
   }
 
-  function ledEl(l) {
-    const d = mkEl("div", "led eventSettingsForm", `
-      <label class="evField"><span>Name</span><input type="text" class="txt" data-f="name" maxlength="${MAX_NAME}" autocomplete="off" aria-label="Event name" /></label>
+  /* The one event form: the add pop-up and the event settings are both built from it, so they cannot drift apart.
+     `model` is the event itself (settings) or a draft (add); onChange(field) runs after the model has been updated. */
+  const LENGTHS = [["Alarm", 0], ["15m", 15], ["30m", 30], ["1h", 60], ["2h", 120]];
+  function eventForm(model, { isNew = false, onChange = () => {} } = {}) {
+    const d = mkEl("div", "evForm", `
+      <label class="evField"><span>Name</span><input type="text" class="txt" data-f="name" maxlength="${MAX_NAME}" placeholder="Event name" autocomplete="off" aria-label="Event name" /></label>
       <div class="evGrid">
         <label class="evField eventTime"><span>Time</span><div class="t12" data-f="time" aria-label="Event time"></div></label>
         <label class="evField eventDuration"><span>Minutes</span><input type="number" min="1" max="10080" data-f="durationMinutes" aria-label="Event duration in minutes" /></label>
       </div>
-      <label class="evCheck eventAlarm"><input type="checkbox" class="sw" data-f="alarm" /> Alarm (no duration)</label>
+      <div class="evPresets" role="group" aria-label="Length"></div>
       <div class="qCats" data-catpicker role="group" aria-label="Category"></div>
-      <div class="evNotify">
-        <label class="row"><span>Countdown arc</span><input type="checkbox" class="sw" data-f="reminder" /></label>
-        <label class="row" data-win><span>Minutes before</span><input type="number" min="5" max="719" step="5" data-f="windowMin" /></label>
-        <label class="row"><span>Chime at event time</span><input type="checkbox" class="sw" data-f="chime" /></label>
-        <label class="row" data-snd><span>Sound</span><select data-f="sound">${soundOpts(true)}</select></label>
-      </div>`);
-    d.dataset.id = l.id;
-    initT12($("[data-f=time]", d));
-    ["name", "time", "alarm", "durationMinutes", "reminder", "windowMin", "chime", "sound"].forEach((f) => {
-      const el = $(`[data-f=${f}]`, d);
-      if (el.type === "checkbox") el.checked = !!l[f]; else el.value = l[f];
+      <details class="evMore"${isNew ? "" : " open"}>
+        <summary>More options</summary>
+        <div class="evNotify">
+          <label class="row"><span>Countdown arc</span><input type="checkbox" class="sw" data-f="reminder" /></label>
+          <label class="row" data-win><span>Minutes before</span><input type="number" min="5" max="719" step="5" data-f="windowMin" /></label>
+          <label class="row"><span>Chime at event time</span><input type="checkbox" class="sw" data-f="chime" /></label>
+          <label class="row" data-snd><span>Sound</span><select data-f="sound">${soundOpts(true)}</select></label>
+        </div>
+      </details>`);
+    if (model.id) d.dataset.id = model.id;
+    const q = (f) => $(`[data-f=${f}]`, d);
+    initT12(q("time"));
+    ["name", "time", "durationMinutes", "reminder", "windowMin", "chime", "sound"].forEach((f) => {
+      const el = q(f);
+      if (el.type === "checkbox") el.checked = !!model[f]; else el.value = model[f];
     });
-    $(".eventDuration", d).hidden = l.alarm;
-    $("[data-win]", d).style.display = l.reminder ? "" : "none";
-    $("[data-snd]", d).style.display = l.chime ? "" : "none";
+    const presets = $(".evPresets", d);
+    LENGTHS.forEach(([text, v]) => {
+      const b = mkEl("button", "qc"); b.type = "button"; b.textContent = text; b.dataset.v = String(v);
+      if (!v) b.title = "A single moment, no length";
+      presets.appendChild(b);
+    });
+    const view = () => {   // what depends on the model: which length is lit, and which fields apply
+      $(".eventDuration", d).hidden = !!model.alarm;
+      $$(".qc", presets).forEach((b) => b.setAttribute("aria-pressed", String(model.alarm ? b.dataset.v === "0" : Number(b.dataset.v) === model.durationMinutes)));
+      $("[data-win]", d).style.display = model.reminder ? "" : "none";
+      $("[data-snd]", d).style.display = model.chime ? "" : "none";
+    };
+    view();
+    presets.addEventListener("click", (e) => {
+      const b = e.target.closest(".qc");
+      if (!b) return;
+      const v = Number(b.dataset.v);
+      if (v === 0) model.alarm = true; else { model.alarm = false; model.durationMinutes = v; q("durationMinutes").value = String(v); }
+      view(); onChange("length");
+    });
+    d.addEventListener("input", (e) => {
+      const el = e.target, f = el.dataset.f;
+      if (!f) return;
+      if (el.type === "checkbox") model[f] = el.checked;
+      else if (f === "name") { const v = el.value.trim().slice(0, MAX_NAME); if (!v && !isNew) return; model.name = v; }   // settings never save an empty name
+      else if (f === "windowMin") { const n = Number(el.value); if (!(n >= 5)) return; model[f] = Math.min(719, Math.round(n)); }
+      else if (f === "time") { if (!el.value) return; model.time = el.value; }
+      else if (f === "durationMinutes") {
+        const n = Number(el.value);
+        if (!(n >= 1)) return;
+        model.durationMinutes = Math.min(10080, Math.round(n));
+        el.value = String(model.durationMinutes);
+      }
+      else model[f] = el.value;
+      view();
+      if (f === "sound") playChime({ sound: pickSound(model.sound, state.labelSound), silentFlash: true });
+      onChange(f);
+    });
+    d.addEventListener("change", (e) => {   // an emptied name goes back to the saved one
+      if (e.target.dataset.f === "name" && !isNew) e.target.value = model.name;
+    });
     mountCatPicker($("[data-catpicker]", d), {
-      get: () => l.cat,
-      set: (id) => {
-        l.cat = id;
-        lwCollapsed.delete(state.display.labelOrder === "time" ? "__sequence__" : l.cat || "");
-        const k = catOf(l); l.color = k ? k.color : state.uncategorizedColor;
-        renderLabelList(); buildFace(); save();
-      },
+      get: () => model.cat,
+      set: (id) => { model.cat = id; onChange("cat"); },
+      done: () => { if (isNew) q("name").focus(); },
     });
     return d;
   }
@@ -5875,7 +5950,7 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
           : "";
         row.style.setProperty("--c", eventColor(l));
         $(".eventName", row).textContent = l.name || "Event";
-        $(".eventName", row).setAttribute("aria-label", `Rename ${l.name || "event"}`);
+        $(".eventName", row).setAttribute("aria-label", `${l.name || "event"}, press Enter to rename`); $(".eventName", row).title = "Double-click to rename, or press Enter";
         $("[data-event-settings]", row).setAttribute("aria-label", `Edit settings for ${l.name || "event"}`);
         $("[data-event-delete]", row).setAttribute("aria-label", `Delete ${l.name || "event"}`);
         $(".t", row).textContent = l.allDay ? "All day" : fmt12(l.time);
@@ -5949,21 +6024,54 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
     lwBody.scrollTop = keep;
   }
 
+  const sheetQuery = matchMedia("(max-width: 640px)");
+  function fillEventSettings(l) {
+    eventSettingsTitle.textContent = `${l.name || "Event"} settings`;
+    eventSettingsBody.textContent = "";
+    eventSettingsBody.appendChild(eventForm(l, { onChange: (f) => eventEdited(l, f) }));
+  }
+  function eventEdited(l, f) {
+    if (f === "name") eventSettingsTitle.textContent = `${l.name} settings`;
+    if (f === "cat") {
+      lwCollapsed.delete(state.display.labelOrder === "time" ? "__sequence__" : l.cat || "");
+      const k = catOf(l); l.color = k ? k.color : state.uncategorizedColor;
+    }
+    renderLabelList(); buildFace(); save();
+  }
+  // wide screens: the settings open beside the event (so the dial stays in view); narrow ones: a sheet from the bottom
+  function placeEventSettings(anchor) {
+    const panel = $(".eventSettingsPanel", eventSettings);
+    const pop = !!anchor && anchor.isConnected && !sheetQuery.matches;
+    eventSettings.classList.toggle("pop", pop);
+    eventSettings.setAttribute("aria-modal", String(!pop));
+    panel.style.left = panel.style.top = "";
+    if (!pop) return;
+    const r = anchor.getBoundingClientRect(), w = panel.offsetWidth, h = panel.offsetHeight, gap = 14, m = 8;
+    let x, y = r.top + r.height / 2 - h / 2;
+    if (innerWidth - r.right - gap - m >= w) x = r.right + gap;
+    else if (r.left - gap - m >= w) x = r.left - gap - w;
+    else {
+      x = Math.max(m, Math.min(innerWidth - w - m, r.left + r.width / 2 - w / 2));
+      y = r.bottom + gap + h + m <= innerHeight ? r.bottom + gap : r.top - gap - h;
+    }
+    panel.style.left = `${Math.round(x)}px`;
+    panel.style.top = `${Math.round(Math.max(m, Math.min(innerHeight - h - m, y)))}px`;
+  }
   function openEventSettings(id, returnFocus) {
     const l = state.labels.find((event) => event.id === id);
     if (!l) return;
     eventSettingsId = id;
     eventSettingsReturnFocus = returnFocus || document.activeElement;
-    eventSettingsTitle.textContent = `${l.name || "Event"} settings`;
-    eventSettingsBody.textContent = "";
-    eventSettingsBody.appendChild(ledEl(l));
+    fillEventSettings(l);
     eventSettings.hidden = false;
+    placeEventSettings(eventSettingsReturnFocus);
     const nameInput = $("[data-f=name]", eventSettingsBody);
     if (nameInput) nameInput.focus();
   }
   function closeEventSettings() {
     if (eventSettings.hidden) return;
     eventSettings.hidden = true;
+    eventSettings.classList.remove("pop");
     eventSettingsBody.textContent = "";
     eventSettingsId = null;
     const target = eventSettingsReturnFocus;
@@ -5988,6 +6096,85 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
     });
     renderLabelList(); buildFace(); save();
   }
+  /* ---- right-click (or press and hold on a touch screen) on an event: Rename / Settings / Delete ---- */
+  const evMenu = mkEl("div", "evMenu");
+  evMenu.hidden = true; evMenu.setAttribute("role", "menu"); evMenu.setAttribute("aria-label", "Event actions");
+  document.body.appendChild(evMenu);
+  let evMenuCtx = null;
+  function hideEventMenu() { if (!evMenu.hidden) { evMenu.hidden = true; evMenuCtx = null; } }
+  function showEventMenu(x, y, id, rename, anchor, touch = false) {
+    if (!state.labels.some((l) => l.id === id)) return;
+    evMenu.innerHTML = '<button type="button" role="menuitem" data-a="rename">Rename</button><button type="button" role="menuitem" data-a="settings">Settings</button><button type="button" role="menuitem" data-a="delete" class="danger">Delete</button>';
+    evMenuCtx = { id, rename, anchor, at: touch ? performance.now() : -1e9 };
+    evMenu.hidden = false;
+    const w = evMenu.offsetWidth, h = evMenu.offsetHeight;
+    evMenu.style.left = `${Math.max(8, Math.min(innerWidth - w - 8, x + 10))}px`;
+    evMenu.style.top = `${Math.max(8, Math.min(innerHeight - h - 8, y + 10))}px`;
+    $("button", evMenu).focus({ preventScroll: true });
+  }
+  evMenu.addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b || !evMenuCtx || performance.now() - evMenuCtx.at < 350) return;   // the finger that opened it is still lifting
+    const { id, rename, anchor } = evMenuCtx;
+    hideEventMenu();
+    if (b.dataset.a === "rename") { if (rename) rename(); }
+    else if (b.dataset.a === "settings") openEventSettings(id, anchor);
+    else deleteEvent(id);
+  });
+  evMenu.addEventListener("keydown", (e) => {
+    const items = [...evMenu.querySelectorAll("button")], i = items.indexOf(document.activeElement);
+    if (e.key === "ArrowDown") { e.preventDefault(); items[(i + 1) % items.length].focus(); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); items[(i - 1 + items.length) % items.length].focus(); }
+    else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); hideEventMenu(); }
+  });
+  document.addEventListener("pointerdown", (e) => { if (!evMenu.hidden && !evMenu.contains(e.target)) hideEventMenu(); }, true);
+  addEventListener("resize", hideEventMenu);
+  addEventListener("blur", hideEventMenu);
+  // rows in the day list and in the Events window: right-click, or hold a finger down
+  function eventRowMenu(container, selector) {
+    let timer = null, sx = 0, sy = 0, swallow = 0;
+    const clear = () => { clearTimeout(timer); timer = null; };
+    const skip = (t) => t.closest(".ren, input, select");
+    const open = (row, x, y, touch = false) => {
+      const r = row.getBoundingClientRect();
+      showEventMenu(x || r.left + 24, y || r.top + r.height / 2, row.dataset.id, () => { const nm = $(".eventName", row); if (nm) inlineRename(nm, row.dataset.id); }, row, touch);
+    };
+    container.addEventListener("pointerdown", (e) => {
+      if (e.pointerType !== "touch" || skip(e.target)) return;
+      const row = e.target.closest(selector);
+      if (!row) return;
+      sx = e.clientX; sy = e.clientY;
+      timer = setTimeout(() => { timer = null; swallow = performance.now(); open(row, sx, sy, true); }, 550);
+    });
+    container.addEventListener("pointermove", (e) => { if (timer && Math.hypot(e.clientX - sx, e.clientY - sy) > 10) clear(); });
+    ["pointerup", "pointercancel"].forEach((t) => container.addEventListener(t, clear));
+    container.addEventListener("click", (e) => { if (swallow && performance.now() - swallow < 700) { e.stopPropagation(); e.preventDefault(); swallow = 0; } }, true);
+    container.addEventListener("contextmenu", (e) => {
+      const row = e.target.closest(selector);
+      if (!row || skip(e.target)) return;
+      e.preventDefault();
+      open(row, e.clientX, e.clientY);
+    });
+    // keyboard: Enter or F2 on a focused name renames it
+    container.addEventListener("keydown", (e) => {
+      const b = e.target.closest(".eventName");
+      if (!b || (e.key !== "Enter" && e.key !== "F2")) return;
+      const row = b.closest(selector);
+      if (!row) return;
+      e.preventDefault();
+      inlineRename(b, row.dataset.id);
+    });
+  }
+  eventRowMenu(agList, ".ag");
+  eventRowMenu(lwBody, ".lrow");
+  marksEl.addEventListener("contextmenu", (e) => {
+    const pill = e.target.closest(".mark");
+    const n = pill && labelNodes.find((x) => x.pill === pill);
+    if (!n || e.target.closest(".ren, .renGear")) return;
+    e.preventDefault();
+    showEventMenu(e.clientX, e.clientY, n.l.id, () => startPillRename(n), pill);
+  });
+
   function openLabelsWin() {
     setPanel(false); twin.hidden = true; wwin.hidden = true;
     lwin.hidden = false;
@@ -6000,6 +6187,18 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
   manageBtn.addEventListener("click", () => openLabelsWin());
   $("#lwClose").addEventListener("click", closeLabelsWin);
   $("#eventSettingsClose").addEventListener("click", closeEventSettings);
+  $("#eventSettingsDone").addEventListener("click", closeEventSettings);
+  $("#eventSettingsDelete").addEventListener("click", () => { if (eventSettingsId) deleteEvent(eventSettingsId); });
+  // Tab stays inside the open settings
+  eventSettings.addEventListener("keydown", (e) => {
+    if (e.key !== "Tab") return;
+    const items = [...$(".eventSettingsPanel", eventSettings).querySelectorAll("button, input, select, summary")].filter((el) => !el.disabled && el.offsetParent !== null);
+    if (!items.length) return;
+    const first = items[0], last = items[items.length - 1];
+    if (e.shiftKey && (document.activeElement === first || !items.includes(document.activeElement))) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  });
+  addEventListener("resize", () => { if (!eventSettings.hidden) placeEventSettings(eventSettingsReturnFocus); });
   eventSettings.addEventListener("click", (e) => {
     if (e.target.closest("[data-settings-close]")) closeEventSettings();
   });
@@ -6059,53 +6258,13 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
       save();
       return;
     }
-    const led = el.closest(".led");
-    const l = led && el.dataset.f && state.labels.find((x) => x.id === led.dataset.id);
-    if (!l) return;
-    const f = el.dataset.f;
-    if (el.type === "checkbox") l[f] = el.checked;
-    else if (f === "name") {
-      // an empty name is not saved (the old name stays); the field is restored when it loses focus
-      const v = el.value.trim().slice(0, MAX_NAME);
-      if (!v) return;
-      l.name = v;
-      if (led === eventSettingsBody.firstElementChild) eventSettingsTitle.textContent = `${l.name} settings`;
-    }
-    else if (f === "windowMin") { const n = Number(el.value); if (!(n >= 5)) return; l[f] = Math.min(719, Math.round(n)); }
-    else if (f === "time") { if (!el.value) return; l.time = el.value; }
-    else if (f === "durationMinutes") {
-      const n = Number(el.value);
-      if (!(n >= 1)) return;
-      l.durationMinutes = Math.min(10080, Math.round(n));
-      el.value = String(l.durationMinutes);
-    }
-    else l[f] = el.value;
-    if (f === "alarm") $(".eventDuration", led).hidden = l.alarm;
-    if (f === "reminder") $("[data-win]", led).style.display = l.reminder ? "" : "none";
-    if (f === "chime") $("[data-snd]", led).style.display = l.chime ? "" : "none";
-    if (f === "sound") playChime({ sound: pickSound(l.sound, state.labelSound), silentFlash: true });
-    const row = $(`.lrow[data-id="${l.id}"]`, lwBody);
-    if (row) {
-      $(".eventName", row).textContent = l.name || "Event";
-      $(".eventName", row).setAttribute("aria-label", `Rename ${l.name || "event"}`);
-      $(".t", row).textContent = fmt12(l.time);
-      row.style.setProperty("--c", eventColor(l));
-    }
-    buildFace(); save();
   }
   function handleLabelChange(e) {
     const d = e.target.dataset;
-    if (d && d.f === "name") {
-      const led = e.target.closest(".led"), l = led && state.labels.find((x) => x.id === led.dataset.id);
-      if (l) e.target.value = l.name;
-      return;
-    }
-    if (d && (["time", "alarm", "durationMinutes"].includes(d.f) || ["color", "uncategorizedColor"].includes(d.cf))) renderLabelList();
+    if (d && ["color", "uncategorizedColor"].includes(d.cf)) renderLabelList();
   }
   lwBody.addEventListener("input", handleLabelInput);
-  eventSettingsBody.addEventListener("input", handleLabelInput);
   lwBody.addEventListener("change", handleLabelChange);
-  eventSettingsBody.addEventListener("change", handleLabelChange);
 
   // double-click: the name renames it, the rest of the row opens its settings
   lwBody.addEventListener("dblclick", (e) => {
@@ -6250,7 +6409,7 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
     } catch { toast("That isn't a valid settings file"); }
   });
   $("#resetBtn").addEventListener("click", async () => {
-    if (!confirm("Reset all settings, labels, timers and the sound file?")) return;
+    if (!confirm("Reset all settings, events, timers and the sound file?")) return;
     state = sanitize(null); fileBuffer = null; running = {}; saveRunning();
     try { await idbOp("readwrite", (s) => s.delete("chime")); } catch {}
     post({ k: "sound" });
