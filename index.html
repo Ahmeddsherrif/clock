@@ -134,7 +134,8 @@ body {
 
 /* hairline from the head to its button; the wide transparent twin keeps the hover alive while the pointer crosses the gap */
 .arcs .stem { stroke: var(--c); stroke-width: .22; opacity: 0; stroke-linecap: round; transition: opacity .16s ease .12s; }
-.arcs .bridge { stroke: transparent; stroke-width: 5.4; stroke-linecap: round; pointer-events: stroke; fill: none; }
+.arcs .bridge { stroke: transparent; stroke-width: 5.4; stroke-linecap: round; pointer-events: none; fill: none; }   /* only catches the pointer once the head is already hovered, so it never shadows the tick ring (where the "+" lives) */
+.arcs .ctl:hover .bridge, .arcs .ctl.show .bridge { pointer-events: stroke; }
 .arcs .cbtn { cursor: pointer; opacity: 0; pointer-events: none; transition: opacity .16s ease .12s; }
 .arcs .cbHit { fill: transparent; stroke: none; }
 .arcs .cbIn { transform-box: fill-box; transform-origin: center; transform: scale(.4); transition: transform .2s cubic-bezier(.2,.9,.3,1.4) .12s; }
@@ -153,6 +154,29 @@ body {
 @media (prefers-reduced-motion: reduce) { .arcs .cbIn, .arcs .cbtn, .arcs .stem, .arcs .grip { transition: none; } }
 .hand, .hub { pointer-events: none; }   /* so the hands never block an arc handle */
 .simple .arcs .lg, .simple .arcs .cg { display: none; }
+
+/* ---------- a busy dial stays calm ----------
+   hover focus: the event under the pointer (its pill, arc, head or list row) stays bright and everything else steps back
+   enter: a new event fades in instead of popping
+   ghost: the tick a "+" would add at */
+.arcs .lg > g, .arcs .cg > .ctlSet { transition: opacity .22s ease; }
+.arcs.focusing .lg > g:not(.focus), .arcs.focusing .cg > .ctlSet:not(.focus) { opacity: .14; }
+.arcs .lg > g.focus .conn { opacity: 1; stroke-width: .42; }
+.arcs .spoke { opacity: .58; transition: opacity .2s ease; }
+.arcs .spoke.deep { opacity: .16; }
+.arcs .lg > g.focus .spoke { opacity: .85; }
+.marks.focusing .mark:not(.focus) { opacity: .3; }
+.mark.focus { border-color: var(--c); box-shadow: 0 0 0 1px var(--c), 0 6px 18px rgba(0,0,0,.55); z-index: 1; }
+.ag.focus { background: rgba(255,255,255,.06); }
+@keyframes arcIn { from { opacity: 0; } }
+.arcs .enter { animation: arcIn .4s ease-out backwards; }
+.mark.enter { animation: arcIn .3s ease-out backwards; }
+.arcs .ghost { opacity: 0; pointer-events: none; transition: opacity .12s ease; }
+.arcs .ghost.show { opacity: 1; }
+.arcs .ghostDots { stroke: #fff; stroke-width: .5; stroke-linecap: round; stroke-dasharray: 0 1.5; opacity: .75; }
+.arcs .ghostLine { stroke: #fff; stroke-width: .55; stroke-linecap: round; opacity: .9; filter: drop-shadow(0 0 .6px rgba(255,255,255,.9)); }
+@keyframes dotIn { from { opacity: 0; transform: scale(.92); } }
+@media (prefers-reduced-motion: reduce) { .arcs .enter, .mark.enter, .addDot.show { animation: none; } }
 
 /* ---------- label marks: pill attached to its line ---------- */
 .marks { position: absolute; inset: 0; pointer-events: none; }
@@ -559,7 +583,9 @@ input[type="range"] { width: 100%; accent-color: var(--accent); }
 
 /* ---------- today's list: plain rows ---------- */
 .agenda { pointer-events: auto; display: flex; flex-direction: column; min-height: 0; transition: opacity .4s; }
-.idle .agenda:not(:hover):not(:focus-within) { opacity: .5; }
+/* when idle the list fades back, except the event that is happening now: its glow stays fully lit */
+.idle .agenda:not(:hover):not(:focus-within) :is(.agOrder, .agGroup, .ag:not(.live), .agAdd, .agEmpty, .gauges) { opacity: .5; }
+.agenda :is(.agOrder, .agGroup, .ag, .agAdd, .agEmpty, .gauges) { transition: opacity .4s; }
 .agOrder { display: flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 6px; color: var(--muted); font-size: 12px; }
 .agOrder > span { flex: 1; }
 .agOrder select { width: auto; max-width: 126px; padding: 4px 8px; font-size: 12px; }
@@ -632,6 +658,87 @@ input[type="range"] { width: 100%; accent-color: var(--accent); }
 .ag [data-event-delete] { grid-area: delete; }
 .ag .nm .st { white-space: nowrap; }
 
+
+/* ---------- happening now: glowing pillars, arc, pill and agenda row ----------
+   --live-speed (0.3-3x) and --live-k (glow strength) come from Settings > Display & focus > Happening now glow */
+:root { --live-speed: 1; --live-k: 1; }
+@keyframes livePulse { 0%,100% { opacity: .55; transform: scale(1); } 50% { opacity: 1; transform: scale(1.12, 1.06); } }
+@keyframes liveBreath { 0%,100% { filter: drop-shadow(0 0 calc(.5px * var(--live-k)) var(--c)) drop-shadow(0 0 calc(1.4px * var(--live-k)) var(--c)); } 50% { filter: drop-shadow(0 0 calc(1px * var(--live-k)) var(--c)) drop-shadow(0 0 calc(3.2px * var(--live-k)) var(--c)) drop-shadow(0 0 calc(5px * var(--live-k)) var(--c)); } }
+@keyframes liveArc { 0%,100% { opacity: .85; } 50% { opacity: 1; } }
+@keyframes liveRing { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--c) 55%, transparent), 0 0 14px -2px color-mix(in srgb, var(--c) 45%, transparent); } 70%,100% { box-shadow: 0 0 0 9px transparent, 0 0 22px -2px color-mix(in srgb, var(--c) 30%, transparent); } }
+@keyframes liveSheen { 0% { background-position: 200% 0, 0 0; } 100% { background-position: -100% 0, 0 0; } }
+
+.arcs .ctlSet.live .ctl .gripGlow { opacity: calc(.75 * var(--live-k)); transform-box: fill-box; transform-origin: center; animation: livePulse calc(2.2s / var(--live-speed)) ease-in-out infinite; filter: blur(.35px); }
+.arcs .ctlSet.live .ctl .gripBody { stroke: var(--c); stroke-width: .26; animation: liveBreath calc(2.2s / var(--live-speed)) ease-in-out infinite; }
+.arcs .ctlSet.live .ctl .gripCore { filter: drop-shadow(0 0 calc(.6px * var(--live-k)) var(--c)); }
+.arcs g.live .dur { stroke-width: 1.7; animation: liveArc calc(2.2s / var(--live-speed)) ease-in-out infinite; filter: drop-shadow(0 0 calc(1.2px * var(--live-k)) var(--c)) drop-shadow(0 0 calc(3px * var(--live-k)) var(--c)); }
+.arcs g.live .durEnd, .arcs g.live .node { filter: drop-shadow(0 0 1px var(--c)); }
+
+.mark.live { border-color: var(--c); background: color-mix(in srgb, var(--c) 30%, #0e1014); animation: liveRing calc(2.4s / var(--live-speed)) ease-out infinite; }
+.mark.live > i { box-shadow: 0 0 calc(8px * var(--live-k)) 1px var(--c); }
+
+.ag.live {
+  position: relative; margin: 3px 0; padding: 8px 6px;
+  border-radius: 12px;
+  background:
+    linear-gradient(100deg, transparent 30%, color-mix(in srgb, var(--c) 22%, transparent) 50%, transparent 70%) 200% 0 / 250% 100% no-repeat,
+    linear-gradient(135deg, color-mix(in srgb, var(--c) calc(20% * var(--live-k)), transparent), color-mix(in srgb, var(--c) 5%, transparent) 70%);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 55%, transparent), 0 0 calc(18px * var(--live-k)) -4px color-mix(in srgb, var(--c) 60%, transparent);
+  animation: liveSheen calc(4.5s / var(--live-speed)) ease-in-out infinite, liveRing calc(2.4s / var(--live-speed)) ease-out infinite;
+}
+.ag.live::before {
+  content: ""; position: absolute; left: 0; top: 14%; bottom: 14%; width: 3px; border-radius: 3px;
+  background: var(--c); box-shadow: 0 0 calc(10px * var(--live-k)) 1px var(--c);
+}
+.ag.live:hover { background-color: color-mix(in srgb, var(--c) 10%, transparent); }
+.ag.live .eventName { color: var(--text); font-weight: 650; }
+.ag.live .tm { color: color-mix(in srgb, var(--c) 55%, #fff); }
+/* the existing "now" text is the glow label */
+.ag.live .nm .st:not(:empty) {
+  display: block; font-weight: 700; letter-spacing: .02em;
+  animation: liveText calc(2.2s / var(--live-speed)) ease-in-out infinite;
+}
+@keyframes liveText {
+  0%,100% { opacity: .75; text-shadow: 0 0 calc(3px * var(--live-k)) var(--c); }
+  50%     { opacity: 1;   text-shadow: 0 0 calc(5px * var(--live-k)) var(--c), 0 0 calc(12px * var(--live-k)) var(--c); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .arcs .ctlSet.live .ctl .gripGlow, .arcs .ctlSet.live .ctl .gripBody, .arcs g.live .dur, .mark.live, .ag.live, .ag.live .nm .st { animation: none; }
+  .arcs .ctlSet.live .ctl .gripGlow { opacity: .6; }
+}
+
+
+/* ---------- settings: happening-now glow card (own class names: the panel already styles .seg, summary and button) ---------- */
+.lv { margin: 6px 12px 12px; padding: 14px; border: 1px solid var(--line); border-radius: 16px; background: linear-gradient(160deg, color-mix(in srgb, var(--accent) 7%, #1b1e25), #1b1e25 60%); display: flex; flex-direction: column; gap: 12px; min-width: 0; box-sizing: border-box; }
+.lvHead { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.lvPrev { flex: none; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 11px; background: color-mix(in srgb, var(--accent) 14%, transparent); transition: opacity .2s; }
+.lvPrev i { width: 6px; height: 18px; border-radius: 3px; background: #f4f4f8; animation: lvPulse calc(2.2s / var(--live-speed)) ease-in-out infinite; }
+@keyframes lvPulse { 0%,100% { box-shadow: 0 0 calc(3px * var(--live-k)) 0 var(--accent); } 50% { box-shadow: 0 0 calc(13px * var(--live-k)) 2px var(--accent); } }
+.lv.off .lvPrev { opacity: .35; }
+.lv.off .lvPrev i { animation: none; box-shadow: none; }
+.lvTitle { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.lvTitle b { font-size: 14px; font-weight: 600; color: var(--text); }
+.lvTitle small { font-size: 12px; line-height: 1.3; color: var(--muted); }
+.lvSeg { display: flex; width: 100%; box-sizing: border-box; padding: 3px; gap: 2px; border-radius: 12px; background: rgba(255,255,255,.06); }
+.lvSeg button { flex: 1 1 0; min-width: 0; min-height: 36px; padding: 6px 2px; white-space: nowrap; border: 0; border-radius: 9px; background: transparent; color: var(--muted); font: inherit; font-size: 12.5px; font-weight: 500; line-height: 1.2; cursor: pointer; transition: background .18s, color .18s, box-shadow .18s; }
+.lvSeg button:hover { color: var(--text); }
+.lvSeg button[aria-pressed="true"] { background: color-mix(in srgb, var(--accent) 24%, #1d2028); color: #fff; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent); }
+.lvSeg.sm button { min-height: 32px; font-size: 12.5px; }
+.lvSeg button:focus-visible, .lvChip:focus-visible, .lvMoreBtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.lvSecs { display: flex; flex-direction: column; gap: 8px; font-size: 13px; color: var(--muted); }
+.lvSecs output { color: var(--text); font-variant-numeric: tabular-nums; margin-left: 4px; }
+.lvMoreBtn { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 36px; padding: 6px 2px 0; border: 0; border-top: 1px solid var(--line); background: none; color: var(--muted); font: inherit; font-size: 13px; cursor: pointer; }
+.lvMoreBtn:hover { color: var(--text); }
+.lvMoreBtn svg { transition: transform .2s; }
+.lvMoreBtn[aria-expanded="true"] svg { transform: rotate(180deg); }
+.lvMore { display: flex; flex-direction: column; gap: 14px; }
+.lvMore[hidden] { display: none; }
+.lvOpt { display: flex; flex-direction: column; gap: 7px; font-size: 12px; color: var(--muted); }
+.lvChips { display: flex; flex-wrap: wrap; gap: 6px; }
+.lvChip { min-height: 32px; padding: 5px 12px; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--muted); font: inherit; font-size: 12.5px; cursor: pointer; transition: background .18s, color .18s, border-color .18s; }
+.lvChip[aria-pressed="true"] { color: #fff; border-color: color-mix(in srgb, var(--accent) 60%, transparent); background: color-mix(in srgb, var(--accent) 20%, transparent); }
+@media (prefers-reduced-motion: reduce) { .lvPrev i { animation: none; } }
+
 /* ---------- "+" that follows the ring ---------- */
 .addDot {
   position: absolute; z-index: 3; display: none; flex-direction: column; gap: 3px;
@@ -645,7 +752,7 @@ input[type="range"] { width: 100%; accent-color: var(--accent); }
 }
 .addDot button:hover, .addDot button:focus-visible { background: #cdd2dc; }
 .addDot b { display: grid; place-items: center; width: 1.5em; height: 1.5em; border-radius: 50%; background: #000; color: #fff; font-weight: 700; line-height: 1; }
-.addDot.show { display: flex; }
+.addDot.show { display: flex; animation: dotIn .14s ease-out; transition: left .08s ease-out, top .08s ease-out; transform-origin: center; }
 .nolabels .addDot, .simple .addDot { display: none !important; }
 
 /* inline rename (double-click a label) */
@@ -1896,6 +2003,9 @@ html.wallpaper .syncBtn.busy svg { animation: none !important; }
 .panel { background: linear-gradient(180deg, #181b21 0%, #13151a 100%); border-color: #272c35; padding-bottom: 14px; }
 .panel .drawerHead { background: rgba(21,23,28,.92); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-bottom-color: #272c35; }
 .pLabel { padding: 18px 20px 8px; font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.panel details.adv { border: 0; border-top: 1px solid var(--line); margin-top: 8px; }
+.panel details.adv > summary { min-height: 44px; font-size: 13px; font-weight: 500; color: var(--muted); }
+.panel details.adv[open] > summary { color: var(--text); }
 .pLabel.inWin { padding: 14px 4px 8px; }
 .grp { padding: 16px 16px 4px; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 .body > .grp:first-child { padding-top: 12px; }
@@ -2182,86 +2292,116 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
       </button>
     </div>
 
-    <p class="pLabel">Preferences</p>
+    <p class="pLabel">Settings</p>
+
+    <details name="sec" class="sec" id="secDisplay">
+      <summary><i class="ico c"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="12" rx="2.5"/><path d="M8 20h8M12 16.5V20"/></svg></i><span>Display</span></summary>
+      <div class="body">
+        <p class="grp">Clock face</p>
+        <label class="row"><span>Digital time</span><input type="checkbox" class="sw" data-k="display.digital" /></label>
+        <label class="row"><span>"Time left" text</span><input type="checkbox" class="sw" data-k="display.countdown" /></label>
+        <label class="row"><span>Smooth second hand</span><input type="checkbox" class="sw" data-k="display.smoothSeconds" /></label>
+        <label class="row"><span>Filled arcs</span><input type="checkbox" class="sw" data-k="display.fillArcs" /></label>
+        <p class="grp">Hour numbers</p>
+        <label class="row"><span>12-hour clock</span><input type="checkbox" class="sw" data-k="display.numbers12" /></label>
+        <label class="row"><span>24-hour clock</span><input type="checkbox" class="sw" data-k="display.numbers24" /></label>
+        <label class="row"><span>Use AM/PM on 24-hour clock</span><input type="checkbox" class="sw" data-k="display.ampm24" /></label>
+        <p class="grp">Focus</p>
+        <label class="row"><span>Keep screen awake</span><input type="checkbox" class="sw" data-k="display.keepAwake" /></label>
+        <label class="row"><span>Hide past events automatically</span><input type="checkbox" class="sw" data-k="display.hidePast" /></label>
+      </div>
+    </details>
+
+    <details name="sec" class="sec" id="secGlow">
+      <summary><i class="ico o"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M18 6l-2.5 2.5M8.5 15.5L6 18"/></svg></i><span>Now glow</span></summary>
+      <div class="body">
+        <div class="lv" id="liveCard">
+          <div class="lvHead">
+            <span class="lvPrev" aria-hidden="true"><i></i></span>
+            <span class="lvTitle"><b>Highlight what's happening now</b><small id="liveHint"></small></span>
+          </div>
+          <div class="lvSeg" data-live="liveMode" role="group" aria-label="Now Glow">
+            <button type="button" data-v="duration">Whole event</button>
+            <button type="button" data-v="timed">Few seconds</button>
+            <button type="button" data-v="off">Off</button>
+          </div>
+          <label class="lvSecs" id="liveSecsRow"><span>Glow lasts <output data-out="display.liveSecs"></output></span>
+            <input type="range" min="3" max="60" step="1" data-k="display.liveSecs" aria-label="How many seconds the glow lasts" /></label>
+          <button type="button" class="lvMoreBtn" id="liveMoreBtn" aria-expanded="false" aria-controls="liveMoreBody"><span>Style</span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+          <div class="lvMore" id="liveMoreBody" hidden>
+            <div class="lvOpt"><span>Speed</span>
+              <div class="lvSeg sm" data-live="liveSpeed" role="group" aria-label="Glow speed"><button type="button" data-v="0.6">Slow</button><button type="button" data-v="1">Normal</button><button type="button" data-v="1.8">Fast</button></div></div>
+            <div class="lvOpt"><span>Strength</span>
+              <div class="lvSeg sm" data-live="liveStrength" role="group" aria-label="Glow strength"><button type="button" data-v="soft">Soft</button><button type="button" data-v="medium">Medium</button><button type="button" data-v="vivid">Vivid</button></div></div>
+            <div class="lvOpt"><span>Show on</span>
+              <div class="lvChips" role="group" aria-label="Where the glow shows"><button type="button" class="lvChip" data-live-toggle="livePillars">Pillars</button><button type="button" class="lvChip" data-live-toggle="liveArc">Arc &amp; label</button><button type="button" class="lvChip" data-live-toggle="liveList">Event list</button></div></div>
+          </div>
+        </div>
+      </div>
+    </details>
 
     <details name="sec" class="sec" id="secSound">
       <summary><i class="ico p"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16v-5a6 6 0 1 1 12 0v5l1.5 2h-15L6 16z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg></i><span>Sound &amp; chimes</span></summary>
       <div class="body">
-        <p class="grp">Interval chime</p>
-        <label class="row"><span>Chime on</span><input type="checkbox" class="sw" data-k="chime.enabled" /></label>
+        <label class="row"><span>Interval chime</span><input type="checkbox" class="sw" data-k="chime.enabled" /></label>
         <div class="seg" id="intervalSeg" role="group" aria-label="Chime interval">
           <button type="button" data-interval="60">Hourly</button>
           <button type="button" data-interval="30">30 min</button>
           <button type="button" data-interval="15">15 min</button>
         </div>
-        <label class="row"><span>Sound</span>
-          <select class="sndsel" data-k="chime.sound"></select>
-        </label>
-        <div class="row">
-          <button type="button" class="btn" id="browseBtn">Browse sound…</button>
-          <span class="fname" id="fileName">no file</span>
-          <input type="file" id="soundFile" accept="audio/*" hidden />
-        </div>
-        <label class="row col"><span>Duration <output data-out="chime.durationSec"></output></span>
-          <input type="range" min="1" max="30" step="1" data-k="chime.durationSec" />
-        </label>
+        <label class="row"><span>Sound</span><select class="sndsel" data-k="chime.sound"></select></label>
         <label class="row col"><span>Volume <output data-out="chime.volume"></output></span>
           <input type="range" min="0" max="100" step="5" data-scale="0.01" data-k="chime.volume" />
         </label>
-        <label class="row"><span>Fade in gently</span><input type="checkbox" class="sw" data-k="chime.fadeIn" /></label>
-        <label class="row"><span>Flash clock on chime</span><input type="checkbox" class="sw" data-k="chime.flash" /></label>
         <button type="button" class="btn wide" id="testBtn">Test sound</button>
 
-        <p class="grp">Quiet hours</p>
-        <label class="row"><span>Mute interval chimes</span><input type="checkbox" class="sw" data-k="chime.quiet.enabled" /></label>
-        <div class="row"><span>From</span><div class="t12" data-k="chime.quiet.from" aria-label="Quiet hours from"></div></div>
-        <div class="row"><span>Until</span><div class="t12" data-k="chime.quiet.to" aria-label="Quiet hours to"></div></div>
-        <p class="note">Events and timers still sound if you turned that on for them.</p>
-
-        <p class="grp">Default sounds</p>
-        <label class="row"><span>Events</span><select class="sndsel" data-k="labelSound"></select></label>
-        <label class="row"><span>Timers</span><select class="sndsel" data-k="timerSound"></select></label>
+        <details class="adv">
+          <summary>Advanced</summary>
+          <p class="grp">Chime</p>
+          <div class="row">
+            <button type="button" class="btn" id="browseBtn">Use my own sound…</button>
+            <span class="fname" id="fileName">no file</span>
+            <input type="file" id="soundFile" accept="audio/*" hidden />
+          </div>
+          <label class="row col"><span>Duration <output data-out="chime.durationSec"></output></span>
+            <input type="range" min="1" max="30" step="1" data-k="chime.durationSec" />
+          </label>
+          <label class="row"><span>Fade in gently</span><input type="checkbox" class="sw" data-k="chime.fadeIn" /></label>
+          <label class="row"><span>Flash clock on chime</span><input type="checkbox" class="sw" data-k="chime.flash" /></label>
+          <p class="grp">Quiet hours</p>
+          <label class="row"><span>Mute interval chimes</span><input type="checkbox" class="sw" data-k="chime.quiet.enabled" /></label>
+          <div class="row"><span>From</span><div class="t12" data-k="chime.quiet.from" aria-label="Quiet hours from"></div></div>
+          <div class="row"><span>Until</span><div class="t12" data-k="chime.quiet.to" aria-label="Quiet hours to"></div></div>
+          <p class="note">Events and timers still sound if you turned that on for them.</p>
+          <p class="grp">Default sounds</p>
+          <label class="row"><span>Events</span><select class="sndsel" data-k="labelSound"></select></label>
+          <label class="row"><span>Timers</span><select class="sndsel" data-k="timerSound"></select></label>
+        </details>
       </div>
     </details>
 
     <details name="sec" class="sec" id="secTimer">
-      <summary><i class="ico t"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 1.5M9.5 3h5"/></svg></i><span>Timers</span></summary>
+      <summary><i class="ico t"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 1.5M9.5 3h5"/></svg></i><span>Timers &amp; stopwatch</span></summary>
       <div class="body">
-        <p class="note">Tap a countdown to start or stop it. Tap the stopwatch to start; tap again to reset. The hour ring is used after 30 minutes.</p>
+        <p class="note">Tap a timer to start or stop it. Tap the stopwatch to start, tap again to reset.</p>
         <label class="row"><span>Show elapsed arc</span><input type="checkbox" class="sw" data-k="display.timerElapsedArc" /></label>
         <label class="row"><span>Stopwatch color</span><input type="color" data-k="display.stopwatchColor" aria-label="Stopwatch color" /></label>
         <p class="grp">Your timers</p>
         <div id="timerList"></div>
+        <p class="grp">Add a timer</p>
         <div class="chips" id="settingsChips" role="group" aria-label="Add a timer"></div>
         <div class="customTimerRow">
           <input type="number" id="customMin" min="1" max="180" placeholder="Minutes" aria-label="Custom timer minutes" />
-          <button type="button" class="btn" id="customAdd">Add timer</button>
+          <button type="button" class="btn" id="customAdd">Add</button>
         </div>
       </div>
     </details>
 
-    <details name="sec" class="sec" id="secDisplay">
-      <summary><i class="ico c"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="12" rx="2.5"/><path d="M8 20h8M12 16.5V20"/></svg></i><span>Display &amp; focus</span></summary>
-      <div class="body">
-        <p class="grp">Clock face</p>
-        <label class="row"><span>Show digital time</span><input type="checkbox" class="sw" data-k="display.digital" /></label>
-        <label class="row"><span>Show "time left" text</span><input type="checkbox" class="sw" data-k="display.countdown" /></label>
-        <label class="row"><span>Smooth second hand</span><input type="checkbox" class="sw" data-k="display.smoothSeconds" /></label>
-        <label class="row"><span>Fill arcs</span><input type="checkbox" class="sw" data-k="display.fillArcs" /></label>
-        <p class="grp">Numbers</p>
-        <label class="row"><span>On 12-hour clock</span><input type="checkbox" class="sw" data-k="display.numbers12" /></label>
-        <label class="row"><span>On 24-hour clock</span><input type="checkbox" class="sw" data-k="display.numbers24" /></label>
-        <label class="row"><span>12-hour numbers with AM/PM (on 24-hour clock)</span><input type="checkbox" class="sw" data-k="display.ampm24" /></label>
-        <p class="grp">Focus</p>
-        <label class="row"><span>Keep screen awake</span><input type="checkbox" class="sw" data-k="display.keepAwake" /></label>
-        <label class="row"><span>Automatically hide past events</span><input type="checkbox" class="sw" data-k="display.hidePast" /></label>
-      </div>
-    </details>
-
     <details name="sec" class="sec" id="secData">
-      <summary><i class="ico s"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18a4.5 4.5 0 1 1 .9-8.9A6 6 0 0 1 19 11a3.5 3.5 0 0 1-.5 7H7z"/></svg></i><span>Save &amp; restore</span></summary>
+      <summary><i class="ico s"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18a4.5 4.5 0 1 1 .9-8.9A6 6 0 0 1 19 11a3.5 3.5 0 0 1-.5 7H7z"/></svg></i><span>Sync &amp; backup</span></summary>
       <div class="body">
-        <p class="note">Everything you change (events, templates, week plans, timers, settings, today's checklist) is saved on this device and shared live with your other devices and browser tabs through your Google account. The round arrows button in the bottom-right corner forces a full sync.</p>
+        <p class="grp">Sync</p>
+        <p class="note">Saved on this device and shared live with your other devices. The round-arrows button (bottom right) forces a sync.</p>
         <p class="note syncLast" id="syncLastTime">Last sync: never</p>
         <p class="note" id="syncStatus" role="status" aria-live="polite">Local mode. Sign in with Google to open the Apps Script web app in your default browser.</p>
         <div id="signInBox">
@@ -2274,7 +2414,8 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
           <button type="button" class="btn" id="importBtn">Import JSON</button>
           <input type="file" id="importFile" accept="application/json,.json" hidden />
         </div>
-        <p class="note">Your chosen sound file stays on this device and isn't included in the export or the sync.</p>
+        <p class="note">Your own sound file is included in the export but not in sync.</p>
+        <p class="grp">Danger zone</p>
         <button type="button" class="btn wide danger" id="resetBtn">Reset everything</button>
       </div>
     </details>
@@ -2602,7 +2743,7 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
     stopwatch: { elapsedMs: 0, startedAt: 0, originAt: 0 },
     display: {
       digital: true, countdown: true, smoothSeconds: true, keepAwake: false,
-      labelOrder: "category", hiddenCats: [], agendaCollapsed: false, gaugesCollapsed: true, vis: { alarms: true, reminders: true, eventList: true, nextEvent: true, timers: true, stopwatch: true, gauges: true }, timerElapsedArc: true, fillArcs: false, showPast: false, hidePast: false, dial24: false, numbers12: false, numbers24: true, ampm24: false, stopwatchColor: "#7b9cff",
+      labelOrder: "category", hiddenCats: [], agendaCollapsed: false, gaugesCollapsed: true, vis: { alarms: true, reminders: true, eventList: true, nextEvent: true, timers: true, stopwatch: true, gauges: true }, timerElapsedArc: true, fillArcs: false, liveMode: "duration", liveSecs: 10, liveSpeed: 1, liveStrength: "medium", livePillars: true, liveArc: true, liveList: true, showPast: false, hidePast: false, dial24: false, numbers12: false, numbers24: true, ampm24: false, stopwatchColor: "#7b9cff",
     },
   };
   const SOUNDS = [["bell", "Bell"], ["soft", "Soft notes"], ["beep", "Beeps"], ["chirp", "Chirp"], ["low", "Low gong"], ["file", "My file"]];
@@ -2761,6 +2902,13 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
       numbers12: bool(d.numbers12, D.display.numbers12),
       numbers24: bool(d.numbers24, D.display.numbers24),
       ampm24: bool(d.ampm24, D.display.ampm24),
+      liveMode: ["duration", "timed", "off"].includes(d.liveMode) ? d.liveMode : D.display.liveMode,
+      liveSecs: Math.round(num(d.liveSecs, 3, 60, D.display.liveSecs)),
+      liveSpeed: Math.round(num(d.liveSpeed, 0.3, 3, D.display.liveSpeed) * 10) / 10,
+      liveStrength: ["soft", "medium", "vivid"].includes(d.liveStrength) ? d.liveStrength : D.display.liveStrength,
+      livePillars: bool(d.livePillars, D.display.livePillars),
+      liveArc: bool(d.liveArc, D.display.liveArc),
+      liveList: bool(d.liveList, D.display.liveList),
       fillArcs: bool(d.fillArcs, bool(d.arcToCenter, D.display.fillArcs) || bool(d.arcFill, D.display.fillArcs)),
       vis: Object.fromEntries(Object.keys(D.display.vis).map((k) => [k, bool(d.vis && d.vis[k], true)])),
     };
@@ -3240,14 +3388,16 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
   function setArcPath(el, r, a0, sweep) {
     sweep = Math.min(Math.max(sweep, 0.2), 359.9);
     arcsEl.classList.toggle("fillMode", !!state.display.fillArcs);
-    if (state.display.fillArcs) {
+    const outer = r > 50;   // the outer band stays a plain arc, even in fill mode
+    el.style.strokeWidth = outer && state.display.fillArcs ? "1" : "";
+    if (state.display.fillArcs && !outer) {
       const [x0, y0] = pt(r, a0), [x1, y1] = pt(r, a0 + sweep);
       el.setAttribute("d", `M50 50L${f2(x0)} ${f2(y0)}A${r} ${r} 0 ${sweep > 180 ? 1 : 0} 1 ${f2(x1)} ${f2(y1)}Z`);
     } else {
       el.setAttribute("d", arcD(r, a0, sweep));
     }
     // event wedges: AM = a glow that deepens toward the rim, PM (12 h dial only) = fine night stripes, so the two read apart
-    el.style.fill = !state.display.fillArcs ? "none"
+    el.style.fill = !state.display.fillArcs || outer ? "none"
       : el._n ? `url(#${el._n.gid}${isPmNode(el._n) && !state.display.dial24 ? "p" : "a"})`
       : el.getAttribute("stroke") || "currentColor";
   }
@@ -3270,6 +3420,7 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
   const gCtl = svgEl("g", { class: "cg" });   // handles + hover buttons: always above every arc
   arcsEl.append(gTimers, gStopwatch, gLabels, gCtl);
   let labelNodes = []; // [{l, g, r, trk, startLine, rem, endLine, conn, pill}]
+  let focusN = null, firstBuild = true;   // focusN: the event under the pointer (see "hover focus")
 
   const setLine = (el, a, r0, r1) => {
     const [x0, y0] = pt(r0, a), [x1, y1] = pt(r1, a);
@@ -3402,20 +3553,59 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
     if (eventMinute < nowMinute) return -1;
     return eventMinute - nowMinute - (now.getSeconds() + now.getMilliseconds() / 1000) / 60;
   }
+  // should this event glow right now? (settings: whole duration / first N seconds / off)
+  function liveWanted(l, now) {
+    const d = state.display;
+    if (d.liveMode === "off" || l.allDay || !eventIsNow(l, now)) return false;
+    if (d.liveMode === "timed") {
+      const since = (now.getHours() * 60 + now.getMinutes() - toMin(l.time)) * 60 + now.getSeconds();
+      return since >= 0 && since <= d.liveSecs;
+    }
+    return true;
+  }
+  // speed and strength reach the stylesheet as two numbers
+  function applyLiveFx() {
+    const d = state.display, st = document.documentElement.style;
+    st.setProperty("--live-speed", String(d.liveSpeed));
+    st.setProperty("--live-k", String({ soft: 0.55, medium: 1, vivid: 1.6 }[d.liveStrength] || 1));
+    const row = $("#liveSecsRow"); if (row) row.style.display = d.liveMode === "timed" ? "" : "none";
+    const card = $("#liveCard"); if (card) card.classList.toggle("off", d.liveMode === "off");
+    const hint = $("#liveHint");
+    if (hint) hint.textContent = d.liveMode === "off" ? "No glow" : d.liveMode === "timed" ? `Glows for the first ${d.liveSecs} s of an event` : "Glows until the event ends";
+    // the segmented switches and chips show the saved values (so a synced change from another device shows up too)
+    const near = (v) => [0.6, 1, 1.8].reduce((best, x) => (Math.abs(x - v) < Math.abs(best - v) ? x : best), 1);
+    $$("[data-live]").forEach((g) => g.querySelectorAll("button").forEach((b) => {
+      const key = g.dataset.live;
+      const on = key === "liveSpeed" ? Number(b.dataset.v) === near(d.liveSpeed) : b.dataset.v === d[key];
+      b.setAttribute("aria-pressed", String(on));
+    }));
+    $$("[data-live-toggle]").forEach((b) => b.setAttribute("aria-pressed", String(!!d[b.dataset.liveToggle])));
+  }
   function updatePastEventDim(now) {
     const nowMin = now.getHours() * 60 + now.getMinutes();
     // the dial shows 12 hours: anything 12 h or more ahead (later today) is dimmed until it comes within range
     const farAhead = (l) => !l.allDay && toMin(l.time) - nowMin >= dialMin();
+    let turned = false;
     labelNodes.forEach((n) => {
       // checked upcoming = normal, checked past = dimmed; unchecked events are hidden entirely (see applyDone)
+      if (n.isPast !== eventIsPast(n.l, now)) turned = true;
       const dim = farAhead(n.l) || eventIsPast(n.l, now);
       n.pill.classList.toggle("dimmed", dim);
       n.g.classList.toggle("dimmed", dim);
       n.c.classList.toggle("dimmed", dim);
+      // "happening now": lights up the pillars, arc and pill (per the glow settings)
+      const live = !dim && liveWanted(n.l, now);
+      const dd = state.display;
+      n.pill.classList.toggle("live", live && dd.liveArc);
+      n.g.classList.toggle("live", live && dd.liveArc);
+      n.c.classList.toggle("live", live && dd.livePillars);
     });
+    if (turned) relaneLive();   // an event that just ended glides out to the outer band
     agRefs.forEach((r) => {
       const dim = r.past || farAhead(r.l);
       r.li.classList.toggle("dimmed", dim);
+      const live = !r.past && !dim && state.display.liveList && liveWanted(r.l, now);
+      r.li.classList.toggle("live", live);
     });
   }
 
@@ -3425,15 +3615,19 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
        notification - the countdown arc's far end: sets how long before the start the countdown begins
      (see "drag the handles of an arc" below). */
   let tailDrag = null;   // the handle drag in progress (see "drag the handles of an arc")
+  // width of a head's grab area in dial units: never under ~18 px on screen, so heads stay easy to hit on a small clock or a phone
+  const hitW = () => Math.max(2.6, Math.min(5.5, 18 / ((clockEl.clientWidth || 600) / 100)));
   const GRIP_LEN = 1.7;   // how much room one grip takes along the arc (dial units): handles are kept this far apart
-  const gripDeg = (r) => (GRIP_LEN / r) * (180 / Math.PI);
+  const HEAD_LEN = 4.6;   // how far a head reaches across the arc (dial units, radially) at full size
+  const gripDeg = (r, k = 1) => ((GRIP_LEN * k) / r) * (180 / Math.PI);
   const wrap1440 = (m) => ((m % 1440) + 1440) % 1440;
   const showTail = (t, on) => { if (t) t.c.style.display = on ? "" : "none"; };
-  // the head sits across the arc (its long side runs from the centre outwards): its centre line is the exact time it sets
-  const setTail = (t, r, a, lift = 0) => {
+  // the head sits across the arc (its long side runs from the centre outwards): its centre line is the exact time it sets.
+  // `k` is the head's size: 1 normally, smaller when many rings are stacked (see computeLanes) so neighbouring heads never touch
+  const setTail = (t, r, a, k = 1) => {
     if (!t) return;
-    const [x, y] = pt(r + lift, a);
-    t.g.setAttribute("transform", `translate(${f2(x)} ${f2(y)}) rotate(${f2(a)})`);
+    const [x, y] = pt(r, a);
+    t.g.setAttribute("transform", `translate(${f2(x)} ${f2(y)}) rotate(${f2(a)})${k < 0.999 ? ` scale(${f2(k)})` : ""}`);
   };
   /* Little round buttons that grow out of a head on hover (or on tap, for touch screens). They live beside the head,
      joined to it by a hairline stem, and sit at a fixed radius just outside the rim so they never cover an arc. */
@@ -3450,7 +3644,7 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
   const BTN_ICON_OF = { notif: "notif", dur: "dur", toalarm: "off", rmnotif: "off" };
   // a button's centre: `side` is a sideways nudge (dial units, clockwise positive) so neighbouring buttons never overlap
   const btnPos = (r, a, side) => {
-    const [x, y] = pt(Math.min(BTN_R, r + 6.4), a), t = (a * Math.PI) / 180;
+    const [x, y] = pt(r > 50 ? r + 4.4 : Math.min(BTN_R, r + 6.4), a), t = (a * Math.PI) / 180;
     return [x + side * Math.cos(t), y + side * Math.sin(t)];
   };
   // moves a head's buttons: `show` lists which of its buttons exist right now (the others are hidden)
@@ -3485,14 +3679,14 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
     n.gStart = start; n.gDur = dur; n.gWin = win;
     if (n.gAm) n.gAm.setAttribute("r", f2(n.r));
     if (n.pill) n.pill.classList.toggle("pm", start >= 720);
-    const a = dialAngle(start), gd = gripDeg(n.r);
+    const a = dialAngle(start), gd = gripDeg(n.r, n.k || 1);
     const sweep = (Math.min(dur, dialMin()) / dialMin()) * 360;
     const sw = (win / dialMin()) * 360;
     const endH = a + Math.min(Math.max(sweep, gd), 360 - gd);
     const remH = Math.min(a - sw, a - gd * 1.2);
     setArcPath(n.trk, n.r, a - sw, sw);
     setLine(n.startLine, a - sw, n.r - 2.2, n.r + 2.2);
-    setTail(n.remTail, n.r, remH);
+    setTail(n.remTail, n.r, remH, n.k);
     setCtl(n.remTail, n.r, remH, ["rmnotif"]);
     // an alarm is ONE slicer. If you are dragging an event's head down to nothing, that head becomes the slicer in front of you.
     const lone = alarm && (dragKind === "start" || dragKind === "dur") ? (dragKind === "start" ? n.startTail : n.durTail) : null;
@@ -3502,17 +3696,20 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
     n.c.classList.toggle("isAlarm", alarm);
     if (n.pill) n.pill.classList.toggle("isAlarm", alarm);   // the pill's ball becomes an alarm-clock icon
     if (alarm) {
-      setTail(n.alarmTail, n.r, a);
+      setTail(n.alarmTail, n.r, a, n.k);
       setCtl(n.alarmTail, n.r, a, l.reminder ? ["dur"] : ["notif", "dur"]);
-      if (lone) setTail(lone, n.r, a);
+      if (lone) setTail(lone, n.r, a, n.k);
       setCtl(n.startTail, n.r, a, []); setCtl(n.durTail, n.r, a, []);
     } else {
-      setTail(n.startTail, n.r, a);
+      setTail(n.startTail, n.r, a, n.k);
       setCtl(n.startTail, n.r, a, l.reminder ? [] : ["notif"]);
-      setTail(n.durTail, n.r, endH);
+      setTail(n.durTail, n.r, endH, n.k);
       setCtl(n.durTail, n.r, endH, ["toalarm"]);
     }
     setLine(n.endLine, a, Math.min(n.r - 2.2, 40), 43.6);
+    if (n.rT > 50) { setLine(n.endLine, a, n.r + 1.3, pastRim - 0.3); n.endLine.style.display = ""; }   // a thin tie from the arc out to its leader
+    else n.endLine.style.display = "";
+    n.endLine.classList.toggle("deep", n.lane > 0);   // the spoke of a deeper ring is quiet until it is pointed at (see .spoke)
     if (alarm) {
       n.dur.style.display = n.durPast.style.display = n.durFar.style.display = n.durEnd.style.display = n.durHit.style.display = "none";
       n.durEnd.classList.remove("far"); n.durTail.c.classList.remove("far");
@@ -3527,63 +3724,110 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
     return a;
   }
 
-  /* Lanes: every event sits on the outer ring (lane 0). It only steps one lane inward when its span on the dial
-     (notification arc + event, plus a little room for the handles) overlaps an event that already holds that lane.
-     It is recomputed from the LIVE values while a handle or an event is being dragged, and every arc eases to its
-     new ring (`n.r` chases `n.rT`) so rings change smoothly under your pointer. */
-  // which of two stacked events sits outside is up to you: drag an arc outward (in front) or inward (behind).
-  // Higher number = placed first = nearest the rim. Kept for this session.
+  /* Lanes: the rings an event's arc and heads sit on.
+     Everything still to come lives in the INNER band: the first ring is just inside the ticks and each further ring steps
+     toward the centre. Events that are over move to the OUTER band, outside the ticks, and step outward. An event takes
+     the first ring where it does not touch anything else: its notification arc + its length + room for its heads. Alarms
+     count too (a head has a width), so two alarms at the same time - or a few minutes apart - stack one behind the other
+     on a shared spoke instead of sitting on top of each other.
+     The gap between rings and the size of the heads follow how many rings are needed (laneGeom), so a full day stays
+     readable: few rings = roomy rings and full-size heads, many rings = tighter rings and smaller heads, and it never
+     runs into the centre. Both ease to their new values (`n.r` chases `n.rT`, `n.k` chases `n.kT`), so adding, moving or
+     resizing one event glides the rest instead of making them jump. It is recomputed from the LIVE values while a handle
+     or an event is being dragged.
+     Which of two stacked events sits outside is up to you: drag an arc outward (in front) or inward (behind).
+     Higher number = placed first = nearest the rim. Kept for this session. */
+  let OUTER_R = 52.8;
+  let pastRim = OUTER_R + 1.8;   // leaders and dots of ended events start here: beyond their outermost ring, so they never cut through an arc
   const layerPri = new Map();
   const priOf = (n) => layerPri.get(n.l.id) || 0;
+  const LANE_TOP = 42, LANE_FLOOR = 15.5;   // inner band: first ring, and the innermost radius an arc may use (clear of the hands' hub)
+  const lim = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  // ring gap and head size for a band that needs `count` rings
+  function laneGeom(count, outward) {
+    if (outward) {
+      const step = count > 1 ? lim(9 / (count - 1), 2, 3) : 3;
+      return { step, k: lim((step - 0.3) / HEAD_LEN, 0.4, 0.6), max: 7 };
+    }
+    const step = count > 1 ? lim((LANE_TOP - LANE_FLOOR) / (count - 1), 2.6, 4.6) : 4.6;
+    return { step, k: lim((step - 0.45) / HEAD_LEN, 0.5, 1), max: Math.floor((LANE_TOP - LANE_FLOOR) / 2.6) + 1 };
+  }
+  const laneSettled = (n) => Math.abs(n.rT - n.r) < 0.02 && Math.abs(n.kT - n.k) < 0.004;
+  // Inner rings paint last, so a head's hover buttons (which reach outward) always sit above the rings outside it, never under
+  // a neighbour. Only reorders when the order really changed, and never in the middle of a drag.
+  function reorderLayers() {
+    if (tailDrag || drag) return;
+    const want = labelNodes.slice().sort((p, q) => q.rT - p.rT);
+    const cur = gCtl.children;
+    if (cur.length === want.length && want.every((n, i) => cur[i] === n.c)) return;
+    want.forEach((n) => gCtl.appendChild(n.c));
+  }
   function computeLanes() {
     const D = dialMin(), pad = (3.2 / 360) * D, mod = (v) => ((v % D) + D) % D;
+    const now = clockNow();
+    OUTER_R = document.body.classList.contains("hasNums") ? 58.6 : 52.8;   // with hour numbers on, the outer band sits beyond them
     const spans = labelNodes.map((n) => {
       const l = n.l, g = tailDrag && tailDrag.id === l.id ? tailDrag.goal : null;
       const s0 = mod(g ? g.start : toMin(l.time));
       const len = g ? Math.min(g.dur, D) : l.alarm ? 0 : Math.min(l.durationMinutes, D);
       const back = l.reminder ? Math.min(g ? g.win : l.windowMin, D) : 0;
-      return { n, from: s0 - back - pad, to: s0 + len + pad, lane: 0, s0, e0: s0 + len, len, back };
+      n.isPast = eventIsPast(l, now);
+      return { n, past: n.isPast, from: s0 - back - pad, to: s0 + len + pad, lane: 0, s0, e0: s0 + len, len, back };
     });
     // Events that meet exactly (one ends the minute the next starts, midnight included) sit end to end on the same ring.
-    // The padding above only keeps events that are merely close, or overlapping, on separate rings.
     const meets = (p, q) => p.len > 0 && q.len > 0 && !q.back && [-D, 0, D].some((k) => Math.abs(p.e0 - (q.s0 + k)) < 0.5);
     const clash = (p, q) => !meets(p, q) && !meets(q, p) && [-D, 0, D].some((k) => p.from < q.to + k && q.from + k < p.to);
-    const lanes = [];
-    [...spans].sort((p, q) => priOf(q.n) - priOf(p.n) || mod(p.from) - mod(q.from) || (p.n.lane || 0) - (q.n.lane || 0)).forEach((sp) => {
-      let lane = 0;
-      while (lanes[lane] && lanes[lane].some((o) => clash(sp, o))) lane++;
-      (lanes[lane] = lanes[lane] || []).push(sp);
-      sp.lane = lane;
-    });
-    const step = Math.min(3.4, 26 / Math.max(1, lanes.length - 1 || 1));
-    spans.forEach((sp) => { sp.n.lane = sp.lane; sp.n.rT = 42 - sp.lane * step; });
+    const arrange = (group, outward) => {
+      if (!group.length) return;
+      const rings = [];
+      group.slice().sort((p, q) => priOf(q.n) - priOf(p.n) || mod(p.from) - mod(q.from) || (p.n.lane || 0) - (q.n.lane || 0)).forEach((sp) => {
+        let lane = 0;
+        while (rings[lane] && rings[lane].some((o) => clash(sp, o))) lane++;
+        (rings[lane] = rings[lane] || []).push(sp);
+        sp.lane = lane;
+      });
+      const g0 = laneGeom(1, outward), maxRings = g0.max, { step, k, max } = laneGeom(Math.min(rings.length, maxRings), outward);
+      group.forEach((sp) => {
+        const lane = Math.min(sp.lane, max - 1);      // far more rings than fit: the last ones share
+        sp.n.lane = lane;
+        sp.n.kT = rings.length > 1 ? k : g0.k;
+        sp.n.rT = outward ? OUTER_R + lane * step : LANE_TOP - lane * step;
+      });
+    };
+    arrange(spans.filter((sp) => !sp.past), false);
+    arrange(spans.filter((sp) => sp.past), true);
+    pastRim = Math.max(OUTER_R, ...spans.filter((sp) => sp.past).map((sp) => sp.n.rT)) + 1.8;
+    reorderLayers();
   }
   let laneRaf = 0, laneLast = 0;
   function laneTick(now) {
     laneRaf = 0;
-    const k = 1 - Math.exp(-Math.min(64, now - laneLast) / 70);
+    const e = 1 - Math.exp(-Math.max(0, Math.min(64, now - laneLast)) / 70);   // never negative: a frame stamp can precede the moment it was scheduled
     laneLast = now;
     let moving = false;
     labelNodes.forEach((n) => {
-      const d = n.rT - n.r;
-      if (Math.abs(d) < 0.02) { if (d) { n.r = n.rT; renderGeom(n); } return; }
-      n.r += d * k; moving = true; renderGeom(n);
+      if (laneSettled(n)) { if (n.rT !== n.r || n.kT !== n.k) { n.r = n.rT; n.k = n.kT; renderGeom(n); } return; }
+      n.r = Math.abs(n.rT - n.r) < 0.02 ? n.rT : n.r + (n.rT - n.r) * e;
+      n.k = Math.abs(n.kT - n.k) < 0.004 ? n.kT : n.k + (n.kT - n.k) * e;
+      moving = true; renderGeom(n);
     });
     if (moving) laneRaf = requestAnimationFrame(laneTick);
   }
   function relaneLive(fresh) {
     computeLanes();
-    if (fresh && !labelNodes.some((n) => Math.abs(n.rT - n.r) > 0.02)) return;
-    if (!laneRaf && labelNodes.some((n) => Math.abs(n.rT - n.r) > 0.02)) { laneLast = performance.now(); laneRaf = requestAnimationFrame(laneTick); }
+    if (fresh && labelNodes.every(laneSettled)) return;
+    if (!laneRaf && !labelNodes.every(laneSettled)) { laneLast = performance.now(); laneRaf = requestAnimationFrame(laneTick); }
   }
 
   /* Timed events live on the dial; all-day events appear only in today's list. */
   function buildFace() {
     const prevR = new Map(labelNodes.map((n) => [n.l.id, n.r]));   // arcs glide from where they were
+    const prevK = new Map(labelNodes.map((n) => [n.l.id, n.k]));
     gLabels.textContent = "";
     gCtl.textContent = "";
     marksEl.textContent = "";
     labelNodes = [];
+    focusN = null; arcsEl.classList.remove("focusing"); marksEl.classList.remove("focusing");
     const now = clockNow();
     const visibleEvents = shownEventsForDate(now).filter((event) => !eventIsPast(event, now));
     lastVisibleEventIds = visibleEvents.map((event) => event.id).sort().join("|");
@@ -3591,7 +3835,7 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
     const timedEvents = shownEventsForDate(now).filter((event) => !event.allDay);
     timedEvents.forEach((l) => {
       const color = eventColor(l);
-      const n = { l, color, g: svgEl("g"), r: prevR.has(l.id) ? prevR.get(l.id) : 42, rT: 42 };
+      const n = { l, color, g: svgEl("g"), r: prevR.has(l.id) ? prevR.get(l.id) : LANE_TOP, rT: LANE_TOP, k: prevK.has(l.id) ? prevK.get(l.id) : 1, kT: 1, lane: 0, fresh: !prevR.has(l.id) };
       // the event's own arc: spans its whole duration, from start to end
       {
         // an invisible, wider copy of the arc to grab: dragging it moves the event, same as dragging its pill
@@ -3623,7 +3867,7 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
         n.trk.style.display = n.startLine.style.display = n.rem.style.display = "none";   // renderOverlays shows them
         n.g.append(n.trk, n.startLine, n.rem);
       }
-      n.endLine = svgEl("line", { stroke: color, "stroke-width": 0.45, opacity: 0.58 });
+      n.endLine = svgEl("line", { class: "spoke", stroke: color, "stroke-width": 0.45, opacity: 0.58 });
       n.conn = svgEl("path", { class: "conn", stroke: color });
       n.node = svgEl("circle", { class: "node", r: 0.65, fill: color });
       n.g.append(n.endLine, n.conn, n.node);
@@ -3635,7 +3879,7 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
         const g = svgEl("g", { class: `tail tail-${kind}` });
         const title = svgEl("title"); title.textContent = tip;
         // `data-move` on the alarm: its one slicer is also what you drag to move it
-        const hitAttrs = { class: "tailHit", x: -1.3, y: -3.6, width: 2.6, height: 7.2, rx: 1.3 };
+        const hw = hitW(), hitAttrs = { class: "tailHit", x: -hw / 2, y: -2.6, width: hw, height: 5.2, rx: Math.min(1.3, hw / 2) };
         if (kind === "alarm") hitAttrs["data-move"] = "1"; else hitAttrs["data-tail"] = kind;
         const hit = svgEl("rect", hitAttrs);
         const grip = svgEl("g", { class: "grip" });
@@ -3678,8 +3922,10 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
       el.lastChild.textContent = `${l.name || "Event"}${eventDayOffsetText(l)}`;
       marksEl.appendChild(el);
       n.pill = el;
+      if (n.fresh && !firstBuild) for (const x of [n.g, n.c, el]) x.classList.add("enter");   // newcomers fade in (not the whole dial on page load)
       labelNodes.push(n);
     });
+    firstBuild = false;
     relaneLive(true);
     layoutLabels();
     buildAgenda();
@@ -3728,8 +3974,9 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
   }
 
   // leader from the rim to the pill: radius and angle are interpolated, so it can never cut across the dial
-  function leaderD(a, px, py) {
-    const r0 = 51.4, r1 = Math.max(r0, Math.hypot(px - 50, py - 50));
+  const rimOf = (n) => (n.rT > 50 ? pastRim : 51.4);
+  function leaderD(a, px, py, rim = 51.4) {
+    const r0 = rim, r1 = Math.max(r0, Math.hypot(px - 50, py - 50));
     const end = (Math.atan2(px - 50, 50 - py) * 180) / Math.PI;
     const turn = ((((end - a) % 360) + 540) % 360) - 180;
     let d = "";
@@ -3741,6 +3988,12 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
     return d;
   }
 
+  function applyHitW() {
+    const w = hitW();
+    labelNodes.forEach((n) => [n.startTail, n.durTail, n.remTail, n.alarmTail].forEach((t) => {
+      if (t) { t.hit.setAttribute("x", f2(-w / 2)); t.hit.setAttribute("width", f2(w)); t.hit.setAttribute("rx", f2(Math.min(1.3, w / 2))); }
+    }));
+  }
   function layoutLabels() {
     placePills();
     if (refitRename) refitRename();
@@ -3754,10 +4007,11 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
     if (!W || !labelNodes.length) return;
 
     relaneLive();
+    applyHitW();
     const items = labelNodes.map((n) => {
       const l = n.l, a = dialAngle(toMin(l.time));
       renderGeom(n);
-      const [nx, ny] = pt(51.4, a);
+      const [nx, ny] = pt(rimOf(n), a);
       n.node.setAttribute("cx", f2(nx)); n.node.setAttribute("cy", f2(ny));
       n.conn.style.display = n.node.style.display = "none";
       {
@@ -3772,14 +4026,15 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
       n.pill.setAttribute("aria-valuetext", `${l.name} at ${eventTimeText(l)}`);
       n.pill.title = `${l.name || "Event"} ${eventTimeText(l)}. Drag to move. Double-click the name to rename, or anywhere else for settings.`;
       return { n, a };
-    }).filter(({ n }) => !n.pill.hidden).sort((p, q) => p.a - q.a);
+    }).filter(({ n }) => !n.pill.hidden).sort((p, q) => p.a - q.a || p.n.lane - q.n.lane);
     if (!items.length || !document.body.classList.contains("hasPills")) return;
 
     const rc = clockEl.getBoundingClientRect(), vb = pillBounds();
     // everything below is in pixels relative to the clock's top-left corner
     const b = { left: vb.left - rc.left, right: vb.right - rc.left, top: vb.top - rc.top, bottom: vb.bottom - rc.top };
     const mid = W / 2;
-    const clear = mid + Math.max(24, Math.min(80, W * 0.12));   // no pill may come closer than this to the center
+    const bandPad = labelNodes.some((n) => n.rT > 50) ? Math.max(0, ((pastRim - 54.6) / 100) * W) : 0;   // labels keep clear of the outer band
+    const clear = mid + Math.max(24, Math.min(80, W * 0.12)) + bandPad;   // no pill may come closer than this to the center
     const room = Math.min(mid - clear - b.left, b.right - mid - clear);
     const gap = 6;
     // lines: 0 shows whole names; a number is the last resort when even small pills cannot all fit
@@ -3815,7 +4070,7 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
        and a leader never crosses another pill or another leader. A pill that really cannot fit is counted in "+N more". */
     const placeFree = () => {
       const PI = Math.PI, cx = mid, cy = mid, rim = W * 0.514;
-      const R = rim + Math.max(14, Math.min(36, W * 0.05));          // a pill stays at least this far from the centre
+      const R = rim + Math.max(14, Math.min(36, W * 0.05)) + bandPad;          // a pill stays at least this far from the centre
       const bl = 8 - rc.left, br = b.right, bt = b.top, bb = b.bottom;
       const blocked = [];                                             // fixed parts of the page, in clock pixels
       ["#side", "#agendaToggle", "#gauges", "#syncNowBtn"].forEach((selector) => {
@@ -3843,7 +4098,8 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
         for (const item of items) {
           const w = item.n.pill.offsetWidth, h = item.h, a = item.a;
           const ar = (a * PI) / 180;
-          const ax = cx + Math.sin(ar) * rim, ay = cy - Math.cos(ar) * rim;   // where its time sits on the rim
+          const rr = item.n.rT > 50 ? (rimOf(item.n) / 100) * W : rim;
+          const ax = cx + Math.sin(ar) * rr, ay = cy - Math.cos(ar) * rr;   // where its time sits on the rim
           let best = null;
           for (let da = 0; da <= 180; da += 4) {
             for (const sign of da ? [1, -1] : [1]) {
@@ -3875,7 +4131,7 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
       result.failed.forEach(({ n }) => { n.pill.style.visibility = "hidden"; });
       result.found.forEach(({ item, x, y, ex, ey }) => {
         place(item.n, x, y);
-        item.n.conn.setAttribute("d", leaderD(item.a, (ex / W) * 100, (ey / W) * 100));
+        item.n.conn.setAttribute("d", leaderD(item.a, (ex / W) * 100, (ey / W) * 100, rimOf(item.n)));
         item.n.conn.style.display = item.n.node.style.display = "";
       });
       overflow(result.failed.length);
@@ -3926,7 +4182,7 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
           const x = side > 0 ? mid + dx : mid - dx - n.pill.offsetWidth;
           place(n, x, top);
           const edge = side > 0 ? mid + dx : mid - dx;
-          n.conn.setAttribute("d", leaderD(a, (edge / W) * 100, ((top + h / 2) / W) * 100));
+          n.conn.setAttribute("d", leaderD(a, (edge / W) * 100, ((top + h / 2) / W) * 100, rimOf(n)));
           n.conn.style.display = n.node.style.display = "";
         });
       });
@@ -4078,6 +4334,31 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
     addEventListener("pointercancel", arcDragEnd);
   });
 
+  /* Hover focus: pointing at an event - its pill, arc, head, hover button or row in the list - lights that event up and steps the
+     rest back, so a dial full of events stays readable. It follows the pointer and lets go as soon as it leaves. */
+  function setFocus(n) {
+    if (n === focusN) return;
+    if (focusN) for (const x of [focusN.g, focusN.c, focusN.pill]) x.classList.remove("focus");
+    focusN = n || null;
+    if (focusN) for (const x of [focusN.g, focusN.c, focusN.pill]) x.classList.add("focus");
+    arcsEl.classList.toggle("focusing", !!focusN);
+    marksEl.classList.toggle("focusing", !!focusN);
+    $$(".ag", agList).forEach((li) => li.classList.toggle("focus", !!focusN && agRefs.some((r) => r.li === li && r.l.id === focusN.l.id)));
+  }
+  document.addEventListener("pointerover", (e) => {
+    if (drag || tailDrag) return;   // while dragging, the event in hand stays the focus
+    const t = e.target, q = t && t.closest ? t : null;
+    let n = null;
+    if (q) {
+      const m = q.closest(".mark"), li = q.closest(".ag"), part = q.closest("[data-move], [data-tail], .ctl, .cbtn");
+      if (m) n = labelNodes.find((x) => x.pill === m);
+      else if (part) n = nodeOf(part);
+      else if (li) { const r = agRefs.find((x) => x.li === li); n = r && labelNodes.find((x) => x.l.id === r.l.id); }
+    }
+    setFocus(n);
+  });
+  document.documentElement.addEventListener("pointerleave", () => setFocus(null));
+
   // keyboard: arrows nudge the focused label (Shift = 1 min)
   marksEl.addEventListener("keydown", (e) => {
     const pill = e.target.closest(".mark");
@@ -4154,7 +4435,7 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
     t.raf = requestAnimationFrame(tailStep);
     const l = state.labels.find((x) => x.id === t.id), n = dragNode(t);
     if (!l || !n) return;
-    const k = 1 - Math.exp(-Math.min(64, now - t.last) / 50);   // ~50 ms to cover most of the distance, whatever the frame rate
+    const k = 1 - Math.exp(-Math.max(0, Math.min(64, now - t.last)) / 50);   // ~50 ms to cover most of the distance, whatever the frame rate
     t.last = now;
     let moving = false;
     for (const key of ["start", "dur", "win"]) {
@@ -4370,7 +4651,7 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
 
   const ctxCount = () => state.labels.filter((l) => (l.tpl || "") === editingTpl).length;
   function createLabel({
-    time, name = "Event", cat = "", alarm = false, durationMinutes = 30,
+    time, name = "Event", cat = "", alarm = true, durationMinutes = 30,
     reminder = false, windowMin = 60, chime = true, sound = "default",
   }) {
     if (ctxCount() >= 24) { toast("24 events is the max"); return null; }
@@ -4478,7 +4759,7 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
   function openQuick(time, x, y) {
     if (ctxCount() >= 24) return toast("24 events is the max");
     if (qCat === null || (qCat && !state.categories.some((c) => c.id === qCat))) qCat = state.categories.some((c) => c.id === "c-work") ? "c-work" : state.categories.length ? state.categories[0].id : "";
-    qModel = { name: "", time, alarm: false, durationMinutes: 30, cat: qCat, reminder: false, windowMin: 60, chime: true, sound: "default" };
+    qModel = { name: "", time, alarm: true, durationMinutes: 30, cat: qCat, reminder: false, windowMin: 60, chime: true, sound: "default" };
     qForm.textContent = "";
     qForm.appendChild(eventForm(qModel, { isNew: true, onChange: (f) => { if (f === "cat") qCat = qModel.cat; } }));
     quick.hidden = false;
@@ -4513,7 +4794,17 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
     openQuick(nextFive(), r.right, r.top);
   });
 
-  // a "+" follows the pointer around the ring, snapped to the 5-minute ticks
+  /* A "+" follows the pointer around the tick ring, snapped to the 5-minute ticks.
+     - It only reacts on the tick ring itself (between the innermost heads and the outer band). Inside that, the arcs, heads and
+       their own hover buttons own the pointer, so the two never fight; and whenever the pointer is on an event it stays hidden.
+     - A ghost tick on the ring shows exactly which time it will add; the AM / PM buttons wait OUTSIDE every ring, number and
+       leader, on the same spoke, and slide clear of any pill that is in the way - so they never sit on a head or an arc.
+     - The pointer may travel from the ring out to the buttons along that spoke without them vanishing. */
+  const ghost = svgEl("g", { class: "ghost" });
+  const ghostLine = svgEl("line", { class: "ghostLine" });
+  const ghostDots = svgEl("line", { class: "ghostDots" });   // dotted line from the ring out to the buttons
+  ghost.append(ghostDots, ghostLine);
+  arcsEl.append(ghost);
   const addDot = document.createElement("div");
   addDot.className = "addDot";
   addDot.setAttribute("role", "group");
@@ -4521,53 +4812,93 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
   addDot.innerHTML = '<button type="button" data-p="am"><b>+</b><span></span></button><button type="button" data-p="pm"><b>+</b><span></span></button>';
   clockEl.appendChild(addDot);
   let dotTimes = null;   // { am: "03:15", pm: "15:15" } (stored 24h, shown as 3:15 AM / 3:15 PM) for the spot under the pointer
-  const hideDot = () => { addDot.classList.remove("show"); dotTimes = null; };
+  let dotAngle = null;   // where on the ring it is now (degrees)
+  const hideDot = () => { addDot.classList.remove("show"); ghost.classList.remove("show"); dotTimes = null; dotAngle = null; };
+  const inRect = (x, y, r, pad = 0) => x >= r.left - pad && x <= r.right + pad && y >= r.top - pad && y <= r.bottom + pad;
   document.addEventListener("pointermove", (e) => {
-    if (e.pointerType === "touch" || drag || state.simpleView || document.body.classList.contains("clockOnly") || !state.showLabels || !quick.hidden) return hideDot();
-    if (e.target.closest && e.target.closest(".panel, .lwin, .controls, .side, .quick, .undo, .mark")) return hideDot();
-    if (e.target.closest && e.target.closest(".addDot")) return;   // pointer is on the + itself: leave it be
+    if (e.pointerType === "touch" || drag || tailDrag || state.simpleView || document.body.classList.contains("clockOnly") || !state.showLabels || !quick.hidden) return hideDot();
+    const t = e.target;
+    if (t.closest && t.closest(".panel, .lwin, .controls, .side, .quick, .undo, .mark, .ctl, .durHit, .cbtn")) return hideDot();   // on an event: it owns the pointer
+    if (t.closest && t.closest(".addDot")) return;   // pointer is on the + itself: leave it be
     const rc = clockEl.getBoundingClientRect(), W = rc.width;
     const dx = e.clientX - (rc.left + W / 2), dy = e.clientY - (rc.top + W / 2);
-    const r = Math.hypot(dx, dy) / W;
-    if (r < 0.36 || r > 0.56) return hideDot();
+    const r = (Math.hypot(dx, dy) / W) * 100;           // dial units
     const deg = (Math.atan2(dx, -dy) * 180) / Math.PI;
+    const shown = addDot.classList.contains("show");
+    const zoneOuter = OUTER_R + 24;   // anywhere from the tick ring out to here (dial units) offers the "+"
+    if (r < 45.2 || r > zoneOuter) return hideDot();
     const steps = state.display.dial24 ? 288 : 144, step = 360 / steps;
     const a = Math.round((((deg + 360) % 360) / step)) * step;
     const rad = (a * Math.PI) / 180, sn = Math.sin(rad), cs = Math.cos(rad);
     const m12 = (Math.round((((deg + 360) % 360) / 360) * steps) % steps) * 5;   // 12 h dial: 0..715 = the AM time
     dotTimes = state.display.dial24 ? { am: fmtHM(m12), pm: fmtHM(m12) }        // 24 h dial: one spot = one time
       : { am: fmtHM(m12), pm: fmtHM(m12 + 720) };                                // 12:00 AM-11:55 AM and 12:00 PM-11:55 PM
+    dotAngle = a;
     const [bAm, bPm] = addDot.children;
     bPm.hidden = !!state.display.dial24;
     setText(bAm.lastChild, fmt12(dotTimes.am)); setText(bPm.lastChild, fmt12(dotTimes.pm));
     bAm.setAttribute("aria-label", `Add an event at ${fmt12(dotTimes.am)}`); bPm.setAttribute("aria-label", `Add an event at ${fmt12(dotTimes.pm)}`);
+    // the ghost tick: a bright mark across the tick ring at the exact spot
+    const [gx0, gy0] = pt(45.6, a), [gx1, gy1] = pt(51, a);
+    ghostLine.setAttribute("x1", f2(gx0)); ghostLine.setAttribute("y1", f2(gy0));
+    ghostLine.setAttribute("x2", f2(gx1)); ghostLine.setAttribute("y2", f2(gy1));
+    ghost.classList.add("show");
     addDot.classList.add("show");
-    placeDot(rad);
+    placeDot(rad, Math.hypot(dx, dy));
   });
-  // The "+" is always offered, even beneath events: it sits just outside the rim, level with the pointer,
-  // and is drawn on top of any pill that happens to be there.
-  function placeDot(rad) {
+  document.documentElement.addEventListener("pointerleave", hideDot);
+  // The buttons sit on the spoke of the time, just outside the outermost ring / hour number / leader start: never over a head.
+  // If a pill, the event list or a button is in the way they slide out along the spoke, or a little to the side, until they are clear.
+  function placeDot(rad, pointerPx = 0) {
     const W = clockEl.clientWidth, mid = W / 2, rc = clockEl.getBoundingClientRect();
+    const sn = Math.sin(rad), cs = Math.cos(rad);
+    const floor = Math.max((pastRim / 100) * W + 6, pointerPx - 8);   // under the pointer, but never inside a ring
     let w = 0, h = 0, left = 0, top = 0;
-    const outside = () => {
+    const outside = (extra) => {
       w = addDot.offsetWidth; h = addDot.offsetHeight;
-      for (let d = mid; d <= mid + w + h; d++) {
-        left = mid + d * Math.sin(rad) - w / 2;
-        top = mid - d * Math.cos(rad) - h / 2;
+      for (let d = mid; d <= mid + w + h + 400; d++) {
+        left = mid + d * sn - w / 2;
+        top = mid - d * cs - h / 2;
         const nearest = Math.hypot(Math.max(left - mid, 0, mid - left - w), Math.max(top - mid, 0, mid - top - h));
-        if (nearest >= mid + 4) break;
+        if (nearest >= floor + extra) break;
       }
     };
-    const offScreen = () => rc.top + top < 2 || rc.top + top + h > innerHeight - 2;
+    const box = (q, pad) => ({ l: q.left - rc.left - pad, t: q.top - rc.top - pad, r: q.right - rc.left + pad, b: q.bottom - rc.top + pad });
+    const obstacles = $$(".mark", marksEl).filter((m) => !m.hidden && m.style.visibility !== "hidden").map((m) => box(m.getBoundingClientRect(), 6));
+    ["#agenda", "#readout", "#controls", "#side", "#agendaToggle", "#gauges", "#dock", "#syncNowBtn"].forEach((sel) => {
+      const el = $(sel), q = el && el.getBoundingClientRect();
+      if (q && q.width && q.height) obstacles.push(box(q, 4));
+    });
+    const clear = () => !obstacles.some((o) => left < o.r && o.l < left + w && top < o.b && o.t < top + h);
+    const onScreen = () => rc.left + left >= 2 && rc.left + left + w <= innerWidth - 2 && rc.top + top >= 2 && rc.top + top + h <= innerHeight - 2;
     addDot.classList.remove("flat");
-    outside();
-    // a very wide dial leaves little room above and below: use one low row, and never leave the screen
-    if (offScreen()) { addDot.classList.add("flat"); outside(); }
+    outside(0);
+    // a very wide dial leaves little room above and below: use one low row
+    if (!onScreen()) { addDot.classList.add("flat"); outside(0); }
+    // best free spot: as little extra distance / sideways slide as possible
+    let best = null;
+    const side = h + 6;
+    for (let extra = 0; extra <= 100; extra += 10) {
+      outside(extra);
+      const bx = left, by = top;
+      for (const k of [0, 1, -1, 2, -2]) {
+        left = bx + k * side * cs; top = by + k * side * sn;
+        if (!clear() || !onScreen()) continue;
+        const cost = extra + Math.abs(k) * side * 0.9;
+        if (!best || cost < best.cost) best = { cost, left, top };
+      }
+      if (best && best.cost <= extra) break;
+    }
+    if (best) { left = best.left; top = best.top; } else { outside(0); }
     top = Math.max(2 - rc.top, Math.min(innerHeight - 2 - rc.top - h, top));
     left = Math.max(2 - rc.left, Math.min(innerWidth - 2 - rc.left - w, left));
     addDot.style.left = `${(left / W) * 100}%`;
     addDot.style.top = `${(top / W) * 100}%`;
     addDot.style.transform = "none";
+    // dotted line from the ring to the buttons: shows where on the dial the event will land
+    const [dx0, dy0] = pt(51, dotAngle);
+    ghostDots.setAttribute("x1", f2(dx0)); ghostDots.setAttribute("y1", f2(dy0));
+    ghostDots.setAttribute("x2", f2(((left + w / 2) / W) * 100)); ghostDots.setAttribute("y2", f2(((top + h / 2) / W) * 100));
   }
   addDot.addEventListener("click", (e) => {
     const b = e.target.closest("button[data-p]");
@@ -5338,7 +5669,8 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
       setText(r.ck, d ? "✓" : "");
       r.ck.setAttribute("aria-label", `${d ? "Hide on clock" : "Show on clock"}: ${r.l.name || "event"}`);
       r.ck.setAttribute("aria-pressed", String(d));
-      setText(r.st, !r.past && r.l.id === nextId ? (dl === 0 ? "now" : `in ${fmtLeft(dl)}`) : "");
+      const glowNow = !r.past && !r.l.allDay && state.display.liveList && liveWanted(r.l, now);
+      setText(r.st, glowNow ? "now" : (!r.past && r.l.id === nextId ? (dl === 0 ? "now" : `in ${fmtLeft(dl)}`) : ""));
     });
     updatePastEventDim(now);
   }
@@ -5816,6 +6148,8 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
   function fmtOut(path, v) {
     if (path === "chime.durationSec") return `${v} s`;
     if (path === "chime.volume") return `${Math.round(v * 100)}%`;
+    if (path === "display.liveSecs") return `${v} s`;
+    if (path === "display.liveSpeed") return `${(+v).toFixed(1)}×`;
     return String(v);
   }
 
@@ -5879,6 +6213,7 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
     applyView();
     applyDial();
     applyStopwatchColor();
+    applyLiveFx();
     buildFace();
     buildDock();
     syncTimerNodes();
@@ -5896,18 +6231,30 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
     if (el.type === "checkbox") v = el.checked;
     else if (el.type === "range" || el.type === "number") v = Number(el.value) * (Number(el.dataset.scale) || 1);
     else v = el.value;
-    if (el.dataset.k === "chime.durationSec" || el.dataset.k === "chime.volume") v = Math.round(v * 100) / 100;
+    if (el.dataset.k === "chime.durationSec" || el.dataset.k === "chime.volume" || el.dataset.k === "display.liveSpeed") v = Math.round(v * 100) / 100;
     setP(state, el.dataset.k, v);
     const out = $(`[data-out="${el.dataset.k}"]`);
     if (out) out.textContent = fmtOut(el.dataset.k, v);
     if (el.dataset.k === "simpleView") applyView();
     if (el.dataset.k === "display.fillArcs") layoutLabels();
+    if (el.dataset.k.startsWith("display.live")) { applyLiveFx(); updatePastEventDim(clockNow()); }
     if (["display.numbers12", "display.numbers24", "display.ampm24"].includes(el.dataset.k)) applyDial();
     if (el.dataset.k === "display.stopwatchColor") applyStopwatchColor();
     if (el.tagName === "SELECT" && SOUND_IDS.includes(v)) playChime({ sound: v, silentFlash: true });
     if (el.dataset.k === "display.keepAwake") syncWake();
     if (el.dataset.k === "chime.sound" && v === "file" && !fileBuffer) toast("No file yet. Use Browse.");
     save();
+  });
+
+  // happening-now glow: segmented switches and chips (saved and synced like every other display setting)
+  panel.addEventListener("click", (e) => {
+    const more = e.target.closest("#liveMoreBtn");
+    if (more) { const open = more.getAttribute("aria-expanded") !== "true"; more.setAttribute("aria-expanded", String(open)); $("#liveMoreBody").hidden = !open; return; }
+    const seg = e.target.closest("[data-live] button"), chip = e.target.closest("[data-live-toggle]");
+    if (!seg && !chip) return;
+    if (seg) { const key = seg.parentElement.dataset.live, raw = seg.dataset.v; state.display[key] = key === "liveSpeed" ? Number(raw) : raw; }
+    else { const key = chip.dataset.liveToggle; state.display[key] = !state.display[key]; }
+    applyLiveFx(); updatePastEventDim(clockNow()); save();
   });
 
   $("#intervalSeg").addEventListener("click", (e) => {
