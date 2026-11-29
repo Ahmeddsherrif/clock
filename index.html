@@ -1218,11 +1218,11 @@ input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(.8); curs
   box-shadow: 0 4px 14px rgba(0,0,0,.45);
 }
 .mark:hover { border-color: var(--c); }
-/* AM pill = solid category-colour fill, PM pill = the same colour as diagonal stripes; the gaps between stripes stay tinted with the category colour so the pill doesn't read dark */
-.mark.isAm { background: color-mix(in srgb, var(--c) 22%, #111419); }
-.mark.isPm { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--c) 26%, #111419) 0 4px, color-mix(in srgb, var(--c) 14%, #111419) 4px 8px); }
-.mark.live.isAm { background: color-mix(in srgb, var(--c) 30%, #0e1014); }
-.mark.live.isPm { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--c) 34%, #0e1014) 0 4px, color-mix(in srgb, var(--c) 20%, #0e1014) 4px 8px); }
+/* a solid-line half has a solid category-colour pill; a dashed or dotted one has the same colour as diagonal stripes; the gaps between stripes stay tinted with the category colour so the pill doesn't read dark */
+.mark.ls-solid { background: color-mix(in srgb, var(--c) 22%, #111419); }
+.mark:is(.ls-dashed, .ls-dotted) { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--c) 26%, #111419) 0 4px, color-mix(in srgb, var(--c) 14%, #111419) 4px 8px); }
+.mark.live.ls-solid { background: color-mix(in srgb, var(--c) 30%, #0e1014); }
+.mark.live:is(.ls-dashed, .ls-dotted) { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--c) 34%, #0e1014) 0 4px, color-mix(in srgb, var(--c) 20%, #0e1014) 4px 8px); }
 .mark i { width: .62em; height: .62em; box-shadow: 0 0 .6em var(--c); }
 .mark span { order: 2; min-width: 0; }
 .mark small { order: 3; flex: none; color: #d3d8e4; font-size: .9em; font-weight: 500; font-variant-numeric: tabular-nums; }
@@ -1238,11 +1238,20 @@ input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(.8); curs
 /* the next event to start: a brighter outline and a soft halo so it stands out from the rest */
 .mark.next:not(.dimmed) { border-color: var(--c); box-shadow: 0 0 0 1px color-mix(in srgb, var(--c) 45%, transparent), 0 0 14px color-mix(in srgb, var(--c) 35%, transparent), 0 4px 14px rgba(0,0,0,.45); }
 .arcs .lg .conn { fill: none; stroke-width: .34; opacity: .75; stroke-dasharray: none; stroke-linejoin: round; }
-/* an AM leader starts inside the ticks and has to cross them: a touch bolder, with a dark edge, so it reads over the ticks and the line is seen to begin inside */
-.arcs .lg .conn.pm { stroke-width: .42; opacity: .85; stroke-dasharray: 1.1 .9; stroke-linecap: butt; }   /* AM leaders and spokes are solid, PM ones striped */
-.arcs .lg line.pm:not(.conn) { stroke-width: .42; opacity: .5; stroke-dasharray: 1.1 .9; }
-.arcs .lg .conn.am { stroke-width: .4; opacity: .9; filter: drop-shadow(0 0 .35px #000) drop-shadow(0 0 .35px #000); }
+/* each half of the day has its own line style, chosen in Settings: .ls-solid, .ls-dashed or .ls-dotted */
+.arcs .lg .conn.ls-solid { stroke-width: .35; opacity: .85; stroke-linecap: round; }
+.arcs .lg .conn.ls-dashed { stroke-width: .42; opacity: .95; stroke-dasharray: 1.5 1.1; stroke-dashoffset: -.7; stroke-linecap: butt; }
+.arcs .lg .conn.ls-dotted { stroke-width: .62; opacity: .95; stroke-dasharray: 0 1.5; stroke-dashoffset: -.95; stroke-linecap: round; }
+.arcs .lg > g.focus .conn.ls-dotted { stroke-width: .74; }
+.arcs .lg line.ls-dashed:not(.conn) { stroke-width: .42; stroke-dasharray: 1.3 1; }
+.arcs .lg line.ls-dotted:not(.conn) { stroke-width: .55; stroke-dasharray: 0 1.5; stroke-linecap: round; }
+.arcs .lg line.atOut:not(.conn) { opacity: .5; }
+/* an inner leader crosses the arcs and ticks: a thin dark edge keeps it crisp over them */
+.arcs .lg .conn.atIn { filter: drop-shadow(0 0 .35px #000) drop-shadow(0 0 .35px #000); }
 .arcs .node { opacity: .95; }
+/* where a line begins: a hollow ring inside the clock, a solid dot outside it */
+.arcs .node:not(.atIn) { stroke: none; }
+.arcs .node.atIn { fill: none; stroke-width: .38; }
 .moreMarks {
   position: absolute; left: 50%; transform: translateX(-50%); white-space: nowrap;
   color: var(--muted); font-size: 12px; pointer-events: auto; cursor: help;   /* hoverable: its tooltip names the events that did not fit */
@@ -2235,6 +2244,56 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
 .pastToggle:hover, .pastToggle:focus-visible { background: rgba(255,255,255,.12); color: var(--text); }
 .pastToggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
+/* ---------- settings: one grouped list of categories, each opening onto small cards ---------- */
+.panel > .row.top { border-radius: 14px 14px 0 0; }
+.panel > .sizeRow { margin-top: 0; border-top: 0; border-radius: 0 0 14px 14px; }
+.panel .pLabel { padding: 18px 20px 8px; text-transform: none; letter-spacing: 0; font-size: 12.5px; font-weight: 600; }
+.panel .launch { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.panel .launchBtn { flex-direction: column; justify-content: center; gap: 7px; padding: 12px 6px 10px; text-align: center; }
+.panel .launchBtn > span { flex: none; max-width: 100%; }
+.panel .launchBtn b { font-size: 13px; }
+.panel .launchBtn small, .panel .launchBtn em { display: none; }
+.panel .secList { margin: 0 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel-2); overflow: hidden; }
+.panel .secList details.sec { margin: 0; border: 0; border-radius: 0; background: none; }
+.panel .secList details.sec + details.sec { border-top: 1px solid var(--line); }
+.panel details.sec > summary > span { min-width: 0; }
+.panel details.sec > summary b { display: block; font-size: 14px; font-weight: 600; }
+.panel details.sec > summary small { display: block; margin-top: 1px; color: var(--muted); font-size: 12px; font-weight: 400; }
+.panel details.sec .body { padding: 10px 0 12px; background: #12141a; }
+.panel .card { margin: 0 10px; border: 1px solid #262b34; border-radius: 12px; background: #1b1e25; overflow: hidden; }
+.panel .card > * + :not([hidden]) { border-top: 1px solid rgba(255,255,255,.055); }
+.panel .card > .row { padding: 8px 12px; }
+.panel .card .adv .row { padding: 8px 12px; }
+.panel .card > .note { border-top: 0; padding: 0 12px 10px; }
+.panel .card > .syncLast { padding: 10px 12px 0; }
+.panel .grp { padding: 14px 14px 6px; text-transform: none; letter-spacing: 0; font-size: 12px; font-weight: 600; }
+.panel .body > .grp:first-child { padding-top: 2px; }
+.panel .body > .note { padding: 8px 14px 0; }
+.panel .row.col { gap: 8px; }
+.panel .lvSeg button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.panel .lvSeg .ln { flex: none; width: 20px; border-top: 2px solid currentColor; }
+.panel .lvSeg .ln.dashed { height: 2px; border: 0; background: repeating-linear-gradient(90deg, currentColor 0 5px, transparent 5px 8px); }
+.panel .lvSeg .ln.dotted { border-top: 3px dotted currentColor; }
+.panel .lv { margin: 0 10px; }
+.panel .card > .seg { margin: 0; padding: 6px 12px; border-radius: 0; background: none; }
+.panel .card .btn.wide { width: calc(100% - 24px); margin: 8px 12px; }
+.panel .card details.adv { margin: 0; }
+.panel details.adv > summary { padding: 10px 12px; }
+.panel #timerList:empty { display: none; }
+.panel #timerList { padding: 4px 0; }
+.panel #timerList .trow { gap: 7px; padding: 5px 10px; }
+.panel #timerList .trow input[type="number"] { width: 56px; flex: none; }
+.panel #timerList .trow input[type="color"] { flex: none; }
+.panel #timerList .trow .dd { width: 100px; }
+.panel #timerList .trow .grow { min-width: 0; }
+.panel .addTimer { padding: 4px 0 8px; }
+.panel .addTimer .chips, .panel .addTimer .customTimerRow { padding-left: 12px; padding-right: 12px; }
+.panel #signInBox:not([hidden]) { padding: 8px 0; }
+.panel #webAppUrl { display: block; width: calc(100% - 24px); margin: 0 12px; }
+.panel #signInBox .row { padding: 0; }
+.panel .row.pair .btn { flex: 1 1 0; }
+.panel .body > .btn.danger { width: calc(100% - 20px); margin: 14px 10px 0; background: none; border-color: rgba(255,138,126,.35); }
+
   </style>
 </head>
 <body>
@@ -2347,45 +2406,63 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
       <div class="sizeEnds" aria-hidden="true"><span>Narrower</span><span>Wider</span></div>
     </div>
 
-    <p class="pLabel">Plan your days</p>
+    <p class="pLabel">Plan</p>
     <div class="launch">
-      <button type="button" class="launchBtn" id="manageLabels">
+      <button type="button" class="launchBtn" id="manageLabels" title="Manage events">
         <i class="ico b"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17"/></svg></i>
-        <span><b>Manage events</b><small id="manageLabelsSub">Rename, move and delete events</small></span><em aria-hidden="true">›</em>
+        <span><b>Events</b><small id="manageLabelsSub">Rename, move and delete events</small></span><em aria-hidden="true">›</em>
       </button>
-      <button type="button" class="launchBtn" id="manageTemplates">
+      <button type="button" class="launchBtn" id="manageTemplates" title="Manage templates">
         <i class="ico g"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="12.5" height="12.5" rx="3"/><path d="M8 20h8.5a3.5 3.5 0 0 0 3.5-3.5V8"/></svg></i>
-        <span><b>Manage templates</b><small id="setTplSub">Design your typical days</small></span><em aria-hidden="true">›</em>
+        <span><b>Templates</b><small id="setTplSub">Design your typical days</small></span><em aria-hidden="true">›</em>
       </button>
-      <button type="button" class="launchBtn" id="openWeekPlanner">
+      <button type="button" class="launchBtn" id="openWeekPlanner" title="Week planner">
         <i class="ico o"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="16" rx="3"/><path d="M3.5 9.5h17M8 13h2M12 13h2M8 16.5h2M12 16.5h2"/></svg></i>
-        <span><b>Week planner</b><small id="setWeekSub">Choose which template each day uses</small></span><em aria-hidden="true">›</em>
+        <span><b>Week</b><small id="setWeekSub">Choose which template each day uses</small></span><em aria-hidden="true">›</em>
       </button>
     </div>
 
     <p class="pLabel">Settings</p>
-
-    <details name="sec" class="sec" id="secDisplay">
-      <summary><i class="ico c"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="12" rx="2.5"/><path d="M8 20h8M12 16.5V20"/></svg></i><span>Display</span></summary>
-      <div class="body">
-        <p class="grp">Clock face</p>
-        <label class="row"><span>Digital time</span><input type="checkbox" class="sw" data-k="display.digital" /></label>
-        <label class="row"><span>"Time left" text</span><input type="checkbox" class="sw" data-k="display.countdown" /></label>
-        <label class="row"><span>Smooth second hand</span><input type="checkbox" class="sw" data-k="display.smoothSeconds" /></label>
-        <label class="row"><span>Filled arcs</span><input type="checkbox" class="sw" data-k="display.fillArcs" /></label>
+    <div class="secList">
+      <details name="sec" class="sec" id="secDisplay">
+        <summary><i class="ico c"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="12" rx="2.5"/><path d="M8 20h8M12 16.5V20"/></svg></i><span><b>Clock face</b><small>Time, hands and hour numbers</small></span></summary>
+        <div class="body">
+        <div class="card">
+          <label class="row"><span>Digital time</span><input type="checkbox" class="sw" data-k="display.digital" /></label>
+          <label class="row"><span>"Time left" text</span><input type="checkbox" class="sw" data-k="display.countdown" /></label>
+          <label class="row"><span>Smooth second hand</span><input type="checkbox" class="sw" data-k="display.smoothSeconds" /></label>
+          <label class="row"><span>Filled arcs</span><input type="checkbox" class="sw" data-k="display.fillArcs" /></label>
+        </div>
         <p class="grp">Hour numbers</p>
-        <label class="row"><span>12-hour clock</span><input type="checkbox" class="sw" data-k="display.numbers12" /></label>
-        <label class="row"><span>24-hour clock</span><input type="checkbox" class="sw" data-k="display.numbers24" /></label>
-        <label class="row"><span>Use AM/PM on 24-hour clock</span><input type="checkbox" class="sw" data-k="display.ampm24" /></label>
-        <p class="grp">Focus</p>
-        <label class="row"><span>Keep screen awake</span><input type="checkbox" class="sw" data-k="display.keepAwake" /></label>
-        <label class="row"><span>Hide past events automatically</span><input type="checkbox" class="sw" data-k="display.hidePast" /></label>
-      </div>
-    </details>
-
-    <details name="sec" class="sec" id="secGlow">
-      <summary><i class="ico o"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M18 6l-2.5 2.5M8.5 15.5L6 18"/></svg></i><span>Now glow</span></summary>
-      <div class="body">
+        <div class="card">
+          <label class="row"><span>12-hour clock</span><input type="checkbox" class="sw" data-k="display.numbers12" /></label>
+          <label class="row"><span>24-hour clock</span><input type="checkbox" class="sw" data-k="display.numbers24" /></label>
+          <label class="row"><span>Use AM/PM on 24-hour clock</span><input type="checkbox" class="sw" data-k="display.ampm24" /></label>
+        </div>
+        </div>
+      </details>
+      <details name="sec" class="sec" id="secEvents">
+        <summary><i class="ico g"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="5"/><path d="M12 2.5a9.5 9.5 0 0 1 9.5 9.5M12 21.5A9.5 9.5 0 0 1 2.5 12"/></svg></i><span><b>AM &amp; PM events</b><small>Placement and line style</small></span></summary>
+        <div class="body">
+        <p class="grp">Placement</p>
+        <div class="card">
+          <div class="row col"><span>Inside the dial</span><div class="lvSeg" data-pick="display.insideHalf" role="group" aria-label="Inside the dial"><button type="button" data-v="am">AM</button><button type="button" data-v="pm">PM</button></div></div>
+          <p class="note">The other half of the day sits outside.</p>
+        </div>
+        <p class="grp">Line style</p>
+        <div class="card">
+          <div class="row col"><span>AM lines</span><div class="lvSeg" data-pick="display.amLine" role="group" aria-label="AM lines"><button type="button" data-v="solid"><i class="ln solid" aria-hidden="true"></i>Solid</button><button type="button" data-v="dashed"><i class="ln dashed" aria-hidden="true"></i>Dashed</button><button type="button" data-v="dotted"><i class="ln dotted" aria-hidden="true"></i>Dotted</button></div></div>
+          <div class="row col"><span>PM lines</span><div class="lvSeg" data-pick="display.pmLine" role="group" aria-label="PM lines"><button type="button" data-v="solid"><i class="ln solid" aria-hidden="true"></i>Solid</button><button type="button" data-v="dashed"><i class="ln dashed" aria-hidden="true"></i>Dashed</button><button type="button" data-v="dotted"><i class="ln dotted" aria-hidden="true"></i>Dotted</button></div></div>
+        </div>
+        <p class="grp">Past events</p>
+        <div class="card">
+          <label class="row"><span>Hide automatically</span><input type="checkbox" class="sw" data-k="display.hidePast" /></label>
+        </div>
+        </div>
+      </details>
+      <details name="sec" class="sec" id="secGlow">
+        <summary><i class="ico o"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M18 6l-2.5 2.5M8.5 15.5L6 18"/></svg></i><span><b>Now glow</b><small>Highlight what is happening</small></span></summary>
+        <div class="body">
         <div class="lv" id="liveCard">
           <div class="lvHead">
             <span class="lvPrev" aria-hidden="true"><i></i></span>
@@ -2408,88 +2485,104 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
               <div class="lvChips" role="group" aria-label="Where the glow shows"><button type="button" class="lvChip" data-live-toggle="livePillars">Pillars</button><button type="button" class="lvChip" data-live-toggle="liveArc">Arc &amp; label</button><button type="button" class="lvChip" data-live-toggle="liveList">Event list</button></div></div>
           </div>
         </div>
-      </div>
-    </details>
-
-    <details name="sec" class="sec" id="secSound">
-      <summary><i class="ico p"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16v-5a6 6 0 1 1 12 0v5l1.5 2h-15L6 16z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg></i><span>Sound &amp; chimes</span></summary>
-      <div class="body">
-        <label class="row"><span>Interval chime</span><input type="checkbox" class="sw" data-k="chime.enabled" /></label>
-        <div class="seg" id="intervalSeg" role="group" aria-label="Chime interval">
-          <button type="button" data-interval="60">Hourly</button>
-          <button type="button" data-interval="30">30 min</button>
-          <button type="button" data-interval="15">15 min</button>
         </div>
-        <label class="row"><span>Sound</span><select class="sndsel" data-k="chime.sound"></select></label>
-        <label class="row col"><span>Volume <output data-out="chime.volume"></output></span>
-          <input type="range" min="0" max="100" step="5" data-scale="0.01" data-k="chime.volume" />
-        </label>
-        <button type="button" class="btn wide" id="testBtn">Test sound</button>
-
-        <details class="adv">
-          <summary>Advanced</summary>
-          <p class="grp">Chime</p>
-          <div class="row">
-            <button type="button" class="btn" id="browseBtn">Use my own sound…</button>
-            <span class="fname" id="fileName">no file</span>
-            <input type="file" id="soundFile" accept="audio/*" hidden />
+      </details>
+      <details name="sec" class="sec" id="secSound">
+        <summary><i class="ico p"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16v-5a6 6 0 1 1 12 0v5l1.5 2h-15L6 16z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg></i><span><b>Sounds</b><small>Chime, quiet hours and alerts</small></span></summary>
+        <div class="body">
+        <p class="grp">Interval chime</p>
+        <div class="card">
+          <label class="row"><span>Chime</span><input type="checkbox" class="sw" data-k="chime.enabled" /></label>
+          <div class="seg" id="intervalSeg" role="group" aria-label="Chime interval">
+            <button type="button" data-interval="60">Hourly</button>
+            <button type="button" data-interval="30">30 min</button>
+            <button type="button" data-interval="15">15 min</button>
           </div>
-          <label class="row col"><span>Duration <output data-out="chime.durationSec"></output></span>
-            <input type="range" min="1" max="30" step="1" data-k="chime.durationSec" />
+          <label class="row"><span>Sound</span><select class="sndsel" data-k="chime.sound"></select></label>
+          <label class="row col"><span>Volume <output data-out="chime.volume"></output></span>
+            <input type="range" min="0" max="100" step="5" data-scale="0.01" data-k="chime.volume" />
           </label>
-          <label class="row"><span>Fade in gently</span><input type="checkbox" class="sw" data-k="chime.fadeIn" /></label>
-          <label class="row"><span>Flash clock on chime</span><input type="checkbox" class="sw" data-k="chime.flash" /></label>
-          <p class="grp">Quiet hours</p>
+          <button type="button" class="btn wide" id="testBtn">Test sound</button>
+          <details class="adv">
+            <summary>More chime options</summary>
+            <div class="row">
+              <button type="button" class="btn" id="browseBtn">Use my own sound…</button>
+              <span class="fname" id="fileName">no file</span>
+              <input type="file" id="soundFile" accept="audio/*" hidden />
+            </div>
+            <label class="row col"><span>Duration <output data-out="chime.durationSec"></output></span>
+              <input type="range" min="1" max="30" step="1" data-k="chime.durationSec" />
+            </label>
+            <label class="row"><span>Fade in gently</span><input type="checkbox" class="sw" data-k="chime.fadeIn" /></label>
+            <label class="row"><span>Flash clock on chime</span><input type="checkbox" class="sw" data-k="chime.flash" /></label>
+          </details>
+        </div>
+        <p class="grp">Quiet hours</p>
+        <div class="card">
           <label class="row"><span>Mute interval chimes</span><input type="checkbox" class="sw" data-k="chime.quiet.enabled" /></label>
           <div class="row"><span>From</span><div class="t12" data-k="chime.quiet.from" aria-label="Quiet hours from"></div></div>
           <div class="row"><span>Until</span><div class="t12" data-k="chime.quiet.to" aria-label="Quiet hours to"></div></div>
           <p class="note">Events and timers still sound if you turned that on for them.</p>
-          <p class="grp">Default sounds</p>
+        </div>
+        <p class="grp">Default alert sounds</p>
+        <div class="card">
           <label class="row"><span>Events</span><select class="sndsel" data-k="labelSound"></select></label>
           <label class="row"><span>Timers</span><select class="sndsel" data-k="timerSound"></select></label>
-        </details>
-      </div>
-    </details>
-
-    <details name="sec" class="sec" id="secTimer">
-      <summary><i class="ico t"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 1.5M9.5 3h5"/></svg></i><span>Timers &amp; stopwatch</span></summary>
-      <div class="body">
-        <p class="note">Tap a timer to start or stop it. Tap the stopwatch to start, tap again to reset.</p>
-        <label class="row"><span>Show elapsed arc</span><input type="checkbox" class="sw" data-k="display.timerElapsedArc" /></label>
-        <label class="row"><span>Stopwatch color</span><input type="color" data-k="display.stopwatchColor" aria-label="Stopwatch color" /></label>
-        <p class="grp">Your timers</p>
-        <div id="timerList"></div>
-        <p class="grp">Add a timer</p>
-        <div class="chips" id="settingsChips" role="group" aria-label="Add a timer"></div>
-        <div class="customTimerRow">
-          <input type="number" id="customMin" min="1" max="180" placeholder="Minutes" aria-label="Custom timer minutes" />
-          <button type="button" class="btn" id="customAdd">Add</button>
         </div>
-      </div>
-    </details>
-
-    <details name="sec" class="sec" id="secData">
-      <summary><i class="ico s"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18a4.5 4.5 0 1 1 .9-8.9A6 6 0 0 1 19 11a3.5 3.5 0 0 1-.5 7H7z"/></svg></i><span>Sync &amp; backup</span></summary>
-      <div class="body">
+        </div>
+      </details>
+      <details name="sec" class="sec" id="secTimer">
+        <summary><i class="ico t"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 1.5M9.5 3h5"/></svg></i><span><b>Timers &amp; stopwatch</b><small>Presets and colors</small></span></summary>
+        <div class="body">
+        <p class="grp">Appearance</p>
+        <div class="card">
+          <label class="row"><span>Show elapsed arc</span><input type="checkbox" class="sw" data-k="display.timerElapsedArc" /></label>
+          <label class="row"><span>Stopwatch color</span><input type="color" data-k="display.stopwatchColor" aria-label="Stopwatch color" /></label>
+        </div>
+        <p class="grp">Your timers</p>
+        <div class="card">
+          <div id="timerList"></div>
+          <div class="addTimer">
+            <div class="chips" id="settingsChips" role="group" aria-label="Add a timer"></div>
+            <div class="customTimerRow">
+              <input type="number" id="customMin" min="1" max="180" placeholder="Minutes" aria-label="Custom timer minutes" />
+              <button type="button" class="btn" id="customAdd">Add</button>
+            </div>
+          </div>
+        </div>
+        <p class="note">Tap a timer to start or stop it. Tap the stopwatch to start, tap again to reset.</p>
+        </div>
+      </details>
+      <details name="sec" class="sec" id="secData">
+        <summary><i class="ico s"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18a4.5 4.5 0 1 1 .9-8.9A6 6 0 0 1 19 11a3.5 3.5 0 0 1-.5 7H7z"/></svg></i><span><b>Sync &amp; device</b><small>Screen, sync and backup</small></span></summary>
+        <div class="body">
+        <p class="grp">This device</p>
+        <div class="card">
+          <label class="row"><span>Keep screen awake</span><input type="checkbox" class="sw" data-k="display.keepAwake" /></label>
+        </div>
         <p class="grp">Sync</p>
-        <p class="note">Saved on this device and shared live with your other devices. The round-arrows button (bottom right) forces a sync.</p>
-        <p class="note syncLast" id="syncLastTime">Last sync: never</p>
-        <p class="note" id="syncStatus" role="status" aria-live="polite">Local mode. Sign in with Google to open the Apps Script web app in your default browser.</p>
-        <div id="signInBox">
+        <div class="card">
+          <p class="note syncLast" id="syncLastTime">Last sync: never</p>
+          <p class="note" id="syncStatus" role="status" aria-live="polite">Local mode. Sign in with Google to open the Apps Script web app in your default browser.</p>
+          <div id="signInBox">
           <input type="url" class="txt" id="webAppUrl" placeholder="Web app address: https://script.google.com/macros/s/…/exec" autocomplete="off" spellcheck="false" aria-label="Apps Script web app address" />
           <div class="row"><button type="button" class="btn wide" id="signInBtn">Sign in with Google</button></div>
         </div>
+        </div>
+        <p class="note">Saved on this device and shared live with your other devices. The round-arrows button (bottom right) forces a sync.</p>
         <p class="grp">Backup</p>
-        <div class="row">
-          <button type="button" class="btn" id="exportBtn">Export JSON</button>
-          <button type="button" class="btn" id="importBtn">Import JSON</button>
-          <input type="file" id="importFile" accept="application/json,.json" hidden />
+        <div class="card">
+          <div class="row pair">
+            <button type="button" class="btn" id="exportBtn">Export JSON</button>
+            <button type="button" class="btn" id="importBtn">Import JSON</button>
+            <input type="file" id="importFile" accept="application/json,.json" hidden />
+          </div>
         </div>
         <p class="note">Your own sound file is included in the export but not in sync.</p>
-        <p class="grp">Danger zone</p>
         <button type="button" class="btn wide danger" id="resetBtn">Reset everything</button>
-      </div>
-    </details>
+        </div>
+      </details>
+    </div>
   </section>
 
   <!-- quick add -->
@@ -2813,7 +2906,7 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
     stopwatch: { elapsedMs: 0, startedAt: 0, originAt: 0 },
     display: {
       digital: true, countdown: true, smoothSeconds: true, keepAwake: false,
-      labelOrder: "category", hiddenCats: [], agendaCollapsed: false, gaugesCollapsed: true, vis: { alarms: true, reminders: true, eventList: true, nextEvent: true, timers: true, stopwatch: true, gauges: true }, timerElapsedArc: true, fillArcs: false, liveMode: "duration", liveSecs: 10, liveSpeed: 1, liveStrength: "medium", livePillars: true, liveArc: true, liveList: true, showPast: false, hidePast: false, dial24: false, numbers12: false, numbers24: true, ampm24: false, stopwatchColor: "#7b9cff",
+      labelOrder: "category", hiddenCats: [], agendaCollapsed: false, gaugesCollapsed: true, vis: { alarms: true, reminders: true, eventList: true, nextEvent: true, timers: true, stopwatch: true, gauges: true }, timerElapsedArc: true, fillArcs: false, insideHalf: "am", amLine: "dashed", pmLine: "solid", liveMode: "duration", liveSecs: 10, liveSpeed: 1, liveStrength: "medium", livePillars: true, liveArc: true, liveList: true, showPast: false, hidePast: false, dial24: false, numbers12: false, numbers24: true, ampm24: false, stopwatchColor: "#7b9cff",
     },
   };
   const SOUNDS = [["bell", "Bell"], ["soft", "Soft notes"], ["beep", "Beeps"], ["chirp", "Chirp"], ["low", "Low gong"], ["file", "My file"]];
@@ -2821,6 +2914,7 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
   const soundOpts = (withDefault) => (withDefault ? '<option value="default">Default</option>' : "") +
     SOUNDS.map(([v, n]) => `<option value="${v}">${n}</option>`).join("");
   const pickSound = (v, d) => (SOUND_IDS.includes(v) ? v : d);
+  const LINE_STYLES = ["solid", "dashed", "dotted"];
 
   const num  = (v, min, max, d) => (typeof v === "number" && isFinite(v) ? Math.min(max, Math.max(min, v)) : d);
   const bool = (v, d) => (typeof v === "boolean" ? v : d);
@@ -2980,6 +3074,10 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
       liveArc: bool(d.liveArc, D.display.liveArc),
       liveList: bool(d.liveList, D.display.liveList),
       fillArcs: bool(d.fillArcs, bool(d.arcToCenter, D.display.fillArcs) || bool(d.arcFill, D.display.fillArcs)),
+      insideHalf: ["am", "pm"].includes(d.insideHalf) ? d.insideHalf : D.display.insideHalf,
+      // line styles; settings saved with the earlier "dotted half" choice keep that half as the patterned one
+      amLine: LINE_STYLES.includes(d.amLine) ? d.amLine : d.dottedHalf === "pm" ? "solid" : D.display.amLine,
+      pmLine: LINE_STYLES.includes(d.pmLine) ? d.pmLine : d.dottedHalf === "pm" ? "dashed" : D.display.pmLine,
       vis: Object.fromEntries(Object.keys(D.display.vis).map((k) => [k, bool(d.vis && d.vis[k], true)])),
     };
     const seenGauge = new Set();
@@ -3793,11 +3891,11 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
     const win = dg ? dg.win : l.windowMin;
     const start = wrap1440(dg ? dg.start : toMin(l.time));
     n.gStart = start; n.gDur = dur; n.gWin = win;
-    // one event = one or more pieces: cut at every 12:00, AM pieces on the inner rings, PM pieces on the outer rings
+    // one event = one or more pieces: cut at every 12:00, one half of the day on the inner rings and the other on the outer rings
     const segs = splitSegs(start, dur).map((sg, i) => ({ ...sg, i, r: ringOf(n, i), a: dialAngle(sg.m0), sweep: ((sg.o1 - sg.o0) / dialMin()) * 360 }));
     n.segs = segs;
     const last = segs[segs.length - 1];
-    if (n.gAm) n.gAm.setAttribute("r", f2((segs.find((sg) => !sg.pm) || segs[0]).r));
+    if (n.gAm) n.gAm.setAttribute("r", f2((segs.find((sg) => sg.pm === (state.display.insideHalf === "pm")) || segs[0]).r));
     if (n.pill) n.pill.classList.toggle("pm", start >= 720);
     const a = dialAngle(start), gd = gripDeg(n.r, n.k || 1), gdL = gripDeg(last.r, n.k || 1);
     const sw = (win / dialMin()) * 360;
@@ -3859,6 +3957,7 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
       }
       n.join.setAttribute("d", jd);
     }
+    drawLead(n);
     return a;
   }
 
@@ -3876,7 +3975,7 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
      Which of two stacked events sits outside is up to you: drag an arc outward (in front) or inward (behind).
      Higher number = placed first = nearest the rim. Kept for this session. */
   let OUTER_R = 52.8;
-  let pastRim = OUTER_R + 1.8;   // leaders and dots of PM events (the outer rings) start here: beyond their outermost ring, so they never cut through an arc
+  let pastRim = OUTER_R + 1.8;   // leaders and dots of outer-ring events start here: beyond their outermost ring, so they never cut through an arc
   const layerPri = new Map();
   const priOf = (n) => layerPri.get(n.l.id) || 0;
   const LANE_TOP = 42, LANE_FLOOR = 15.5;   // inner band: first ring, and the innermost radius an arc may use (clear of the hands' hub)
@@ -3905,7 +4004,7 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
     const D = dialMin(), pad = (3.2 / 360) * D, mod = (v) => ((v % D) + D) % D;
     const now = clockNow();
     OUTER_R = document.body.classList.contains("hasNums") ? 58.6 : 52.8;   // with hour numbers on, the outer band sits beyond them
-    // every event is cut at 12:00 into pieces; each piece is placed on its own: AM pieces inside the clock, PM pieces outside
+    // every event is cut at 12:00 into pieces; each piece is placed on its own, inside or outside the clock by its half of the day
     const spans = [];
     labelNodes.forEach((n) => {
       const l = n.l, g = tailDrag && tailDrag.id === l.id ? tailDrag.goal : null;
@@ -3940,10 +4039,11 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
         if (sp.i === 0) { sp.n.lane = lane; sp.n.rT = sp.rT; } else sp.n.xrT[sp.i] = sp.rT;
       });
     };
-    arrange(spans.filter((sp) => !sp.pm), false);   // AM: the rings inside the clock
-    arrange(spans.filter((sp) => sp.pm), true);     // PM: the rings outside the clock
+    const insidePM = state.display.insideHalf === "pm";
+    arrange(spans.filter((sp) => sp.pm === insidePM), false);   // the half chosen in Settings: the rings inside the clock
+    arrange(spans.filter((sp) => sp.pm !== insidePM), true);    // the other half: the rings outside the clock
     labelNodes.forEach((n) => { if (n.kT === undefined) n.kT = 1; });
-    pastRim = Math.max(OUTER_R, ...spans.filter((sp) => sp.pm).map((sp) => sp.rT)) + 1.8;
+    pastRim = Math.max(OUTER_R, ...spans.filter((sp) => sp.pm !== insidePM).map((sp) => sp.rT)) + 1.8;
     reorderLayers();
   }
   let laneRaf = 0, laneLast = 0;
@@ -4030,7 +4130,7 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
       n.g.append(n.join);
       n.endLine = svgEl("line", { class: "spoke", stroke: color, "stroke-width": 0.45, opacity: 0.58 });
       n.conn = svgEl("path", { class: "conn", stroke: color });
-      n.node = svgEl("circle", { class: "node", r: 0.65, fill: color });
+      n.node = svgEl("circle", { class: "node", r: 0.65, fill: color, stroke: color });
       n.g.append(n.endLine, n.conn, n.node);
       // heads: event start, event end, notification start, and the lone alarm slicer. Each one owns its hover buttons.
       n.c = svgEl("g", { class: "ctlSet" });
@@ -4135,10 +4235,10 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
   }
 
   // leader from its start to the pill: radius and angle are interpolated, so it can never cut across the dial.
-  // Inside = AM, outside = PM: a PM leader starts beyond the ticks (past its outer ring), an AM leader starts INSIDE the ticks,
-  // where its spoke ends, and runs out across the ticks to the pill, so one glance at where the line begins tells which half of the day it is.
-  const AM_RIM = 43.6;
-  const rimOf = (n) => (n.rT > 50 ? pastRim : AM_RIM);
+  // An outer leader starts beyond the ticks (past its outer ring). An inner leader starts at the edge of its event nearest the
+  // centre, turns and runs back out across the ticks to the pill, so where a line begins tells which side of the dial it belongs to.
+  const IN_RIM = 43.6;
+  const rimOf = (n) => (n.rT > 50 ? pastRim : IN_RIM);
   function leaderD(a, px, py, rim = 51.4) {
     const r0 = rim, r1 = Math.max(r0, Math.hypot(px - 50, py - 50));
     const end = (Math.atan2(px - 50, 50 - py) * 180) / Math.PI;
@@ -4152,6 +4252,51 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
     return d;
   }
 
+  // The last stretch of a leader, from radius `rim` at angle `a` to the pill: one single bend that sets off straight out from the centre.
+  // A pill far round the dial, where one bend would cut back across it, gets the curve that follows the dial instead.
+  function bendTo(a, rim, px, py) {
+    const rad = (a * Math.PI) / 180, sn = Math.sin(rad), cs = Math.cos(rad);
+    const [x, y] = pt(rim, a);
+    const reach = Math.max(1.5, 0.6 * ((px - x) * sn - (py - y) * cs));
+    const bx = x + sn * reach, by = y - cs * reach;
+    for (let t = 0.1; t < 1; t += 0.1) {
+      const u = 1 - t;
+      if (Math.hypot(u * u * x + 2 * u * t * bx + t * t * px - 50, u * u * y + 2 * u * t * by + t * t * py - 50) < rim - 0.5)
+        return leaderD(a, px, py, rim).replace(/^M[^L]*/, "");
+    }
+    return `Q${f2(bx)} ${f2(by)} ${f2(px)} ${f2(py)}`;
+  }
+  // an inner line's ring sits just inside the inner end of the event's start head
+  const RING_R = 0.85;
+  const ringAt = (r, k) => r - (HEAD_LEN / 2) * k - RING_R;
+  // The inner leader leaves the inner side of its ring, sweeps once round the head and bends to the pill. It turns anticlockwise,
+  // away from the event's own arc; deeper rings turn wider, so events that share a start time keep separate lines.
+  function leaderIn(a, px, py, r, k, lane, off0) {
+    const w = 4 + 1.8 * Math.min(lane || 0, 3), r0 = ringAt(r, k) - RING_R, low = r0 - 2.6;
+    const rad = (a * Math.PI) / 180, sn = Math.sin(rad), cs = Math.cos(rad);
+    // a point `s` out from the centre along the start time's spoke, shifted `off` clockwise from it
+    const at = (s, off) => `${f2(50 + s * sn + off * cs)} ${f2(50 - s * cs + off * sn)}`;
+    const phi = Math.asin(w / IN_RIM);   // the sweep reaches the ticks `w` to the side
+    return `M${at(r0, off0)}C${at(low, off0)} ${at(low, -w)} ${at(IN_RIM * Math.cos(phi), -w)}${bendTo(a - (phi * 180) / Math.PI, IN_RIM, px, py)}`;
+  }
+  // Events starting together on a deeper ring: their head is where this ring would go, so the ring steps aside (dial units)
+  const ringOff = (n, a) => labelNodes.some((o) => o !== n && o.rT <= 50 && o.rT < n.rT && n.rT - o.rT < 7
+    && Math.abs(((dialAngle(o.gStart ?? toMin(o.l.time)) - a + 540) % 360) - 180) < 4) ? -1.9 : 0;
+  const leaderOut = (a, px, py) => { const [x, y] = pt(pastRim, a); return `M${f2(x)} ${f2(y)}${bendTo(a, pastRim, px, py)}`; };
+  // draw an event's leader to its pill (`n.lead`), again whenever its ring or its time moves
+  function drawLead(n) {
+    if (!n.lead || n.conn.style.display === "none") return;
+    const a = dialAngle(n.gStart ?? toMin(n.l.time)), inner = n.rT <= 50, k = n.k || 1;
+    const { px, py } = n.lead;
+    const off = inner ? ringOff(n, a) : 0;
+    n.conn.setAttribute("d", inner ? leaderIn(a, px, py, n.r, k, n.lane, off) : leaderOut(a, px, py));
+    const s = inner ? ringAt(n.r, k) : pastRim;
+    const [x, y] = pt(Math.hypot(s, off), a + (Math.atan2(off, s) * 180) / Math.PI);
+    n.node.setAttribute("cx", f2(x)); n.node.setAttribute("cy", f2(y));
+    n.node.setAttribute("r", inner ? RING_R : 0.65);
+    if (inner) n.endLine.style.display = "none";   // the leader itself ties the event to its pill
+  }
+
   function applyHitW() {
     const w = hitW();
     labelNodes.forEach((n) => [n.startTail, n.durTail, n.remTail, n.alarmTail].forEach((t) => {
@@ -4162,6 +4307,12 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
     placePills();
     if (refitRename) refitRename();
   }
+
+  // line and pill style by half of the day, as chosen in Settings (a pill is striped when its line is not solid)
+  const lineStyle = (el, pm) => {
+    const style = pm ? state.display.pmLine : state.display.amLine;
+    LINE_STYLES.forEach((x) => el.classList.toggle("ls-" + x, x === style));
+  };
 
   function placePills() {
     const shown = labelNodes.filter((n) => !n.pill.hidden);
@@ -4178,7 +4329,9 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
       const [nx, ny] = pt(rimOf(n), a);
       n.node.setAttribute("cx", f2(nx)); n.node.setAttribute("cy", f2(ny));
       n.conn.style.display = n.node.style.display = "none";
-      n.conn.classList.toggle("am", n.rT <= 50); n.node.classList.toggle("am", n.rT <= 50); n.conn.classList.toggle("pm", n.rT > 50); n.endLine.classList.toggle("pm", n.rT > 50);
+      [n.conn, n.node].forEach((el) => el.classList.toggle("atIn", n.rT <= 50));
+      n.endLine.classList.toggle("atOut", n.rT > 50);
+      [n.conn, n.endLine].forEach((el) => lineStyle(el, toMin(l.time) >= 720));
       {
         const [tt, pp] = fmt12(l.time).split(" ");
         const sm = n.pill.children[1];
@@ -4187,7 +4340,7 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
         chip.className = "ap " + pp.toLowerCase();
         chip.textContent = pp;
         sm.append(chip);
-        n.pill.classList.toggle("isAm", pp === "AM"); n.pill.classList.toggle("isPm", pp === "PM");
+        lineStyle(n.pill, pp === "PM");
       }
       n.pill.setAttribute("aria-valuetext", `${l.name} at ${eventTimeText(l)}`);
       n.pill.title = `${l.name || "Event"} ${eventTimeText(l)}. Drag to move. Double-click the name to rename, or anywhere else for settings.`;
@@ -4300,8 +4453,9 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
       result.failed.forEach(({ n }) => { n.pill.style.visibility = "hidden"; });
       result.found.forEach(({ item, x, y, ex, ey }) => {
         place(item.n, x, y);
-        item.n.conn.setAttribute("d", leaderD(item.a, (ex / W) * 100, (ey / W) * 100, rimOf(item.n)));
+        item.n.lead = { px: (ex / W) * 100, py: (ey / W) * 100 };
         item.n.conn.style.display = item.n.node.style.display = "";
+        drawLead(item.n);
       });
       overflow(result.failed.map(({ n }) => n));
     };
@@ -4351,8 +4505,9 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
           const x = side > 0 ? mid + dx : mid - dx - n.pill.offsetWidth;
           place(n, x, top);
           const edge = side > 0 ? mid + dx : mid - dx;
-          n.conn.setAttribute("d", leaderD(a, (edge / W) * 100, ((top + h / 2) / W) * 100, rimOf(n)));
+          n.lead = { px: (edge / W) * 100, py: ((top + h / 2) / W) * 100 };
           n.conn.style.display = n.node.style.display = "";
+          drawLead(n);
         });
       });
       overflow(hidden);
@@ -4966,7 +5121,7 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
      - A round "+" sits ON the ring, on the 5-minute tick nearest the pointer, and follows it along the ring. It never takes the pointer
        (pointer-events: none), so the pointer can keep sliding along the ring to the exact time it wants, and the "+" is always right under it.
      - Click anywhere on the ring to add an event at that time. It goes on the half of the day (AM or PM) that the hour hand reaches first.
-     - Two chips sit on the spoke through the "+", one on each side of the ring, following the arc logic: AM just inside the ticks, PM just outside.
+     - Two chips sit on the spoke through the "+", one on each side of the ring, following the arc logic: each half on its own side (as set in Settings).
          12 h dial:  12:30 AM inside / 12:30 PM outside (the one the hour hand reaches first is marked)
          24 h dial:  2:30 PM              one spot on that dial is one time, so one chip, on the side of its half of the day
      - Nothing else triggers it, and it never covers the hands. The event pills step back while it shows. */
@@ -5028,7 +5183,7 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
     if (spot.r > TRACK_OUT) return;   // leaving the ticks toward the label (or never on them): nothing changes
     const { a, dial24, times, next } = spot;
     chipAt = spot;
-    // chips: on the 12 h dial both halves of the day (AM inside the ticks, PM outside); on the 24 h dial the one time
+    // chips: on the 12 h dial both halves of the day (one inside the ticks, one outside, as set); on the 24 h dial the one time
     for (const p of ["am", "pm"]) {
       const b = chipBtn[p], t12 = times[p];
       chips[p].classList.toggle("show", !!t12);
@@ -5044,16 +5199,16 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
     for (const p of ["am", "pm"]) if (times[p]) chipPlace(chips[p], p, a);
   });
   document.documentElement.addEventListener("pointerleave", chipHide);
-  // Each chip sits on the spoke through the "+", centred on it, with its nearest edge just clear of the ticks: the AM chip just inside
-  // (its farthest corner stays within the ring), the PM chip just outside (past the hour numbers when they are shown). Distance to the
-  // rectangle is monotonic along the spoke, so a bisection finds the spot. The PM chip stays on screen (a clock hard against the edge
+  // Each chip sits on the spoke through the "+", centred on it, with its nearest edge just clear of the ticks: the inner half's chip just inside
+  // (its farthest corner stays within the ring), the other just outside (past the hour numbers when they are shown). Distance to the
+  // rectangle is monotonic along the spoke, so a bisection finds the spot. The outer chip stays on screen (a clock hard against the edge
   // of the window slides it along the edge).
   function chipPlace(el, p, a) {
     const W = clockEl.clientWidth, rc = clockEl.getBoundingClientRect();
     const rad = (a * Math.PI) / 180, sn = Math.sin(rad), cs = Math.cos(rad);
     const w = el.offsetWidth, h = el.offsetHeight;
     let r;
-    if (p === "am") {
+    if (p === state.display.insideHalf) {
       const R_IN = 0.443 * W;
       const fits = (q) => Math.hypot(Math.abs(q * sn) + w / 2, Math.abs(q * cs) + h / 2) <= R_IN;
       let lo = 0, hi = W;
@@ -6433,6 +6588,7 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
     applyDial();
     applyStopwatchColor();
     applyLiveFx();
+    syncPicks();
     buildFace();
     buildDock();
     syncTimerNodes();
@@ -6441,6 +6597,11 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
     renderTemplates();
     syncWake();
     if (typeof visReady !== "undefined" && visReady) applyVis();
+  }
+
+  // the segmented choices show the saved values
+  function syncPicks() {
+    $$("[data-pick]").forEach((g) => g.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === getP(state, g.dataset.pick)))));
   }
 
   panel.addEventListener("input", (e) => {
@@ -6469,6 +6630,8 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
   panel.addEventListener("click", (e) => {
     const more = e.target.closest("#liveMoreBtn");
     if (more) { const open = more.getAttribute("aria-expanded") !== "true"; more.setAttribute("aria-expanded", String(open)); $("#liveMoreBody").hidden = !open; return; }
+    const pick = e.target.closest("[data-pick] button");
+    if (pick) { setP(state, pick.parentElement.dataset.pick, pick.dataset.v); syncPicks(); chipHide(); buildFace(); save(); return; }
     const seg = e.target.closest("[data-live] button"), chip = e.target.closest("[data-live-toggle]");
     if (!seg && !chip) return;
     if (seg) { const key = seg.parentElement.dataset.live, raw = seg.dataset.v; state.display[key] = key === "liveSpeed" ? Number(raw) : raw; }
@@ -7614,7 +7777,7 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
   function renderPlanner() {
     if (plannerEl.querySelector("select:focus")) return;
     plannerEl.textContent = "";
-    if (!state.templates.length) { plannerEl.appendChild(mkEl("p", "twEmpty", "Create a template first (Settings > Manage templates), then plan your weeks here.")); return; }
+    if (!state.templates.length) { plannerEl.appendChild(mkEl("p", "twEmpty", "Create a template first (Settings > Templates), then plan your weeks here.")); return; }
     const today = new Date(), first = dateFromKey(weekStartKey(today));
     const fmtD = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" });
     for (let i = 0; i < 6; i++) {
