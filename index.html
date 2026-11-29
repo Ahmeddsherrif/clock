@@ -176,7 +176,7 @@ body {
 .arcs .ghost.show { opacity: 1; }
 .arcs .ghostLine { stroke: #fff; stroke-width: .55; stroke-linecap: round; opacity: .9; filter: drop-shadow(0 0 .6px rgba(255,255,255,.9)); }
 @keyframes dotIn { from { opacity: 0; transform: scale(.92); } }
-@media (prefers-reduced-motion: reduce) { .arcs .enter, .mark.enter, .addDot.show { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .arcs .enter, .mark.enter, .addChip.show { animation: none; } }
 
 /* ---------- label marks: pill attached to its line ---------- */
 .marks { position: absolute; inset: 0; pointer-events: none; }
@@ -739,17 +739,26 @@ input[type="range"] { width: 100%; accent-color: var(--accent); }
 .lvChip[aria-pressed="true"] { color: #fff; border-color: color-mix(in srgb, var(--accent) 60%, transparent); background: color-mix(in srgb, var(--accent) 20%, transparent); }
 @media (prefers-reduced-motion: reduce) { .lvPrev i { animation: none; } }
 
-/* ---------- "+" on the edge of the clock: AM inside, PM outside ---------- */
-.addDot {
-  position: absolute; z-index: 3; display: none; align-items: center; gap: .4em; translate: -50% -50%;
-  padding: .12em .65em .12em .2em; border: 0; border-radius: 999px;
-  background: #fff; color: #000; cursor: pointer; white-space: nowrap;
-  font: inherit; font-size: clamp(11px, calc(var(--size) * 0.028), 15px); font-weight: 600; font-variant-numeric: tabular-nums;
+/* ---------- "+" chip on the edge of the clock: ONE chip, always just outside the outer ring ----------
+   12 h dial: [+] 12:30 [AM][PM]   (the half the hour hand reaches first is marked)     24 h dial: [+] 2:30 PM */
+.addChip {
+  position: absolute; z-index: 4; display: none; align-items: center; gap: .15em; translate: -50% -50%;
+  padding: .2em; border-radius: 999px; white-space: nowrap; user-select: none; -webkit-user-select: none;
+  background: rgba(20,22,28,.86); border: 1px solid rgba(255,255,255,.2); box-shadow: 0 8px 24px rgba(0,0,0,.55);
+  -webkit-backdrop-filter: blur(12px) saturate(1.4); backdrop-filter: blur(12px) saturate(1.4);
+  color: var(--text); font-size: clamp(11px, calc(var(--size) * 0.027), 14px); font-weight: 600; font-variant-numeric: tabular-nums;
 }
-.addDot:hover, .addDot:focus-visible { background: #cdd2dc; }
-.addDot b { display: grid; place-items: center; width: 1.5em; height: 1.5em; border-radius: 50%; background: #000; color: #fff; font-weight: 700; line-height: 1; }
-.addDot.show { display: flex; animation: dotIn .14s ease-out; }
-.nolabels .addDot, .simple .addDot { display: none !important; }
+.addChip.show { display: flex; animation: dotIn .14s ease-out; }
+.addChip b { display: grid; place-items: center; width: 1.6em; height: 1.6em; border-radius: 50%; background: #fff; color: #000; font-weight: 700; line-height: 1; }
+.addChip > span { padding: 0 .5em 0 .55em; }
+.addChip button { min-width: 2.7em; padding: .3em .75em; border: 0; border-radius: 999px; background: transparent; color: var(--muted); font: inherit; cursor: pointer; transition: background .12s, color .12s; }
+.addChip button.next { color: var(--text); background: rgba(255,255,255,.1); }
+.addChip button:hover, .addChip button:focus-visible { background: #fff; color: #000; outline: 0; }
+.addChip.d24 > span { display: none; }
+.addChip.d24 button { padding-left: .55em; }
+.addChip [hidden] { display: none; }
+.clock.adding .marks .mark { opacity: .28; }   /* the event pills step back so the chip reads cleanly */
+.nolabels .addChip, .simple .addChip { display: none !important; }
 
 /* inline rename (double-click a label) */
 .ren {
@@ -1806,7 +1815,7 @@ body.hide-alarms .ag.isAlarm { display: none !important; }
 
 /* ---------- clock only: the dial and one return button, nothing else ---------- */
 body.clockOnly > *:not(.stage):not(.clockOnlyBack):not(script) { display: none !important; }
-body.clockOnly .arcs, body.clockOnly .marks, body.clockOnly .moreMarks, body.clockOnly .addDot { display: none !important; }
+body.clockOnly .arcs, body.clockOnly .marks, body.clockOnly .moreMarks, body.clockOnly .addChip { display: none !important; }
 .clockOnlyBack {
   position: fixed; z-index: 80; top: calc(14px + var(--safe-t)); right: calc(14px + var(--safe-r));
   display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 8px 14px 8px 12px;
@@ -4269,7 +4278,14 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
     // little room beside the dial (narrow, upright or a big clock): pills go wherever there is free space around it
     placeFree();
   }
-  new ResizeObserver(() => layoutLabels()).observe(clockEl);
+  /* A new size asks for a new layout. While the size is moving (a zoom glide, a slider drag) the pills simply scale with the clock
+     and are laid out again at most every 120 ms, and once more when it stops: the layout is the costly part with many events. */
+  let layoutHold = false, layoutTimer = 0;
+  const relayout = () => {
+    if (!layoutHold && !document.body.classList.contains("sizing")) return layoutLabels();
+    if (!layoutTimer) layoutTimer = setTimeout(() => { layoutTimer = 0; layoutLabels(); }, 120);
+  };
+  new ResizeObserver(relayout).observe(clockEl);
   addEventListener("resize", () => requestAnimationFrame(layoutLabels));
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(layoutLabels);
 
@@ -4855,7 +4871,7 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
     else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closeQuick(); }
   });
   document.addEventListener("pointerdown", (e) => {
-    if (!quick.hidden && !quick.contains(e.target) && !e.target.closest(".addDot, #agAdd")) closeQuick();
+    if (!quick.hidden && !quick.contains(e.target) && !e.target.closest(".addChip, #agAdd")) closeQuick();
   });
   $("#agAdd").addEventListener("click", (e) => {
     const r = e.currentTarget.getBoundingClientRect();
@@ -4863,94 +4879,91 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
   });
 
   /* Hover the very edge of the clock (the ring of ticks) to add an event.
-     - Nothing else triggers it: no searching for free space, no sliding around. Off the edge ring, nothing shows.
-     - Two buttons appear on the spoke of the time under the pointer, snapped to the 5-minute ticks:
-       "+" AM just INSIDE the clock, "+" PM just OUTSIDE it (beyond every outer ring and hour number).
-       (On a 24 h dial one spot is one time, so a single "+" shows: inside before 12:00, outside from 12:00.)
-     - A ghost tick on the edge ring shows exactly which time it will add. */
+     - Nothing else triggers it, and it always looks and sits the same: ONE chip on the spoke of the time under the pointer,
+       just outside the outermost ring, so it never covers the dial, the hands or an arc. The event pills step back while it shows.
+         12 h dial:  [+] 12:30 [AM][PM]   pick the half of the day (the one the hour hand reaches first is marked)
+         24 h dial:  [+] 2:30 PM          one spot on that dial is one time
+     - The time snaps to the 5-minute ticks; a ghost tick on the edge ring shows exactly which spot it will add. */
   const ghost = svgEl("g", { class: "ghost" });
   const ghostLine = svgEl("line", { class: "ghostLine" });
   ghost.append(ghostLine);
   arcsEl.append(ghost);
-  const mkDot = (p) => {
-    const b = document.createElement("button");
-    b.type = "button"; b.className = "addDot"; b.dataset.p = p;
-    b.innerHTML = "<b>+</b><span></span>";
-    clockEl.appendChild(b);
-    return b;
+  const chip = document.createElement("div");
+  chip.className = "addChip"; chip.setAttribute("role", "group"); chip.setAttribute("aria-label", "Add an event");
+  chip.innerHTML = '<b aria-hidden="true">+</b><span></span><button type="button" data-p="am"></button><button type="button" data-p="pm"></button>';
+  clockEl.appendChild(chip);
+  const chipTime = chip.children[1], chipBtn = { am: chip.children[2], pm: chip.children[3] };
+  let chipAt = null;   // { a: where on the ring (degrees), times: { am: "03:15", pm: "15:15" } }, stored 24 h, shown as 3:15 AM / 3:15 PM
+  let chipT = 0;
+  const chipHide = () => {
+    clearTimeout(chipT); chipT = 0;
+    chip.classList.remove("show"); ghost.classList.remove("show"); clockEl.classList.remove("adding");
+    chipAt = null;
   };
-  const dotAm = mkDot("am"), dotPm = mkDot("pm");
-  let dotTimes = null;   // { am: "03:15", pm: "15:15" } (stored 24h, shown as 3:15 AM / 3:15 PM) for the spot under the pointer
-  let dotAngle = null;   // where on the ring it is now (degrees)
-  let dotHideT = 0;
-  const hideDot = () => {
-    clearTimeout(dotHideT); dotHideT = 0;
-    dotAm.classList.remove("show"); dotPm.classList.remove("show"); ghost.classList.remove("show");
-    dotTimes = null; dotAngle = null;
-  };
-  // a short grace period lets the pointer travel from the edge ring to the "+" outside the clock
-  const hideSoon = () => { if (!dotHideT) dotHideT = setTimeout(hideDot, 180); };
-  const keepDot = () => { clearTimeout(dotHideT); dotHideT = 0; };
+  // a short grace period lets the pointer travel from the edge ring to the chip outside the clock
+  const chipHideSoon = () => { if (!chipT) chipT = setTimeout(chipHide, 180); };
+  const chipKeep = () => { clearTimeout(chipT); chipT = 0; };
   const EDGE_IN = 45, EDGE_OUT = 52;   // the edge ring (dial units from the centre)
   document.addEventListener("pointermove", (e) => {
-    if (e.pointerType === "touch" || drag || tailDrag || state.simpleView || document.body.classList.contains("clockOnly") || !state.showLabels || !quick.hidden) return hideDot();
+    if (e.pointerType === "touch" || drag || tailDrag || state.simpleView || document.body.classList.contains("clockOnly") || !state.showLabels || !quick.hidden) return chipHide();
     const t = e.target;
-    if (t.closest && t.closest(".addDot")) return keepDot();   // pointer is on a + itself: leave it be
-    if (t.closest && t.closest(".panel, .lwin, .controls, .side, .quick, .undo")) return hideDot();
+    if (t.closest && t.closest(".addChip")) return chipKeep();   // pointer is on the chip itself: leave it be
+    if (t.closest && t.closest(".panel, .lwin, .controls, .side, .quick, .undo")) return chipHide();
     const rc = clockEl.getBoundingClientRect(), W = rc.width;
     const dx = e.clientX - (rc.left + W / 2), dy = e.clientY - (rc.top + W / 2);
     const r = (Math.hypot(dx, dy) / W) * 100;           // dial units
-    if (r < EDGE_IN || r > EDGE_OUT) return hideSoon();
-    if (t.closest && t.closest(".mark, .ctl, .durHit, .cbtn")) return hideSoon();   // on an event: it owns the pointer
-    keepDot();
-    const deg = (Math.atan2(dx, -dy) * 180) / Math.PI;
-    const dial24 = !!state.display.dial24;
-    const steps = dial24 ? 288 : 144, step = 360 / steps;
-    const a = Math.round((((deg + 360) % 360) / step)) * step;
-    const m = (Math.round((((deg + 360) % 360) / 360) * steps) % steps) * 5;   // 12 h dial: 0..715 = the AM time; 24 h dial: 0..1435
-    dotTimes = dial24 ? { am: fmtHM(m), pm: fmtHM(m) } : { am: fmtHM(m), pm: fmtHM(m + 720) };
-    dotAngle = a;
-    setText(dotAm.lastChild, fmt12(dotTimes.am)); setText(dotPm.lastChild, fmt12(dotTimes.pm));
-    dotAm.setAttribute("aria-label", `Add an event at ${fmt12(dotTimes.am)}`); dotPm.setAttribute("aria-label", `Add an event at ${fmt12(dotTimes.pm)}`);
+    if (r < EDGE_IN || r > EDGE_OUT) return chipHideSoon();
+    if (t.closest && t.closest(".mark, .ctl, .durHit, .cbtn")) return chipHideSoon();   // on an event: it owns the pointer
+    chipKeep();
+    const dial24 = !!state.display.dial24, steps = dial24 ? 288 : 144;
+    const k = Math.round((((Math.atan2(dx, -dy) * 180) / Math.PI + 360) % 360) / 360 * steps) % steps;   // which 5-minute tick, counted from 12 o'clock
+    const m = k * 5;                                    // 12 h dial: 0..715 = the AM time; 24 h dial: 0..1435
+    const times = dial24 ? { [m < 720 ? "am" : "pm"]: fmtHM(m) } : { am: fmtHM(m), pm: fmtHM(m + 720) };
+    const a = (k / steps) * 360;
+    chipAt = { a, times };
+    // text: on the 12 h dial the time and an AM / PM choice, on the 24 h dial the one time
+    chip.classList.toggle("d24", dial24);
+    setText(chipTime, fmt12(m).replace(/ [AP]M$/, ""));
+    const d = new Date(), nowM = d.getHours() * 60 + d.getMinutes(), wait = (p) => (toMin(times[p]) - nowM + 1440) % 1440;
+    for (const p of ["am", "pm"]) {
+      const b = chipBtn[p], t12 = times[p];
+      b.hidden = !t12;
+      if (!t12) continue;
+      setText(b, dial24 ? fmt12(t12) : p.toUpperCase());
+      b.setAttribute("aria-label", `Add an event at ${fmt12(t12)}`);
+      b.classList.toggle("next", !dial24 && wait(p) <= wait(p === "am" ? "pm" : "am"));
+    }
     // the ghost tick: a bright mark across the edge ring at the exact spot
     const [gx0, gy0] = pt(45.6, a), [gx1, gy1] = pt(51, a);
     ghostLine.setAttribute("x1", f2(gx0)); ghostLine.setAttribute("y1", f2(gy0));
     ghostLine.setAttribute("x2", f2(gx1)); ghostLine.setAttribute("y2", f2(gy1));
-    ghost.classList.add("show");
-    dotAm.classList.toggle("show", !dial24 || m < 720);
-    dotPm.classList.toggle("show", !dial24 || m >= 720);
-    placeDots(a);
+    ghost.classList.add("show"); chip.classList.add("show"); clockEl.classList.add("adding");
+    chipPlace(a);
   });
-  document.documentElement.addEventListener("pointerleave", hideDot);
-  // AM sits right inside the edge ring, PM right outside the outermost ring / number; both on the spoke of the time
-  function placeDots(a) {
-    const W = clockEl.clientWidth, mid = W / 2, rc = clockEl.getBoundingClientRect();
+  document.documentElement.addEventListener("pointerleave", chipHide);
+  // always on the spoke of the time, just past the outermost ring / number, and never off screen
+  function chipPlace(a) {
+    const W = clockEl.clientWidth, rc = clockEl.getBoundingClientRect();
     const rad = (a * Math.PI) / 180, sn = Math.sin(rad), cs = Math.cos(rad);
-    const put = (el, inward) => {
-      if (!el.classList.contains("show")) return;
-      const w = el.offsetWidth, h = el.offsetHeight;
-      const reach = ((Math.abs(sn) * w / 2 + Math.abs(cs) * h / 2) / W) * 100;   // how far the pill reaches along the spoke
-      const r = inward ? 44.4 - reach : pastRim + 1.4 + reach;
-      let x = mid + (r / 100) * W * sn, y = mid - (r / 100) * W * cs;
-      x = Math.max(2 - rc.left + w / 2, Math.min(innerWidth - 2 - rc.left - w / 2, x));   // never off screen
-      y = Math.max(2 - rc.top + h / 2, Math.min(innerHeight - 2 - rc.top - h / 2, y));
-      el.style.left = `${(x / W) * 100}%`;
-      el.style.top = `${(y / W) * 100}%`;
-    };
-    put(dotAm, true);
-    put(dotPm, false);
+    const w = chip.offsetWidth, h = chip.offsetHeight;
+    const reach = ((Math.abs(sn) * w / 2 + Math.abs(cs) * h / 2) / W) * 100;   // how far the chip reaches along the spoke
+    const r = pastRim + 1.4 + reach;
+    const x = clamp(W / 2 + (r / 100) * W * sn, 2 - rc.left + w / 2, innerWidth - 2 - rc.left - w / 2);
+    const y = clamp(W / 2 - (r / 100) * W * cs, 2 - rc.top + h / 2, innerHeight - 2 - rc.top - h / 2);
+    chip.style.left = `${(x / W) * 100}%`;
+    chip.style.top = `${(y / W) * 100}%`;
   }
-  [dotAm, dotPm].forEach((b) => b.addEventListener("click", () => {
-    if (!dotTimes) return;
-    const t = dotTimes[b.dataset.p];
+  chip.addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-p]");
+    if (!b || !chipAt) return;
     const rb = b.getBoundingClientRect();
-    openQuick(t, rb.right, rb.top + rb.height / 2);
-    hideDot();
-  }));
+    openQuick(chipAt.times[b.dataset.p], rb.right, rb.top + rb.height / 2);
+    chipHide();
+  });
 
   // double-click / double-tap the dial (for touch screens)
   clockEl.addEventListener("pointerup", (e) => {
-    if (e.target.closest(".mark, .addDot") || state.simpleView || document.body.classList.contains("clockOnly") || !state.showLabels || e.button > 0) return;
+    if (e.target.closest(".mark, .addChip") || state.simpleView || document.body.classList.contains("clockOnly") || !state.showLabels || e.button > 0) return;
     const now = performance.now();
     const near = Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 30;
     if (lastTap.id === "dial" && near && now - lastTap.t < 400) {
@@ -6190,31 +6203,69 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
     return String(v);
   }
 
-  /* clock size: kept per browser (a phone and a desktop need different sizes, so Google sync leaves it alone),
-     but shared live by every tab and window of this browser */
+  /* Clock size is the zoom. It is kept per browser (a phone and a desktop need different sizes, so Google sync leaves it alone),
+     but shared live by every tab and window of this browser. The scale runs from 60% of Auto (-100) to the widest that fits (+100).
+     Three ways to move it: the slider, the wheel / a pinch over the clock (up = closer), and the keys + - 0. */
   const SIZE_KEY = "analogClock.size.v1";
   const sizeInput = $("#clockSize"), sizeOut = $("#clockSizeOut"), sizeAuto = $("#clockSizeAuto");
-  function setClockSize(value, store) {
-    const v = Math.max(-100, Math.min(100, Math.round(Number(value) || 0)));
+  const ZOOM_NOTCH = 7;                          // size units per wheel notch (about 7% of the way from Auto to the widest)
+  let sizeNow = 0;                               // what is on screen: whole numbers from the slider, fractions while a zoom glides
+  let zoomGoal = 0, zoomRaf = 0, zoomBase = null;
+  function paintClockSize(v) {
+    sizeNow = clamp(v, -100, 100);
     const root = document.documentElement.style;
-    root.setProperty("--shrink", String(v < 0 ? (-v / 100) * 0.4 : 0));   // down to 60% of automatic
-    root.setProperty("--grow", String(v > 0 ? v / 100 : 0));              // up to the widest that fits
-    sizeInput.value = String(v);
-    showClockSize();
-    sizeAuto.disabled = v === 0;
-    if (store) { try { localStorage.setItem(SIZE_KEY, String(v)); } catch {} post({ k: "size", v }); }
-    requestAnimationFrame(layoutLabels);
+    root.setProperty("--shrink", String(sizeNow < 0 ? (-sizeNow / 100) * 0.4 : 0));   // down to 60% of automatic
+    root.setProperty("--grow", String(sizeNow > 0 ? sizeNow / 100 : 0));              // up to the widest that fits
+    sizeInput.value = String(Math.round(sizeNow));   // (the ResizeObserver on the clock re-lays the pills out)
   }
-  // some screens have no spare room beside the event pills: say so instead of a slider that seems stuck
+  // the clock's width now, at Auto and at its widest: some screens have no spare room beside the event pills, so say so
+  function measureZoom() {
+    const root = document.documentElement.style, keep = [root.getPropertyValue("--shrink"), root.getPropertyValue("--grow")];
+    const at = (shrink, grow) => { root.setProperty("--shrink", shrink); root.setProperty("--grow", grow); return clockEl.getBoundingClientRect().width; };
+    const z = { now: at(...keep), auto: at("0", "0"), widest: at("0", "1") };
+    root.setProperty("--shrink", keep[0]); root.setProperty("--grow", keep[1]);
+    return z;
+  }
+  const zoomPct = (z, w = z.now) => Math.round((w / z.auto) * 100);
   function showClockSize() {
-    const v = Number(sizeInput.value), root = document.documentElement.style;
-    const grow = root.getPropertyValue("--grow");
-    const widthAt = (g) => { root.setProperty("--grow", g); return clockEl.getBoundingClientRect().width; };
-    const full = v > 0 && widthAt("1") - widthAt("0") < 2;
-    root.setProperty("--grow", grow);
-    sizeOut.textContent = v === 0 ? "Auto" : full ? "Already widest" : `${v < 0 ? "Narrower" : "Wider"} ${Math.abs(v)}%`;
+    const v = Math.round(sizeNow), z = measureZoom();
+    sizeOut.textContent = v === 0 ? "Auto" : v > 0 && z.widest - z.auto < 2 ? "Already widest" : `${zoomPct(z)}%`;
     sizeInput.setAttribute("aria-valuetext", sizeOut.textContent);
+    sizeAuto.disabled = v === 0;
   }
+  function setClockSize(value, store) {
+    if (zoomRaf) { cancelAnimationFrame(zoomRaf); zoomRaf = 0; layoutHold = false; }
+    paintClockSize(Math.round(Number(value) || 0));
+    showClockSize();
+    if (store) { const v = Math.round(sizeNow); try { localStorage.setItem(SIZE_KEY, String(v)); } catch {} post({ k: "size", v }); }
+  }
+  /* wheel / keys: the size glides to a goal, saves once when it arrives, and says where it is while it moves */
+  function zoomBy(d) {
+    if (!zoomRaf) { zoomBase = measureZoom(); layoutHold = true; }
+    zoomGoal = clamp((zoomRaf ? zoomGoal : sizeNow) + d, -100, 100);
+    chipHide();
+    if (!zoomRaf) zoomRaf = requestAnimationFrame(zoomStep);
+  }
+  function zoomStep() {
+    const gap = zoomGoal - sizeNow, z = zoomBase;
+    if (Math.abs(gap) < 0.2) { zoomRaf = 0; layoutHold = false; setClockSize(zoomGoal, true); layoutLabels(); }
+    else { paintClockSize(sizeNow + gap * 0.35); zoomRaf = requestAnimationFrame(zoomStep); }
+    const limit = zoomGoal >= 100 && z.widest - z.auto < 2 ? "Largest size that fits" : zoomGoal <= -100 ? "Smallest size" : "";
+    toast(limit ? `${limit} · ${zoomPct(z, clockEl.getBoundingClientRect().width)}%` : `Zoom ${zoomPct(z, clockEl.getBoundingClientRect().width)}%`);
+  }
+  const onCanvas = (t) => t === document.documentElement || t === document.body || !!(t.closest && t.closest("#clock, .stage"));   // the clock and the empty space around it, never a panel
+  addEventListener("wheel", (e) => {
+    if (e.defaultPrevented || !onCanvas(e.target) || document.body.classList.contains("sizing") || !e.deltaY) return;
+    e.preventDefault();   // the page never scrolls, and a pinch must not zoom the whole browser
+    const px = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? innerHeight : 1) * (e.ctrlKey ? 8 : 1);
+    zoomBy((-clamp(px, -300, 300) / 100) * ZOOM_NOTCH);
+  }, { passive: false });
+  addEventListener("keydown", (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented || /^(input|select|textarea)$/i.test(e.target.tagName || "") || e.target.isContentEditable) return;
+    const by = { "+": 2, "=": 2, "-": -2, "_": -2 }[e.key];
+    if (by) { e.preventDefault(); zoomBy(by * ZOOM_NOTCH); }
+    else if (e.key === "0") { e.preventDefault(); setClockSize(0, true); toast("Zoom 100%"); }
+  });
   sizeInput.addEventListener("input", () => setClockSize(sizeInput.value, true));
   sizeAuto.addEventListener("click", () => setClockSize(0, true));
   sizeInput.addEventListener("pointerdown", () => document.body.classList.add("sizing"));
