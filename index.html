@@ -99,6 +99,7 @@ body {
 .arcs .dur { stroke-width: 1.3; opacity: 1; }
 .arcs .elapsed { stroke-width: 1.5; opacity: .24; }
 .arcs .durPast, .arcs .durFar { stroke-width: 1.3; opacity: .2; }
+.arcs .join { fill: none; stroke-width: .9; stroke-linecap: round; opacity: .85; pointer-events: none; }   /* the bridge between the AM and PM piece of one event */
 .arcs .durEnd.far { opacity: .22; }
 .arcs .ctl.far .grip { opacity: .4; }
 .arcs .ctl.far:hover .grip, .arcs .ctl.far.show .grip, .arcs .ctl.far .tail.active .grip { opacity: 1; }
@@ -173,7 +174,6 @@ body {
 .mark.enter { animation: arcIn .3s ease-out backwards; }
 .arcs .ghost { opacity: 0; pointer-events: none; transition: opacity .12s ease; }
 .arcs .ghost.show { opacity: 1; }
-.arcs .ghostDots { stroke: #fff; stroke-width: .5; stroke-linecap: round; stroke-dasharray: 0 1.5; opacity: .75; }
 .arcs .ghostLine { stroke: #fff; stroke-width: .55; stroke-linecap: round; opacity: .9; filter: drop-shadow(0 0 .6px rgba(255,255,255,.9)); }
 @keyframes dotIn { from { opacity: 0; transform: scale(.92); } }
 @media (prefers-reduced-motion: reduce) { .arcs .enter, .mark.enter, .addDot.show { animation: none; } }
@@ -739,20 +739,16 @@ input[type="range"] { width: 100%; accent-color: var(--accent); }
 .lvChip[aria-pressed="true"] { color: #fff; border-color: color-mix(in srgb, var(--accent) 60%, transparent); background: color-mix(in srgb, var(--accent) 20%, transparent); }
 @media (prefers-reduced-motion: reduce) { .lvPrev i { animation: none; } }
 
-/* ---------- "+" that follows the ring ---------- */
+/* ---------- "+" on the edge of the clock: AM inside, PM outside ---------- */
 .addDot {
-  position: absolute; z-index: 3; display: none; flex-direction: column; gap: 3px;
-  font-size: clamp(11px, calc(var(--size) * 0.028), 15px);
-}
-.addDot button {
-  display: flex; align-items: center; gap: .4em;
+  position: absolute; z-index: 3; display: none; align-items: center; gap: .4em; translate: -50% -50%;
   padding: .12em .65em .12em .2em; border: 0; border-radius: 999px;
   background: #fff; color: #000; cursor: pointer; white-space: nowrap;
-  font: inherit; font-weight: 600; font-variant-numeric: tabular-nums;
+  font: inherit; font-size: clamp(11px, calc(var(--size) * 0.028), 15px); font-weight: 600; font-variant-numeric: tabular-nums;
 }
-.addDot button:hover, .addDot button:focus-visible { background: #cdd2dc; }
+.addDot:hover, .addDot:focus-visible { background: #cdd2dc; }
 .addDot b { display: grid; place-items: center; width: 1.5em; height: 1.5em; border-radius: 50%; background: #000; color: #fff; font-weight: 700; line-height: 1; }
-.addDot.show { display: flex; animation: dotIn .14s ease-out; transition: left .08s ease-out, top .08s ease-out; transform-origin: center; }
+.addDot.show { display: flex; animation: dotIn .14s ease-out; }
 .nolabels .addDot, .simple .addDot { display: none !important; }
 
 /* inline rename (double-click a label) */
@@ -1379,7 +1375,6 @@ body.sizing .panel > :not(.sizeRow) { visibility: hidden; }
 body.sizing .sizeRow { background: var(--panel); box-shadow: 0 8px 30px rgba(0,0,0,.6); }
 body.sizing .scrim { opacity: 0 !important; animation: none; }
 
-.addDot.flat { flex-direction: row; }
 
 /* gear shown on the right of a pill while it is being renamed */
 .mark .renGear {
@@ -1400,7 +1395,6 @@ body.sizing .scrim { opacity: 0 !important; animation: none; }
 .dialBtn[aria-pressed="true"] { color: var(--accent); background: var(--panel-2); }
 .dialBtn[aria-pressed="true"]:hover { background: var(--panel-2); }
 .idle .dialBtn[aria-pressed="true"]:not(:hover):not(:focus-visible) { opacity: .5; }
-.addDot button[hidden] { display: none; }
 .hourNum {
   position: absolute; transform: translate(-50%, -50%); pointer-events: none; user-select: none; -webkit-user-select: none;
   color: var(--muted); font-size: calc(var(--size) * 0.027); line-height: 1; font-variant-numeric: tabular-nums;
@@ -2681,11 +2675,10 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
     const [year, month, day] = value.split("-").map(Number);
     return new Date(year, month - 1, day);
   };
-  /* A day runs from midnight to midnight and the clock never shows the next one: an event that would run past 24:00 stops there. */
+  /* An event may run past midnight (11 PM to 1 AM) and carries on round the dial; it can be at most one whole turn of the day long. */
   const clampToDay = (l) => {
     if (l.allDay || l.alarm) return;
-    const room = Math.max(1, 1440 - toMin(l.time));
-    if (l.durationMinutes > room) l.durationMinutes = room;
+    if (l.durationMinutes > 1440) l.durationMinutes = 1440;
   };
   const eventStartsOn = (event, date) => {
     const today = dayKey(date), start = event.date;
@@ -3398,7 +3391,7 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
     }
     // event wedges: AM = a glow that deepens toward the rim, PM (12 h dial only) = fine night stripes, so the two read apart
     el.style.fill = !state.display.fillArcs || outer ? "none"
-      : el._n ? `url(#${el._n.gid}${isPmNode(el._n) && !state.display.dial24 ? "p" : "a"})`
+      : el._n ? `url(#${el._n.gid}${(el._pm !== undefined ? el._pm : isPmNode(el._n)) && !state.display.dial24 ? "p" : "a"})`
       : el.getAttribute("stroke") || "currentColor";
   }
   const isPmNode = (n) => ((((n.gStart ?? toMin(n.l.time)) % 1440) + 1440) % 1440) >= 720;
@@ -3432,6 +3425,21 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
   // minutes in one full turn of the dial: 12 h normally, 24 h in the 24-hour view (midnight at the top)
   const dialMin = () => (state.display.dial24 ? 1440 : 720);
   const dialAngle = (min) => ((min % dialMin()) / dialMin()) * 360;           // minutes since midnight -> angle
+  /* An event is cut at every 12:00 (noon and midnight): the part before sits on the AM rings inside the clock, the part after on the
+     PM rings outside it, and a short join at the cut keeps it one event. Offsets o0..o1 are minutes into the event. */
+  const MAX_DUR = 1440;
+  const splitSegs = (start, dur) => {
+    if (!(dur > 0.001)) return [{ o0: 0, o1: 0, m0: start, pm: Math.floor(start / 720) % 2 === 1 }];
+    const out = [];
+    let o = 0;
+    while (o < dur - 0.001) {
+      const m = start + o, cut = (Math.floor(m / 720) + 1) * 720, len = Math.min(dur - o, cut - m);
+      if (len >= 0.4 || !out.length) out.push({ o0: o, o1: o + len, m0: m, pm: Math.floor(m / 720) % 2 === 1 });
+      else out[out.length - 1].o1 = o + len;
+      o += len;
+    }
+    return out;
+  };
   const hourAngle = (d) => dialAngle(d.getHours() * 60 + d.getMinutes() + (d.getSeconds() + d.getMilliseconds() / 1000) / 60);
 
   /* Times are stored as "HH:MM" (so saved settings keep working) but are only ever SHOWN as 12-hour AM/PM. */
@@ -3468,13 +3476,12 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
   let editingTpl = "";
   /* While a template is being designed the clock can travel through the day: drag the hour hand (or use the arrow keys)
      to see how every event looks at that time (past, happening now, upcoming). It rests on midnight until it is moved,
-     stays inside the template's own day, and exists only while designing: a real day always follows the real time. */
+     turns freely round the day (past midnight it simply carries on), and exists only while designing: a real day always follows the real time. */
   let scrubMin = 0, scrubDirty = false, scrubDrag = null;
   const clockNow = () => {
     if (!editingTpl) return new Date();
     const d = new Date();
-    // 24:00 is the end of this day: the last instant of it, so both hands reach 12 without the day rolling over
-    if (scrubMin >= 1440) d.setHours(23, 59, 59, 999); else d.setHours(Math.floor(scrubMin / 60), scrubMin % 60, 0, 0);
+    d.setHours(Math.floor(scrubMin / 60) % 24, scrubMin % 60, 0, 0);
     return d;
   };
   const WEEK_START = 1;   // first day of a planner week: 1 = Monday, 6 = Saturday, 0 = Sunday
@@ -3508,8 +3515,14 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
   const eventIsPast = (event, now) =>
     !event.allDay && toMin(event.time) + eventSpan(event) < now.getHours() * 60 + now.getMinutes();
   // "happening now" = all-day events, plus timed events that have started and not yet ended
-  const eventIsNow = (event, now) =>
-    event.allDay || (!eventIsPast(event, now) && toMin(event.time) <= now.getHours() * 60 + now.getMinutes());
+  const eventTail = (event) => (event.allDay || event.alarm ? 0 : Math.max(0, toMin(event.time) + event.durationMinutes - 1440));   // minutes that run past midnight
+  const eventIsNow = (event, now) => {
+    if (event.allDay) return true;
+    const m = now.getHours() * 60 + now.getMinutes();
+    // the day is one loop (00:00 to 23:59, no tomorrow): the part of an event after midnight is "now" early in the same day
+    const tail = eventTail(event);
+    return !eventIsPast(event, now) && (toMin(event.time) <= m || (tail > 0 && m <= tail));
+  };
   // which agenda section an event belongs to right now: "now", "upcoming" or "past"
   const eventSection = (event, now) => (eventIsPast(event, now) ? "past" : eventIsNow(event, now) ? "now" : "upcoming");
 
@@ -3583,8 +3596,8 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
   }
   function updatePastEventDim(now) {
     const nowMin = now.getHours() * 60 + now.getMinutes();
-    // the dial shows 12 hours: anything 12 h or more ahead (later today) is dimmed until it comes within range
-    const farAhead = (l) => !l.allDay && toMin(l.time) - nowMin >= dialMin();
+    // dimming: only what has passed (see below)
+    const farAhead = () => false;   // only what has passed is dimmed: everything still to come stays bright, however far ahead
     let turned = false;
     labelNodes.forEach((n) => {
       // checked upcoming = normal, checked past = dimmed; unchecked events are hidden entirely (see applyDone)
@@ -3669,20 +3682,41 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
        alarm        one slicer. Hover it: "add notification" and "add duration".
        event        a head at each end. Hover the start: "add notification" (if it has none); hover the end: "x" = make it an alarm.
        notification a hollow head at the far end of its countdown arc. Hover it: "x" = remove. */
+  // the ring radius of piece i of an event (piece 0 is the one the start head and the label sit on)
+  const ringOf = (n, i) => (i === 0 ? n.r : n.xr && n.xr[i] !== undefined ? n.xr[i] : n.xrT && n.xrT[i] !== undefined ? n.xrT[i] : n.r);
+  // the SVG paths of piece i (piece 0 is made with the event; the others the first time they are needed)
+  function segEls(n, i) {
+    if (i === 0) return { hit: n.durHit, past: n.durPast, dur: n.dur, far: n.durFar };
+    n.xs = n.xs || [];
+    if (!n.xs[i]) {
+      const hit = svgEl("path", { class: "durHit", stroke: "transparent", "stroke-width": 2.6, "data-move": "1" });
+      const ht = svgEl("title"); ht.textContent = "Drag to move this event"; hit.append(ht);
+      const past = svgEl("path", { class: "durPast", stroke: n.color }); past.style.display = "none";
+      const dur = svgEl("path", { class: "dur", stroke: n.color });
+      const far = svgEl("path", { class: "durFar", stroke: n.color }); far.style.display = "none";
+      dur._n = past._n = far._n = n;
+      n.g.insertBefore(far, n.durEnd); n.g.insertBefore(dur, far); n.g.insertBefore(past, dur); n.g.insertBefore(hit, past);
+      n.xs[i] = { hit, past, dur, far };
+    }
+    return n.xs[i];
+  }
   function renderGeom(n) {
     const l = n.l, dg = tailDrag && tailDrag.id === l.id ? tailDrag.cur : null;
     const dragKind = tailDrag && tailDrag.id === l.id ? tailDrag.kind : null;
-    const dur = dg ? dg.dur : l.alarm ? 0 : Math.min(l.durationMinutes, dialMin());
+    const dur = dg ? Math.min(dg.dur, MAX_DUR) : l.alarm ? 0 : Math.min(l.durationMinutes, MAX_DUR);
     const alarm = dur <= 0.001;
     const win = dg ? dg.win : l.windowMin;
     const start = wrap1440(dg ? dg.start : toMin(l.time));
     n.gStart = start; n.gDur = dur; n.gWin = win;
-    if (n.gAm) n.gAm.setAttribute("r", f2(n.r));
+    // one event = one or more pieces: cut at every 12:00, AM pieces on the inner rings, PM pieces on the outer rings
+    const segs = splitSegs(start, dur).map((sg, i) => ({ ...sg, i, r: ringOf(n, i), a: dialAngle(sg.m0), sweep: ((sg.o1 - sg.o0) / dialMin()) * 360 }));
+    n.segs = segs;
+    const last = segs[segs.length - 1];
+    if (n.gAm) n.gAm.setAttribute("r", f2((segs.find((sg) => !sg.pm) || segs[0]).r));
     if (n.pill) n.pill.classList.toggle("pm", start >= 720);
-    const a = dialAngle(start), gd = gripDeg(n.r, n.k || 1);
-    const sweep = (Math.min(dur, dialMin()) / dialMin()) * 360;
+    const a = dialAngle(start), gd = gripDeg(n.r, n.k || 1), gdL = gripDeg(last.r, n.k || 1);
     const sw = (win / dialMin()) * 360;
-    const endH = a + Math.min(Math.max(sweep, gd), 360 - gd);
+    const endH = last.a + Math.min(Math.max(last.sweep, gdL), 360 - gdL);
     const remH = Math.min(a - sw, a - gd * 1.2);
     setArcPath(n.trk, n.r, a - sw, sw);
     setLine(n.startLine, a - sw, n.r - 2.2, n.r + 2.2);
@@ -3703,23 +3737,42 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
     } else {
       setTail(n.startTail, n.r, a, n.k);
       setCtl(n.startTail, n.r, a, l.reminder ? [] : ["notif"]);
-      setTail(n.durTail, n.r, endH, n.k);
-      setCtl(n.durTail, n.r, endH, ["toalarm"]);
+      setTail(n.durTail, last.r, endH, n.k);   // the end head sits on the last piece
+      setCtl(n.durTail, last.r, endH, ["toalarm"]);
     }
     setLine(n.endLine, a, Math.min(n.r - 2.2, 40), 43.6);
     if (n.rT > 50) { setLine(n.endLine, a, n.r + 1.3, pastRim - 0.3); n.endLine.style.display = ""; }   // a thin tie from the arc out to its leader
     else n.endLine.style.display = "";
     n.endLine.classList.toggle("deep", n.lane > 0);   // the spoke of a deeper ring is quiet until it is pointed at (see .spoke)
+    const hideX = (from) => (n.xs || []).forEach((x, i) => { if (x && i >= from) x.dur.style.display = x.past.style.display = x.far.style.display = x.hit.style.display = "none"; });
     if (alarm) {
       n.dur.style.display = n.durPast.style.display = n.durFar.style.display = n.durEnd.style.display = n.durHit.style.display = "none";
+      hideX(1);
+      n.join.setAttribute("d", "");
       n.durEnd.classList.remove("far"); n.durTail.c.classList.remove("far");
-      n.durA = undefined;                         // nothing to split while the event is in progress
+      n.hasDur = false;                           // nothing to split while the event is in progress
     } else {
-      setArcPath(n.dur, n.r, a, sweep);
-      setArcPath(n.durHit, n.r, a, sweep);
-      n.durHit.style.display = n.durEnd.style.display = "";
-      n.durA = a; n.durSweep = sweep; n.durKey = null; // renderOverlays re-splits it while the event is in progress
-      setLine(n.durEnd, a + sweep, n.r - 2.2, n.r + 2.2);
+      n.hasDur = true;
+      segs.forEach((sg) => {
+        const el = segEls(n, sg.i);
+        el.dur._pm = el.past._pm = el.far._pm = el.hit._pm = sg.pm;
+        setArcPath(el.dur, sg.r, sg.a, sg.sweep);
+        setArcPath(el.hit, sg.r, sg.a, sg.sweep);
+        el.hit.style.display = "";
+      });
+      hideX(segs.length);
+      n.durEnd.style.display = "";
+      n.durKey = null;                            // renderOverlays re-splits it while the event is in progress
+      setLine(n.durEnd, last.a + last.sweep, last.r - 2.2, last.r + 2.2);
+      // the join: a short bridge at each cut from the ring before it to the ring after it, so the event reads as one
+      let jd = "";
+      for (let i = 1; i < segs.length; i++) {
+        const p = segs[i - 1], q = segs[i];
+        if (Math.abs(p.r - q.r) < 0.05) continue;
+        const [x0, y0] = pt(p.r, q.a), [x1, y1] = pt(q.r, q.a);
+        jd += `M${f2(x0)} ${f2(y0)}L${f2(x1)} ${f2(y1)}`;
+      }
+      n.join.setAttribute("d", jd);
     }
     return a;
   }
@@ -3738,7 +3791,7 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
      Which of two stacked events sits outside is up to you: drag an arc outward (in front) or inward (behind).
      Higher number = placed first = nearest the rim. Kept for this session. */
   let OUTER_R = 52.8;
-  let pastRim = OUTER_R + 1.8;   // leaders and dots of ended events start here: beyond their outermost ring, so they never cut through an arc
+  let pastRim = OUTER_R + 1.8;   // leaders and dots of PM events (the outer rings) start here: beyond their outermost ring, so they never cut through an arc
   const layerPri = new Map();
   const priOf = (n) => layerPri.get(n.l.id) || 0;
   const LANE_TOP = 42, LANE_FLOOR = 15.5;   // inner band: first ring, and the innermost radius an arc may use (clear of the hands' hub)
@@ -3752,7 +3805,8 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
     const step = count > 1 ? lim((LANE_TOP - LANE_FLOOR) / (count - 1), 2.6, 4.6) : 4.6;
     return { step, k: lim((step - 0.45) / HEAD_LEN, 0.5, 1), max: Math.floor((LANE_TOP - LANE_FLOOR) / 2.6) + 1 };
   }
-  const laneSettled = (n) => Math.abs(n.rT - n.r) < 0.02 && Math.abs(n.kT - n.k) < 0.004;
+  const laneSettled = (n) => Math.abs(n.rT - n.r) < 0.02 && Math.abs(n.kT - n.k) < 0.004
+    && (n.xrT || []).every((t, i) => t === undefined || (n.xr && n.xr[i] !== undefined && Math.abs(t - n.xr[i]) < 0.02));
   // Inner rings paint last, so a head's hover buttons (which reach outward) always sit above the rings outside it, never under
   // a neighbour. Only reorders when the order really changed, and never in the middle of a drag.
   function reorderLayers() {
@@ -3766,15 +3820,21 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
     const D = dialMin(), pad = (3.2 / 360) * D, mod = (v) => ((v % D) + D) % D;
     const now = clockNow();
     OUTER_R = document.body.classList.contains("hasNums") ? 58.6 : 52.8;   // with hour numbers on, the outer band sits beyond them
-    const spans = labelNodes.map((n) => {
+    // every event is cut at 12:00 into pieces; each piece is placed on its own: AM pieces inside the clock, PM pieces outside
+    const spans = [];
+    labelNodes.forEach((n) => {
       const l = n.l, g = tailDrag && tailDrag.id === l.id ? tailDrag.goal : null;
-      const s0 = mod(g ? g.start : toMin(l.time));
-      const len = g ? Math.min(g.dur, D) : l.alarm ? 0 : Math.min(l.durationMinutes, D);
+      const start = wrap1440(g ? g.start : toMin(l.time));
+      const dur = g ? Math.min(g.dur, MAX_DUR) : l.alarm ? 0 : Math.min(l.durationMinutes, MAX_DUR);
       const back = l.reminder ? Math.min(g ? g.win : l.windowMin, D) : 0;
       n.isPast = eventIsPast(l, now);
-      return { n, past: n.isPast, from: s0 - back - pad, to: s0 + len + pad, lane: 0, s0, e0: s0 + len, len, back };
+      n.xrT = []; n.kT = undefined;
+      splitSegs(start, dur).forEach((sg, i) => {
+        const s0 = mod(sg.m0), len = sg.o1 - sg.o0, bk = i === 0 ? back : 0;
+        spans.push({ n, i, pm: sg.pm, from: s0 - bk - pad, to: s0 + len + pad, lane: 0, s0, e0: s0 + len, len, back: bk });
+      });
     });
-    // Events that meet exactly (one ends the minute the next starts, midnight included) sit end to end on the same ring.
+    // Pieces that meet exactly (one ends the minute the next starts, midnight included) sit end to end on the same ring.
     const meets = (p, q) => p.len > 0 && q.len > 0 && !q.back && [-D, 0, D].some((k) => Math.abs(p.e0 - (q.s0 + k)) < 0.5);
     const clash = (p, q) => !meets(p, q) && !meets(q, p) && [-D, 0, D].some((k) => p.from < q.to + k && q.from + k < p.to);
     const arrange = (group, outward) => {
@@ -3789,14 +3849,16 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
       const g0 = laneGeom(1, outward), maxRings = g0.max, { step, k, max } = laneGeom(Math.min(rings.length, maxRings), outward);
       group.forEach((sp) => {
         const lane = Math.min(sp.lane, max - 1);      // far more rings than fit: the last ones share
-        sp.n.lane = lane;
-        sp.n.kT = rings.length > 1 ? k : g0.k;
-        sp.n.rT = outward ? OUTER_R + lane * step : LANE_TOP - lane * step;
+        const kv = rings.length > 1 ? k : g0.k;
+        sp.n.kT = sp.n.kT === undefined ? kv : Math.min(sp.n.kT, kv);
+        sp.rT = outward ? OUTER_R + lane * step : LANE_TOP - lane * step;
+        if (sp.i === 0) { sp.n.lane = lane; sp.n.rT = sp.rT; } else sp.n.xrT[sp.i] = sp.rT;
       });
     };
-    arrange(spans.filter((sp) => !sp.past), false);
-    arrange(spans.filter((sp) => sp.past), true);
-    pastRim = Math.max(OUTER_R, ...spans.filter((sp) => sp.past).map((sp) => sp.n.rT)) + 1.8;
+    arrange(spans.filter((sp) => !sp.pm), false);   // AM: the rings inside the clock
+    arrange(spans.filter((sp) => sp.pm), true);     // PM: the rings outside the clock
+    labelNodes.forEach((n) => { if (n.kT === undefined) n.kT = 1; });
+    pastRim = Math.max(OUTER_R, ...spans.filter((sp) => sp.pm).map((sp) => sp.rT)) + 1.8;
     reorderLayers();
   }
   let laneRaf = 0, laneLast = 0;
@@ -3806,9 +3868,21 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
     laneLast = now;
     let moving = false;
     labelNodes.forEach((n) => {
-      if (laneSettled(n)) { if (n.rT !== n.r || n.kT !== n.k) { n.r = n.rT; n.k = n.kT; renderGeom(n); } return; }
+      if (laneSettled(n)) {
+        let snap = n.rT !== n.r || n.kT !== n.k;
+        n.r = n.rT; n.k = n.kT;
+        (n.xrT || []).forEach((t, i) => { if (t !== undefined && (!n.xr || n.xr[i] !== t)) { (n.xr = n.xr || [])[i] = t; snap = true; } });
+        if (snap) renderGeom(n);
+        return;
+      }
       n.r = Math.abs(n.rT - n.r) < 0.02 ? n.rT : n.r + (n.rT - n.r) * e;
       n.k = Math.abs(n.kT - n.k) < 0.004 ? n.kT : n.k + (n.kT - n.k) * e;
+      (n.xrT || []).forEach((t, i) => {   // the other pieces glide too
+        if (t === undefined) return;
+        n.xr = n.xr || [];
+        const c = n.xr[i] === undefined ? t : n.xr[i];
+        n.xr[i] = Math.abs(t - c) < 0.02 ? t : c + (t - c) * e;
+      });
       moving = true; renderGeom(n);
     });
     if (moving) laneRaf = requestAnimationFrame(laneTick);
@@ -3867,6 +3941,8 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
         n.trk.style.display = n.startLine.style.display = n.rem.style.display = "none";   // renderOverlays shows them
         n.g.append(n.trk, n.startLine, n.rem);
       }
+      n.join = svgEl("path", { class: "join", stroke: color });   // the short bridge between the AM part and the PM part of one event
+      n.g.append(n.join);
       n.endLine = svgEl("line", { class: "spoke", stroke: color, "stroke-width": 0.45, opacity: 0.58 });
       n.conn = svgEl("path", { class: "conn", stroke: color });
       n.node = svgEl("circle", { class: "node", r: 0.65, fill: color });
@@ -4033,7 +4109,7 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
     // everything below is in pixels relative to the clock's top-left corner
     const b = { left: vb.left - rc.left, right: vb.right - rc.left, top: vb.top - rc.top, bottom: vb.bottom - rc.top };
     const mid = W / 2;
-    const bandPad = labelNodes.some((n) => n.rT > 50) ? Math.max(0, ((pastRim - 54.6) / 100) * W) : 0;   // labels keep clear of the outer band
+    const bandPad = labelNodes.some((n) => n.rT > 50 || (n.xrT || []).some((t) => t > 50)) ? Math.max(0, ((pastRim - 54.6) / 100) * W) : 0;   // labels keep clear of the outer band
     const clear = mid + Math.max(24, Math.min(80, W * 0.12)) + bandPad;   // no pill may come closer than this to the center
     const room = Math.min(mid - clear - b.left, b.right - mid - clear);
     const gap = 6;
@@ -4248,15 +4324,7 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
     drag.acc += d;
     const snap = e.shiftKey ? 1 : 5;
     let m = Math.round((drag.startMin + (drag.acc / 360) * dialMin()) / snap) * snap;
-    m = ((m % 1440) + 1440) % 1440;
-    if (!state.display.dial24) {
-      // one dial position means two clock times (AM / PM). Today only: prefer the next one that hasn't ended yet
-      // (so dropping an event on a slot that is happening right now keeps it current instead of making it past).
-      const nd = new Date(), nowMin = nd.getHours() * 60 + nd.getMinutes();
-      const span = eventSpan(drag.n.l);
-      const ahead = [m % 720, (m % 720) + 720].filter((c) => c + span >= nowMin);
-      if (ahead.length) m = ahead[0];
-    }
+    m = ((m % 1440) + 1440) % 1440;   // the turns add up, so dragging past 12 carries on from AM into PM (and back)
     const t = fmtHM(m);
     if (t !== drag.n.l.time) {
       drag.n.l.time = t;
@@ -4405,10 +4473,10 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
     const snap = e.shiftKey ? 1 : 5, dm = (t.acc / 360) * dialMin(), g = t.goal, end0 = t.start0 + t.dur0;
     let changed = false;
     if (t.kind === "dur") {
-      const v = clamp(Math.round((t.dur0 + dm) / snap) * snap, 0, dialMin());
+      const v = clamp(Math.round((t.dur0 + dm) / snap) * snap, 0, MAX_DUR);
       if (v !== g.dur) { g.dur = v; changed = true; }
     } else if (t.kind === "start") {
-      const s0 = clamp(Math.round((t.start0 + dm) / snap) * snap, end0 - dialMin(), end0);   // the end stays put
+      const s0 = clamp(Math.round((t.start0 + dm) / snap) * snap, end0 - MAX_DUR, end0);   // the end stays put
       if (s0 !== g.start) { g.start = s0; g.dur = end0 - s0; changed = true; t.relayout = true; }
     } else {
       const raw = t.win0 - dm;                                                                  // the arc is behind the event
@@ -4496,7 +4564,7 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
     const rc = clockEl.getBoundingClientRect();
     const cx = rc.left + rc.width / 2, cy = rc.top + rc.height / 2;
     const ang = (ev) => (Math.atan2(ev.clientX - cx, -(ev.clientY - cy)) * 180) / Math.PI;
-    const start0 = toMin(l.time), dur0 = l.alarm ? 0 : Math.min(l.durationMinutes, dialMin()), win0 = l.windowMin;
+    const start0 = toMin(l.time), dur0 = l.alarm ? 0 : Math.min(l.durationMinutes, MAX_DUR), win0 = l.windowMin;
     tailDrag = {
       id: l.id, kind, ang, prev: ang(e), acc: 0, pid: e.pointerId, moved: false, relayout: false, shown: false,
       start0, dur0, win0,
@@ -4794,120 +4862,91 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
     openQuick(nextFive(), r.right, r.top);
   });
 
-  /* A "+" follows the pointer around the tick ring, snapped to the 5-minute ticks.
-     - It only reacts on the tick ring itself (between the innermost heads and the outer band). Inside that, the arcs, heads and
-       their own hover buttons own the pointer, so the two never fight; and whenever the pointer is on an event it stays hidden.
-     - A ghost tick on the ring shows exactly which time it will add; the AM / PM buttons wait OUTSIDE every ring, number and
-       leader, on the same spoke, and slide clear of any pill that is in the way - so they never sit on a head or an arc.
-     - The pointer may travel from the ring out to the buttons along that spoke without them vanishing. */
+  /* Hover the very edge of the clock (the ring of ticks) to add an event.
+     - Nothing else triggers it: no searching for free space, no sliding around. Off the edge ring, nothing shows.
+     - Two buttons appear on the spoke of the time under the pointer, snapped to the 5-minute ticks:
+       "+" AM just INSIDE the clock, "+" PM just OUTSIDE it (beyond every outer ring and hour number).
+       (On a 24 h dial one spot is one time, so a single "+" shows: inside before 12:00, outside from 12:00.)
+     - A ghost tick on the edge ring shows exactly which time it will add. */
   const ghost = svgEl("g", { class: "ghost" });
   const ghostLine = svgEl("line", { class: "ghostLine" });
-  const ghostDots = svgEl("line", { class: "ghostDots" });   // dotted line from the ring out to the buttons
-  ghost.append(ghostDots, ghostLine);
+  ghost.append(ghostLine);
   arcsEl.append(ghost);
-  const addDot = document.createElement("div");
-  addDot.className = "addDot";
-  addDot.setAttribute("role", "group");
-  addDot.setAttribute("aria-label", "Add an event here");
-  addDot.innerHTML = '<button type="button" data-p="am"><b>+</b><span></span></button><button type="button" data-p="pm"><b>+</b><span></span></button>';
-  clockEl.appendChild(addDot);
+  const mkDot = (p) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "addDot"; b.dataset.p = p;
+    b.innerHTML = "<b>+</b><span></span>";
+    clockEl.appendChild(b);
+    return b;
+  };
+  const dotAm = mkDot("am"), dotPm = mkDot("pm");
   let dotTimes = null;   // { am: "03:15", pm: "15:15" } (stored 24h, shown as 3:15 AM / 3:15 PM) for the spot under the pointer
   let dotAngle = null;   // where on the ring it is now (degrees)
-  const hideDot = () => { addDot.classList.remove("show"); ghost.classList.remove("show"); dotTimes = null; dotAngle = null; };
-  const inRect = (x, y, r, pad = 0) => x >= r.left - pad && x <= r.right + pad && y >= r.top - pad && y <= r.bottom + pad;
+  let dotHideT = 0;
+  const hideDot = () => {
+    clearTimeout(dotHideT); dotHideT = 0;
+    dotAm.classList.remove("show"); dotPm.classList.remove("show"); ghost.classList.remove("show");
+    dotTimes = null; dotAngle = null;
+  };
+  // a short grace period lets the pointer travel from the edge ring to the "+" outside the clock
+  const hideSoon = () => { if (!dotHideT) dotHideT = setTimeout(hideDot, 180); };
+  const keepDot = () => { clearTimeout(dotHideT); dotHideT = 0; };
+  const EDGE_IN = 45, EDGE_OUT = 52;   // the edge ring (dial units from the centre)
   document.addEventListener("pointermove", (e) => {
     if (e.pointerType === "touch" || drag || tailDrag || state.simpleView || document.body.classList.contains("clockOnly") || !state.showLabels || !quick.hidden) return hideDot();
     const t = e.target;
-    if (t.closest && t.closest(".panel, .lwin, .controls, .side, .quick, .undo, .mark, .ctl, .durHit, .cbtn")) return hideDot();   // on an event: it owns the pointer
-    if (t.closest && t.closest(".addDot")) return;   // pointer is on the + itself: leave it be
+    if (t.closest && t.closest(".addDot")) return keepDot();   // pointer is on a + itself: leave it be
+    if (t.closest && t.closest(".panel, .lwin, .controls, .side, .quick, .undo")) return hideDot();
     const rc = clockEl.getBoundingClientRect(), W = rc.width;
     const dx = e.clientX - (rc.left + W / 2), dy = e.clientY - (rc.top + W / 2);
     const r = (Math.hypot(dx, dy) / W) * 100;           // dial units
+    if (r < EDGE_IN || r > EDGE_OUT) return hideSoon();
+    if (t.closest && t.closest(".mark, .ctl, .durHit, .cbtn")) return hideSoon();   // on an event: it owns the pointer
+    keepDot();
     const deg = (Math.atan2(dx, -dy) * 180) / Math.PI;
-    const shown = addDot.classList.contains("show");
-    const zoneOuter = OUTER_R + 24;   // anywhere from the tick ring out to here (dial units) offers the "+"
-    if (r < 45.2 || r > zoneOuter) return hideDot();
-    const steps = state.display.dial24 ? 288 : 144, step = 360 / steps;
+    const dial24 = !!state.display.dial24;
+    const steps = dial24 ? 288 : 144, step = 360 / steps;
     const a = Math.round((((deg + 360) % 360) / step)) * step;
-    const rad = (a * Math.PI) / 180, sn = Math.sin(rad), cs = Math.cos(rad);
-    const m12 = (Math.round((((deg + 360) % 360) / 360) * steps) % steps) * 5;   // 12 h dial: 0..715 = the AM time
-    dotTimes = state.display.dial24 ? { am: fmtHM(m12), pm: fmtHM(m12) }        // 24 h dial: one spot = one time
-      : { am: fmtHM(m12), pm: fmtHM(m12 + 720) };                                // 12:00 AM-11:55 AM and 12:00 PM-11:55 PM
+    const m = (Math.round((((deg + 360) % 360) / 360) * steps) % steps) * 5;   // 12 h dial: 0..715 = the AM time; 24 h dial: 0..1435
+    dotTimes = dial24 ? { am: fmtHM(m), pm: fmtHM(m) } : { am: fmtHM(m), pm: fmtHM(m + 720) };
     dotAngle = a;
-    const [bAm, bPm] = addDot.children;
-    bPm.hidden = !!state.display.dial24;
-    setText(bAm.lastChild, fmt12(dotTimes.am)); setText(bPm.lastChild, fmt12(dotTimes.pm));
-    bAm.setAttribute("aria-label", `Add an event at ${fmt12(dotTimes.am)}`); bPm.setAttribute("aria-label", `Add an event at ${fmt12(dotTimes.pm)}`);
-    // the ghost tick: a bright mark across the tick ring at the exact spot
+    setText(dotAm.lastChild, fmt12(dotTimes.am)); setText(dotPm.lastChild, fmt12(dotTimes.pm));
+    dotAm.setAttribute("aria-label", `Add an event at ${fmt12(dotTimes.am)}`); dotPm.setAttribute("aria-label", `Add an event at ${fmt12(dotTimes.pm)}`);
+    // the ghost tick: a bright mark across the edge ring at the exact spot
     const [gx0, gy0] = pt(45.6, a), [gx1, gy1] = pt(51, a);
     ghostLine.setAttribute("x1", f2(gx0)); ghostLine.setAttribute("y1", f2(gy0));
     ghostLine.setAttribute("x2", f2(gx1)); ghostLine.setAttribute("y2", f2(gy1));
     ghost.classList.add("show");
-    addDot.classList.add("show");
-    placeDot(rad, Math.hypot(dx, dy));
+    dotAm.classList.toggle("show", !dial24 || m < 720);
+    dotPm.classList.toggle("show", !dial24 || m >= 720);
+    placeDots(a);
   });
   document.documentElement.addEventListener("pointerleave", hideDot);
-  // The buttons sit on the spoke of the time, just outside the outermost ring / hour number / leader start: never over a head.
-  // If a pill, the event list or a button is in the way they slide out along the spoke, or a little to the side, until they are clear.
-  function placeDot(rad, pointerPx = 0) {
+  // AM sits right inside the edge ring, PM right outside the outermost ring / number; both on the spoke of the time
+  function placeDots(a) {
     const W = clockEl.clientWidth, mid = W / 2, rc = clockEl.getBoundingClientRect();
-    const sn = Math.sin(rad), cs = Math.cos(rad);
-    const floor = Math.max((pastRim / 100) * W + 6, pointerPx - 8);   // under the pointer, but never inside a ring
-    let w = 0, h = 0, left = 0, top = 0;
-    const outside = (extra) => {
-      w = addDot.offsetWidth; h = addDot.offsetHeight;
-      for (let d = mid; d <= mid + w + h + 400; d++) {
-        left = mid + d * sn - w / 2;
-        top = mid - d * cs - h / 2;
-        const nearest = Math.hypot(Math.max(left - mid, 0, mid - left - w), Math.max(top - mid, 0, mid - top - h));
-        if (nearest >= floor + extra) break;
-      }
+    const rad = (a * Math.PI) / 180, sn = Math.sin(rad), cs = Math.cos(rad);
+    const put = (el, inward) => {
+      if (!el.classList.contains("show")) return;
+      const w = el.offsetWidth, h = el.offsetHeight;
+      const reach = ((Math.abs(sn) * w / 2 + Math.abs(cs) * h / 2) / W) * 100;   // how far the pill reaches along the spoke
+      const r = inward ? 44.4 - reach : pastRim + 1.4 + reach;
+      let x = mid + (r / 100) * W * sn, y = mid - (r / 100) * W * cs;
+      x = Math.max(2 - rc.left + w / 2, Math.min(innerWidth - 2 - rc.left - w / 2, x));   // never off screen
+      y = Math.max(2 - rc.top + h / 2, Math.min(innerHeight - 2 - rc.top - h / 2, y));
+      el.style.left = `${(x / W) * 100}%`;
+      el.style.top = `${(y / W) * 100}%`;
     };
-    const box = (q, pad) => ({ l: q.left - rc.left - pad, t: q.top - rc.top - pad, r: q.right - rc.left + pad, b: q.bottom - rc.top + pad });
-    const obstacles = $$(".mark", marksEl).filter((m) => !m.hidden && m.style.visibility !== "hidden").map((m) => box(m.getBoundingClientRect(), 6));
-    ["#agenda", "#readout", "#controls", "#side", "#agendaToggle", "#gauges", "#dock", "#syncNowBtn"].forEach((sel) => {
-      const el = $(sel), q = el && el.getBoundingClientRect();
-      if (q && q.width && q.height) obstacles.push(box(q, 4));
-    });
-    const clear = () => !obstacles.some((o) => left < o.r && o.l < left + w && top < o.b && o.t < top + h);
-    const onScreen = () => rc.left + left >= 2 && rc.left + left + w <= innerWidth - 2 && rc.top + top >= 2 && rc.top + top + h <= innerHeight - 2;
-    addDot.classList.remove("flat");
-    outside(0);
-    // a very wide dial leaves little room above and below: use one low row
-    if (!onScreen()) { addDot.classList.add("flat"); outside(0); }
-    // best free spot: as little extra distance / sideways slide as possible
-    let best = null;
-    const side = h + 6;
-    for (let extra = 0; extra <= 100; extra += 10) {
-      outside(extra);
-      const bx = left, by = top;
-      for (const k of [0, 1, -1, 2, -2]) {
-        left = bx + k * side * cs; top = by + k * side * sn;
-        if (!clear() || !onScreen()) continue;
-        const cost = extra + Math.abs(k) * side * 0.9;
-        if (!best || cost < best.cost) best = { cost, left, top };
-      }
-      if (best && best.cost <= extra) break;
-    }
-    if (best) { left = best.left; top = best.top; } else { outside(0); }
-    top = Math.max(2 - rc.top, Math.min(innerHeight - 2 - rc.top - h, top));
-    left = Math.max(2 - rc.left, Math.min(innerWidth - 2 - rc.left - w, left));
-    addDot.style.left = `${(left / W) * 100}%`;
-    addDot.style.top = `${(top / W) * 100}%`;
-    addDot.style.transform = "none";
-    // dotted line from the ring to the buttons: shows where on the dial the event will land
-    const [dx0, dy0] = pt(51, dotAngle);
-    ghostDots.setAttribute("x1", f2(dx0)); ghostDots.setAttribute("y1", f2(dy0));
-    ghostDots.setAttribute("x2", f2(((left + w / 2) / W) * 100)); ghostDots.setAttribute("y2", f2(((top + h / 2) / W) * 100));
+    put(dotAm, true);
+    put(dotPm, false);
   }
-  addDot.addEventListener("click", (e) => {
-    const b = e.target.closest("button[data-p]");
-    if (!b || !dotTimes) return;
+  [dotAm, dotPm].forEach((b) => b.addEventListener("click", () => {
+    if (!dotTimes) return;
     const t = dotTimes[b.dataset.p];
     const rb = b.getBoundingClientRect();
     openQuick(t, rb.right, rb.top + rb.height / 2);
     hideDot();
-  });
+  }));
 
   // double-click / double-tap the dial (for touch screens)
   clockEl.addEventListener("pointerup", (e) => {
@@ -5709,30 +5748,28 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
       // the duration arc is bright only for what is happening now or comes within one turn of the dial. Dimmed: the part
       // that has already passed (event in progress), and the part a full turn or more ahead (the next 12-hour cycle).
       // (an event that has ended, or starts that far ahead, is dimmed as a whole by updatePastEventDim)
-      if (n.dur && n.durA !== undefined) {
-        const gStart = n.gStart ?? toMin(n.l.time), gDur = n.gDur ?? n.l.durationMinutes;   // what is drawn (eased while dragging)
-        const spanMin = Math.min(gDur, dialMin());
-        const elapsedMin = nowFrac - gStart;
-        const inProgress = elapsedMin > 0 && elapsedMin < gDur;
-        const pastSweep = inProgress ? (Math.min(elapsedMin, spanMin) / dialMin()) * 360 : 0;
-        const farFrom = nowFrac + dialMin() - gStart;   // minutes into the event where the next turn of the dial begins
-        const splitFar = farFrom > 0 && farFrom < spanMin;
-        const farAt = splitFar ? Math.min((farFrom / dialMin()) * 360, n.durSweep) : n.durSweep;
-        const key = `${Math.round(pastSweep * 20)}:${Math.round(farAt * 20)}`;
+      if (n.dur && n.hasDur && n.segs) {
+        // The day is one loop from 00:00 to 23:59. Every piece of an arc is dimmed up to the time of day it has reached, and bright after it:
+        // what has passed is dimmed, what is still to come is not (a piece after midnight of an event that started late counts as passed
+        // early in the day, as if it were scheduled in the past and repeats tomorrow).
+        const passedOf = (sg) => Math.min(Math.max(nowFrac - (sg.m0 % 1440), 0), sg.o1 - sg.o0);
+        const key = n.segs.map((sg) => Math.round(passedOf(sg) * 20)).join(":");
         if (key !== n.durKey) {
           n.durKey = key;
-          const part = (el, from, to) => {
-            const on = to - from > 0.001;
-            el.style.display = on ? "" : "none";
-            if (on) setArcPath(el, n.r, n.durA + from, to - from);
-          };
-          const past = Math.min(pastSweep, n.durSweep);
-          part(n.durPast, 0, past);
-          part(n.dur, past, farAt);
-          part(n.durFar, farAt, n.durSweep);
-          const endIsFar = farAt < n.durSweep;               // the end mark and its handle belong to the dimmed part
-          n.durEnd.classList.toggle("far", endIsFar);
-          n.durTail.c.classList.toggle("far", endIsFar);
+          const perMin = 360 / dialMin();
+          n.segs.forEach((sg) => {
+            const el = segEls(n, sg.i), len = sg.o1 - sg.o0, pp = passedOf(sg);
+            const part = (e, from, to) => {
+              const on = (to - from) * perMin > 0.001;
+              e.style.display = on ? "" : "none";
+              if (on) setArcPath(e, sg.r, sg.a + from * perMin, (to - from) * perMin);
+            };
+            part(el.past, 0, pp);
+            part(el.dur, pp, len);
+            part(el.far, len, len);
+          });
+          n.durEnd.classList.remove("far");
+          n.durTail.c.classList.remove("far");
         }
       }
       const delta = ((n.gStart ?? toMin(n.l.time)) - nowFrac + 1440) % 1440;
@@ -7310,6 +7347,11 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
           const a = toMin(l.time), len = Math.max(l.alarm ? 8 : l.durationMinutes, 8), seg = mkEl("i");
           seg.style.left = `${(a / 1440) * 100}%`; seg.style.width = `${(Math.min(len, 1440 - a) / 1440) * 100}%`; seg.style.background = l.color;
           prev.appendChild(seg);
+          if (a + len > 1440) {   // past midnight: the rest continues from the start of the strip
+            const more = mkEl("i");
+            more.style.left = "0%"; more.style.width = `${(Math.min(a + len - 1440, 1440) / 1440) * 100}%`; more.style.background = l.color;
+            prev.appendChild(more);
+          }
         });
         const btn = (label, fn, cls) => { const b = mkEl("button", "btn" + (cls ? " " + cls : ""), label); b.type = "button"; b.addEventListener("click", fn); return b; };
         const acts = mkEl("div", "tplActs");
@@ -7562,7 +7604,7 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
     }
   }
   function setScrub(m) {
-    m = Math.max(0, Math.min(1440, Math.round(m)));
+    m = ((Math.round(m) % 1440) + 1440) % 1440;   // no stop at midnight: the arm goes round and round
     if (m === scrubMin) return;
     scrubMin = m; scrubDirty = true;
     syncScrubUI();
@@ -7584,10 +7626,7 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
     if (d > 180) d -= 360;
     if (d < -180) d += 360;
     scrubDrag.prev = a; scrubDrag.acc += d;   // turns add up, so the hand can pass 12 and carry on from AM into PM
-    const target = scrubDrag.start + (scrubDrag.acc / 360) * dialMin();
-    const clamped = Math.max(0, Math.min(1440, target));   // a day runs midnight to midnight
-    if (clamped !== target) scrubDrag.acc = ((clamped - scrubDrag.start) / dialMin()) * 360;
-    setScrub(clamped);
+    setScrub(scrubDrag.start + (scrubDrag.acc / 360) * dialMin());
   });
   const endScrub = (e) => {
     if (!scrubDrag) return;
@@ -7602,7 +7641,7 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
     if (!editingTpl) return;
     const step = e.shiftKey ? 1 : 5;
     const to = { ArrowRight: scrubMin + step, ArrowUp: scrubMin + step, ArrowLeft: scrubMin - step, ArrowDown: scrubMin - step,
-      PageUp: scrubMin + 60, PageDown: scrubMin - 60, Home: 0, End: 1440 }[e.key];
+      PageUp: scrubMin + 60, PageDown: scrubMin - 60, Home: 0, End: 1439 }[e.key];
     if (to === undefined) return;
     e.preventDefault();
     setScrub(to);
