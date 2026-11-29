@@ -1212,29 +1212,32 @@ input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(.8); curs
   width: max-content;            /* size to the text, even when placed beyond the clock box */
   gap: .55em; padding: .42em .8em .42em .7em;
   background: #13161b; background: color-mix(in srgb, var(--c) 13%, #111419);
-  border: 1px solid var(--c); border-color: color-mix(in srgb, var(--c) 55%, transparent);
-  font-size: clamp(11px, calc(var(--size) * 0.026), 13.5px); font-weight: 600; line-height: 1.25;
+  border: 1px solid var(--c); border-color: color-mix(in srgb, var(--c) 72%, transparent);
+  color: #f4f6fb;
+  font-size: clamp(12px, calc(var(--size) * 0.028), 16px); font-weight: 600; line-height: 1.25;
   box-shadow: 0 4px 14px rgba(0,0,0,.45);
 }
 .mark:hover { border-color: var(--c); }
-/* AM pill = solid fill, PM pill = the same fill as diagonal stripes (same colour, no tint) */
+/* AM pill = solid category-colour fill, PM pill = the same colour as diagonal stripes; the gaps between stripes stay tinted with the category colour so the pill doesn't read dark */
 .mark.isAm { background: color-mix(in srgb, var(--c) 22%, #111419); }
-.mark.isPm { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--c) 22%, #111419) 0 4px, #111419 4px 8px); }
+.mark.isPm { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--c) 26%, #111419) 0 4px, color-mix(in srgb, var(--c) 14%, #111419) 4px 8px); }
 .mark.live.isAm { background: color-mix(in srgb, var(--c) 30%, #0e1014); }
-.mark.live.isPm { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--c) 30%, #0e1014) 0 4px, #0e1014 4px 8px); }
+.mark.live.isPm { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--c) 34%, #0e1014) 0 4px, color-mix(in srgb, var(--c) 20%, #0e1014) 4px 8px); }
 .mark i { width: .62em; height: .62em; box-shadow: 0 0 .6em var(--c); }
 .mark span { order: 2; min-width: 0; }
-.mark small { order: 3; flex: none; color: #aab0bd; font-size: .88em; font-weight: 500; font-variant-numeric: tabular-nums; }
+.mark small { order: 3; flex: none; color: #d3d8e4; font-size: .9em; font-weight: 500; font-variant-numeric: tabular-nums; }
 .mark.stack { display: inline-grid; grid-template-columns: auto minmax(0, 1fr); column-gap: .5em; border-radius: 12px; }
 .mark.stack i { grid-area: 1 / 1; align-self: center; }
 .mark.stack span { grid-area: 1 / 2; }
 .mark.stack small { grid-area: 2 / 2; }
-.mark.compact { padding: .15em .6em .15em .5em; font-size: 11px; }
+.mark.compact { padding: .15em .6em .15em .5em; font-size: 12px; }
 .mark.compact small { display: none; }
 .mark[hidden] { display: none; }
-.mark.dimmed { opacity: .55; }
+.mark.dimmed { opacity: .6; }
 .mark.dimmed i { box-shadow: none; }
-.arcs .lg .conn { fill: none; stroke-width: .28; opacity: .6; stroke-dasharray: none; stroke-linejoin: round; }
+/* the next event to start: a brighter outline and a soft halo so it stands out from the rest */
+.mark.next:not(.dimmed) { border-color: var(--c); box-shadow: 0 0 0 1px color-mix(in srgb, var(--c) 45%, transparent), 0 0 14px color-mix(in srgb, var(--c) 35%, transparent), 0 4px 14px rgba(0,0,0,.45); }
+.arcs .lg .conn { fill: none; stroke-width: .34; opacity: .75; stroke-dasharray: none; stroke-linejoin: round; }
 /* an AM leader starts inside the ticks and has to cross them: a touch bolder, with a dark edge, so it reads over the ticks and the line is seen to begin inside */
 .arcs .lg .conn.pm { stroke-width: .42; opacity: .85; stroke-dasharray: 1.1 .9; stroke-linecap: butt; }   /* AM leaders and spokes are solid, PM ones striped */
 .arcs .lg line.pm:not(.conn) { stroke-width: .42; opacity: .5; stroke-dasharray: 1.1 .9; }
@@ -1242,7 +1245,7 @@ input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(.8); curs
 .arcs .node { opacity: .95; }
 .moreMarks {
   position: absolute; left: 50%; transform: translateX(-50%); white-space: nowrap;
-  color: var(--muted); font-size: 12px; pointer-events: none;
+  color: var(--muted); font-size: 12px; pointer-events: auto; cursor: help;   /* hoverable: its tooltip names the events that did not fit */
 }
 .moreMarks[hidden], .simple .moreMarks, .nolabels .moreMarks { display: none; }
 
@@ -2179,10 +2182,58 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
 }
 .mark small .ap.am { --ap-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='4.6'/%3E%3Cpath d='M12 2.2v2.6M12 19.2v2.6M2.2 12h2.6M19.2 12h2.6M5.1 5.1l1.8 1.8M17.1 17.1l1.8 1.8M5.1 18.9l1.8-1.8M17.1 6.9l1.8-1.8' stroke='black' stroke-width='2.1' stroke-linecap='round'/%3E%3C/svg%3E"); color: #ffd08a; background: rgba(255,190,90,.14); border-color: rgba(255,200,120,.22); }
 .mark small .ap.pm { --ap-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M20.5 14.6A8.6 8.6 0 1 1 9.4 3.5a7 7 0 0 0 11.1 11.1z'/%3E%3C/svg%3E"); color: #bcc4ff; background: rgba(130,145,255,.16); border-color: rgba(150,165,255,.26); }
-/* The AM / PM badge: one neutral colour for both (no warm / cool tint). AM is a solid fill, PM the same fill as diagonal stripes. */
-.mark small .ap.am, .mark small .ap.pm { color: #dfe3ee; border-color: rgba(223,227,238,.4); }
-.mark small .ap.am { background: rgba(223,227,238,.26); }
-.mark small .ap.pm { background: repeating-linear-gradient(135deg, rgba(223,227,238,.26) 0 2px, transparent 2px 4px); }
+/* The AM / PM badge: a neutral (greyed) tone in the same shade as the event's category colour, solid for both AM and PM (no stripes). */
+.mark small .ap.am, .mark small .ap.pm {
+  color: color-mix(in srgb, var(--c) 22%, #e6e8ee);
+  background: color-mix(in srgb, var(--c) 28%, rgba(200,204,214,.30));
+  border-color: color-mix(in srgb, var(--c) 30%, rgba(200,204,214,.45));
+}
+
+
+/* ================= event list header: one calm control strip =================
+   Categories, the order picker and the Day picker share one look (glass pill, same height), line up on the same left edge,
+   and the section headings (Upcoming / Past) become small quiet captions with a hairline above them. */
+.agOrder { gap: 8px; min-height: 40px; padding: 4px 4px 2px; }
+.agOrder .catBtn { min-height: 34px; padding: 4px 10px 4px 10px; }
+.agOrder .ddBtn, .tplQuickRow .ddBtn {
+  min-height: 34px; padding: 4px 10px 4px 14px; gap: 6px;
+  border: 1px solid rgba(255,255,255,.11); border-radius: 999px;
+  background: linear-gradient(155deg, rgba(255,255,255,.10), rgba(255,255,255,.02) 60%), var(--panel-2);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 4px 12px rgba(0,0,0,.3);
+  color: var(--text); font-size: 12.5px; font-weight: 600; letter-spacing: .005em;
+  transition: border-color .15s, background .15s, transform .12s;
+}
+.agOrder .ddBtn:hover:not(:disabled), .tplQuickRow .ddBtn:hover:not(:disabled) {
+  background: linear-gradient(155deg, rgba(255,255,255,.14), rgba(255,255,255,.04) 60%), var(--panel-2); border-color: rgba(255,255,255,.22);
+}
+.agOrder .ddBtn:active:not(:disabled), .tplQuickRow .ddBtn:active:not(:disabled) { transform: scale(.98); }
+.agOrder .ddBtn[aria-expanded="true"], .tplQuickRow .ddBtn[aria-expanded="true"] { border-color: var(--accent); }
+.agOrder .ddBtn:disabled, .tplQuickRow .ddBtn:disabled { opacity: 1; cursor: default; color: var(--muted); }
+.agOrder .ddBtn:disabled .ddCaret, .tplQuickRow .ddBtn:disabled .ddCaret { opacity: .45; }
+
+/* the Day row: a small caption, then a full-width pill on the same left edge as Categories */
+.tplQuickRow { flex-wrap: nowrap; gap: 10px; padding: 6px 4px 10px; }
+.tplQuickRow > span { flex: none; min-width: 2.2em; color: var(--muted); font-size: 10.5px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; }
+.tplQuickRow .dd { flex: 1; }
+.tplQuickRow .ddBtn { width: 100%; }
+.tplQuickRow .btn { flex: none; border-radius: 999px; }
+.tplQuickRow .tplHint { flex-basis: 100%; padding-left: 2px; }
+.tplQuickRow:has(.tplHint:not([hidden])) { flex-wrap: wrap; }
+
+/* section headings: quiet captions, hairline above */
+.agGroup.nowGroup, .agGroup.upcomingGroup, .agGroup.pastGroup {
+  margin-top: 8px; padding: 14px 6px 6px; border-top: 1px solid rgba(255,255,255,.07);
+  font-size: 11px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase;
+}
+.agGroup.nowGroup { color: var(--accent); }
+.agGroup.pastGroup { align-items: center; }
+.pastToggle {
+  padding: 4px 11px; border: 1px solid transparent; border-radius: 999px; background: rgba(255,255,255,.06);
+  color: var(--muted); font-size: 11.5px; font-weight: 600; letter-spacing: 0; text-transform: none;
+  transition: background .15s, color .15s;
+}
+.pastToggle:hover, .pastToggle:focus-visible { background: rgba(255,255,255,.12); color: var(--text); }
+.pastToggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
   </style>
 </head>
@@ -3625,10 +3676,18 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
     // dimming: only what has passed (see below)
     const farAhead = () => false;   // only what has passed is dimmed: everything still to come stays bright, however far ahead
     let turned = false;
+    // the soonest event still to come (earliest start in the future) gets a stronger outline
+    let nextNode = null, nextIn = Infinity;
+    labelNodes.forEach((n) => {
+      if (n.pill.hidden || eventIsPast(n.l, now)) return;
+      const m = minutesUntilEvent(n.l, now);
+      if (m >= 0 && m < nextIn) { nextIn = m; nextNode = n; }
+    });
     labelNodes.forEach((n) => {
       // checked upcoming = normal, checked past = dimmed; unchecked events are hidden entirely (see applyDone)
       if (n.isPast !== eventIsPast(n.l, now)) turned = true;
       const dim = farAhead(n.l) || eventIsPast(n.l, now);
+      n.pill.classList.toggle("next", n === nextNode);
       n.pill.classList.toggle("dimmed", dim);
       n.g.classList.toggle("dimmed", dim);
       n.c.classList.toggle("dimmed", dim);
@@ -4107,7 +4166,7 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
   function placePills() {
     const shown = labelNodes.filter((n) => !n.pill.hidden);
     document.body.classList.toggle("hasPills", shown.length > 0 && !state.simpleView && state.showLabels);
-    morePill.hidden = true;
+    morePill.hidden = true; morePill.removeAttribute("title");
     const W = clockEl.clientWidth;
     if (!W || !labelNodes.length) return;
 
@@ -4143,7 +4202,7 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
     const bandPad = labelNodes.some((n) => n.rT > 50 || (n.xrT || []).some((t) => t > 50)) ? Math.max(0, ((pastRim - 54.6) / 100) * W) : 0;   // labels keep clear of the outer band
     const clear = mid + Math.max(24, Math.min(80, W * 0.12)) + bandPad;   // no pill may come closer than this to the center
     const room = Math.min(mid - clear - b.left, b.right - mid - clear);
-    const gap = 6;
+    const gap = 10;   // breathing room between neighbouring pills
     // lines: 0 shows whole names; a number is the last resort when even small pills cannot all fit
     const style = (cls, maxW, lines = 0) => items.forEach((item) => {
       const pill = item.n.pill, name = $("span", pill);
@@ -4164,9 +4223,12 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
       n.pill.style.top = `${(top / W) * 100}%`;
       n.pill.style.visibility = "";
     };
-    const overflow = (count) => {
+    const overflow = (hiddenNodes) => {
+      const count = hiddenNodes.length;
       if (!count) return;
       morePill.textContent = `+${count} more in the event list`;
+      // hovering the chip names the events that did not fit
+      morePill.title = hiddenNodes.map((n) => `${n.l.name || "Event"} ${fmt12(n.l.time)}`).join("\n");
       morePill.hidden = false;
       morePill.style.top = `${((b.bottom - morePill.offsetHeight) / W) * 100}%`;
     };
@@ -4241,7 +4303,7 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
         item.n.conn.setAttribute("d", leaderD(item.a, (ex / W) * 100, (ey / W) * 100, rimOf(item.n)));
         item.n.conn.style.display = item.n.node.style.display = "";
       });
-      overflow(result.failed.length);
+      overflow(result.failed.map(({ n }) => n));
     };
 
     if (room >= 84) {
@@ -4273,10 +4335,10 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
         if (used(right) <= height(right) && used(left) <= height(left)) break;
       }
       if (used(right) > height(right) || used(left) > height(left)) { placeFree(); return; }
-      let hidden = 0;
+      const hidden = [];
       [[right, 1], [left, -1]].forEach(([column, side]) => {
         const columnTop = column === left ? leftTop : b.top;
-        while (column.length && used(column) > height(column)) { column.pop().n.pill.style.visibility = "hidden"; hidden++; }
+        while (column.length && used(column) > height(column)) { const gone = column.pop(); gone.n.pill.style.visibility = "hidden"; hidden.push(gone.n); }
         const tops = column.map(({ a, h }) => mid - clear * Math.cos((a * Math.PI) / 180) - h / 2);
         for (let i = 0; i < tops.length; i++) tops[i] = Math.max(tops[i], i ? tops[i - 1] + column[i - 1].h + gap : columnTop);
         for (let i = tops.length - 1; i >= 0; i--) {
