@@ -737,9 +737,9 @@ input[type="range"] { width: 100%; accent-color: var(--accent); }
 
 /* ---------- "+" on the edge of the clock ----------
    Hover the ring of ticks and a round "+" sits ON the ring, on the 5-minute tick nearest the pointer, so the pointer never has to leave the
-   ring to add an event: click the ring (or the "+") to add at that time. A small label hugs the ring just outside the ticks and offers both
-   halves of the day (the one the hour hand reaches first is marked, and is what a click on the ring adds).
-   12 h dial: two rows, 12:30 AM / 12:30 PM     24 h dial: one row, 2:30 PM */
+   ring to add an event: click the ring (or the "+") to add at that time. The label is two chips that follow the arc logic, on the spoke through
+   the "+": AM just inside the ticks, PM just outside (the one the hour hand reaches first is marked, and is what a click on the ring adds).
+   12 h dial: 12:30 AM inside, 12:30 PM outside     24 h dial: just the one chip, on its own side (2:30 PM outside) */
 .addDot {
   position: absolute; z-index: 5; display: none; translate: -50% -50%; pointer-events: none;
   width: clamp(20px, calc(var(--size) * 0.046), 27px); aspect-ratio: 1; border-radius: 50%;
@@ -752,8 +752,8 @@ input[type="range"] { width: 100%; accent-color: var(--accent); }
 .addDot.show { display: block; animation: dotIn .14s ease-out; }
 .clock.adding { cursor: pointer; }
 .addChip {
-  position: absolute; z-index: 4; display: none; flex-direction: column; align-items: stretch; gap: 2px; translate: -50% -50%;
-  padding: .22em; border-radius: 1.05em; white-space: nowrap; user-select: none; -webkit-user-select: none;
+  position: absolute; z-index: 4; display: none; translate: -50% -50%;
+  padding: .16em; border-radius: 1.05em; white-space: nowrap; user-select: none; -webkit-user-select: none;
   background: rgba(20,22,28,.86); border: 1px solid rgba(255,255,255,.2); box-shadow: 0 8px 24px rgba(0,0,0,.55);
   -webkit-backdrop-filter: blur(12px) saturate(1.4); backdrop-filter: blur(12px) saturate(1.4);
   color: var(--text); font-size: clamp(11px, calc(var(--size) * 0.027), 14px); font-weight: 600; font-variant-numeric: tabular-nums;
@@ -762,7 +762,6 @@ input[type="range"] { width: 100%; accent-color: var(--accent); }
 .addChip button { padding: .34em .85em; border: 0; border-radius: .8em; background: transparent; color: var(--muted); font: inherit; text-align: center; cursor: pointer; transition: background .12s, color .12s; }
 .addChip button.next { color: var(--text); background: rgba(255,255,255,.1); }
 .addChip button:hover, .addChip button:focus-visible { background: #fff; color: #000; outline: 0; }
-.addChip [hidden] { display: none; }
 .clock.adding .marks .mark { opacity: .28; }   /* the event pills step back so the chip reads cleanly */
 .nolabels .addChip, .simple .addChip, .nolabels .addDot, .simple .addDot { display: none !important; }
 
@@ -1218,6 +1217,11 @@ input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(.8); curs
   box-shadow: 0 4px 14px rgba(0,0,0,.45);
 }
 .mark:hover { border-color: var(--c); }
+/* AM pill = solid fill, PM pill = the same fill as diagonal stripes (same colour, no tint) */
+.mark.isAm { background: color-mix(in srgb, var(--c) 22%, #111419); }
+.mark.isPm { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--c) 22%, #111419) 0 4px, #111419 4px 8px); }
+.mark.live.isAm { background: color-mix(in srgb, var(--c) 30%, #0e1014); }
+.mark.live.isPm { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--c) 30%, #0e1014) 0 4px, #0e1014 4px 8px); }
 .mark i { width: .62em; height: .62em; box-shadow: 0 0 .6em var(--c); }
 .mark span { order: 2; min-width: 0; }
 .mark small { order: 3; flex: none; color: #aab0bd; font-size: .88em; font-weight: 500; font-variant-numeric: tabular-nums; }
@@ -1231,6 +1235,10 @@ input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(.8); curs
 .mark.dimmed { opacity: .55; }
 .mark.dimmed i { box-shadow: none; }
 .arcs .lg .conn { fill: none; stroke-width: .28; opacity: .6; stroke-dasharray: none; stroke-linejoin: round; }
+/* an AM leader starts inside the ticks and has to cross them: a touch bolder, with a dark edge, so it reads over the ticks and the line is seen to begin inside */
+.arcs .lg .conn.pm { stroke-width: .42; opacity: .85; stroke-dasharray: 1.1 .9; stroke-linecap: butt; }   /* AM leaders and spokes are solid, PM ones striped */
+.arcs .lg line.pm:not(.conn) { stroke-width: .42; opacity: .5; stroke-dasharray: 1.1 .9; }
+.arcs .lg .conn.am { stroke-width: .4; opacity: .9; filter: drop-shadow(0 0 .35px #000) drop-shadow(0 0 .35px #000); }
 .arcs .node { opacity: .95; }
 .moreMarks {
   position: absolute; left: 50%; transform: translateX(-50%); white-space: nowrap;
@@ -2171,7 +2179,10 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
 }
 .mark small .ap.am { --ap-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='4.6'/%3E%3Cpath d='M12 2.2v2.6M12 19.2v2.6M2.2 12h2.6M19.2 12h2.6M5.1 5.1l1.8 1.8M17.1 17.1l1.8 1.8M5.1 18.9l1.8-1.8M17.1 6.9l1.8-1.8' stroke='black' stroke-width='2.1' stroke-linecap='round'/%3E%3C/svg%3E"); color: #ffd08a; background: rgba(255,190,90,.14); border-color: rgba(255,200,120,.22); }
 .mark small .ap.pm { --ap-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M20.5 14.6A8.6 8.6 0 1 1 9.4 3.5a7 7 0 0 0 11.1 11.1z'/%3E%3C/svg%3E"); color: #bcc4ff; background: rgba(130,145,255,.16); border-color: rgba(150,165,255,.26); }
-/* (PM pills no longer get a hatched icon: AM / PM is shown by the sun / moon chip beside the time) */
+/* The AM / PM badge: one neutral colour for both (no warm / cool tint). AM is a solid fill, PM the same fill as diagonal stripes. */
+.mark small .ap.am, .mark small .ap.pm { color: #dfe3ee; border-color: rgba(223,227,238,.4); }
+.mark small .ap.am { background: rgba(223,227,238,.26); }
+.mark small .ap.pm { background: repeating-linear-gradient(135deg, rgba(223,227,238,.26) 0 2px, transparent 2px 4px); }
 
   </style>
 </head>
@@ -4064,8 +4075,11 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
     return b;
   }
 
-  // leader from the rim to the pill: radius and angle are interpolated, so it can never cut across the dial
-  const rimOf = (n) => (n.rT > 50 ? pastRim : 51.4);
+  // leader from its start to the pill: radius and angle are interpolated, so it can never cut across the dial.
+  // Inside = AM, outside = PM: a PM leader starts beyond the ticks (past its outer ring), an AM leader starts INSIDE the ticks,
+  // where its spoke ends, and runs out across the ticks to the pill, so one glance at where the line begins tells which half of the day it is.
+  const AM_RIM = 43.6;
+  const rimOf = (n) => (n.rT > 50 ? pastRim : AM_RIM);
   function leaderD(a, px, py, rim = 51.4) {
     const r0 = rim, r1 = Math.max(r0, Math.hypot(px - 50, py - 50));
     const end = (Math.atan2(px - 50, 50 - py) * 180) / Math.PI;
@@ -4105,6 +4119,7 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
       const [nx, ny] = pt(rimOf(n), a);
       n.node.setAttribute("cx", f2(nx)); n.node.setAttribute("cy", f2(ny));
       n.conn.style.display = n.node.style.display = "none";
+      n.conn.classList.toggle("am", n.rT <= 50); n.node.classList.toggle("am", n.rT <= 50); n.conn.classList.toggle("pm", n.rT > 50); n.endLine.classList.toggle("pm", n.rT > 50);
       {
         const [tt, pp] = fmt12(l.time).split(" ");
         const sm = n.pill.children[1];
@@ -4113,6 +4128,7 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
         chip.className = "ap " + pp.toLowerCase();
         chip.textContent = pp;
         sm.append(chip);
+        n.pill.classList.toggle("isAm", pp === "AM"); n.pill.classList.toggle("isPm", pp === "PM");
       }
       n.pill.setAttribute("aria-valuetext", `${l.name} at ${eventTimeText(l)}`);
       n.pill.title = `${l.name || "Event"} ${eventTimeText(l)}. Drag to move. Double-click the name to rename, or anywhere else for settings.`;
@@ -4189,7 +4205,7 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
         for (const item of items) {
           const w = item.n.pill.offsetWidth, h = item.h, a = item.a;
           const ar = (a * PI) / 180;
-          const rr = item.n.rT > 50 ? (rimOf(item.n) / 100) * W : rim;
+          const rr = (rimOf(item.n) / 100) * W;
           const ax = cx + Math.sin(ar) * rr, ay = cy - Math.cos(ar) * rr;   // where its time sits on the rim
           let best = null;
           for (let da = 0; da <= 180; da += 4) {
@@ -4888,24 +4904,27 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
      - A round "+" sits ON the ring, on the 5-minute tick nearest the pointer, and follows it along the ring. It never takes the pointer
        (pointer-events: none), so the pointer can keep sliding along the ring to the exact time it wants, and the "+" is always right under it.
      - Click anywhere on the ring to add an event at that time. It goes on the half of the day (AM or PM) that the hour hand reaches first.
-     - A small label hugs the ring just outside the ticks and offers both halves of the day, so the other half is a short nudge away. If there is no room
-       outside (a clock close to the edge of the screen) it sits just inside the ticks instead.
-         12 h dial:  12:30 AM / 12:30 PM, one under the other (the one the hour hand reaches first is marked)
-         24 h dial:  2:30 PM              one spot on that dial is one time
+     - Two chips sit on the spoke through the "+", one on each side of the ring, following the arc logic: AM just inside the ticks, PM just outside.
+         12 h dial:  12:30 AM inside / 12:30 PM outside (the one the hour hand reaches first is marked)
+         24 h dial:  2:30 PM              one spot on that dial is one time, so one chip, on the side of its half of the day
      - Nothing else triggers it, and it never covers the hands. The event pills step back while it shows. */
   const chipDot = document.createElement("div");
   chipDot.className = "addDot"; chipDot.setAttribute("aria-hidden", "true");
   clockEl.appendChild(chipDot);
-  const chip = document.createElement("div");
-  chip.className = "addChip"; chip.setAttribute("role", "group"); chip.setAttribute("aria-label", "Add an event");
-  chip.innerHTML = '<button type="button" data-p="am"></button><button type="button" data-p="pm"></button>';
-  clockEl.appendChild(chip);
-  const chipBtn = { am: chip.children[0], pm: chip.children[1] };
+  const chips = {}, chipBtn = {};   // am: inside the ticks, pm: outside
+  for (const p of ["am", "pm"]) {
+    const c = document.createElement("div");
+    c.className = "addChip"; c.dataset.p = p; c.setAttribute("role", "group"); c.setAttribute("aria-label", `Add an event, ${p === "am" ? "AM" : "PM"}`);
+    c.innerHTML = `<button type="button" data-p="${p}"></button>`;
+    clockEl.appendChild(c);
+    chips[p] = c; chipBtn[p] = c.firstChild;
+  }
   let chipAt = null;   // { a: where on the ring (degrees), times: { am: "03:15", pm: "15:15" }, next }, stored 24 h, shown as 3:15 AM / 3:15 PM
   let chipT = 0;
   const chipHide = () => {
     clearTimeout(chipT); chipT = 0;
-    chip.classList.remove("show"); chipDot.classList.remove("show"); clockEl.classList.remove("adding");
+    for (const p in chips) chips[p].classList.remove("show");
+    chipDot.classList.remove("show"); clockEl.classList.remove("adding");
     chipAt = null;
   };
   // a short grace period keeps the label from flickering when the pointer slips off the ring for a moment
@@ -4947,10 +4966,10 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
     if (spot.r > TRACK_OUT) return;   // leaving the ticks toward the label (or never on them): nothing changes
     const { a, dial24, times, next } = spot;
     chipAt = spot;
-    // label: on the 12 h dial both halves of the day, one under the other; on the 24 h dial the one time
+    // chips: on the 12 h dial both halves of the day (AM inside the ticks, PM outside); on the 24 h dial the one time
     for (const p of ["am", "pm"]) {
       const b = chipBtn[p], t12 = times[p];
-      b.hidden = !t12;
+      chips[p].classList.toggle("show", !!t12);
       if (!t12) continue;
       setText(b, fmt12(t12));
       b.setAttribute("aria-label", `Add an event at ${fmt12(t12)}`);
@@ -4959,39 +4978,41 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
     // the "+" on the ring
     const [dx, dy] = pt(DOT_R, a);
     chipDot.style.left = `${f2(dx)}%`; chipDot.style.top = `${f2(dy)}%`;
-    chipDot.classList.add("show"); chip.classList.add("show"); clockEl.classList.add("adding");
-    chipPlace(a);
+    chipDot.classList.add("show"); clockEl.classList.add("adding");
+    for (const p of ["am", "pm"]) if (times[p]) chipPlace(chips[p], p, a);
   });
   document.documentElement.addEventListener("pointerleave", chipHide);
-  // The label hugs the ring: its nearest corner sits just outside the ticks (past the hour numbers when they are shown), beside the "+",
-  // and it extends away from it, so it is as close as it can be without ever covering the ring the pointer slides along. If it would run off
-  // the screen it sits just inside the ticks instead.
-  function chipPlace(a) {
+  // Each chip sits on the spoke through the "+", centred on it, with its nearest edge just clear of the ticks: the AM chip just inside
+  // (its farthest corner stays within the ring), the PM chip just outside (past the hour numbers when they are shown). Distance to the
+  // rectangle is monotonic along the spoke, so a bisection finds the spot. The PM chip stays on screen (a clock hard against the edge
+  // of the window slides it along the edge).
+  function chipPlace(el, p, a) {
     const W = clockEl.clientWidth, rc = clockEl.getBoundingClientRect();
     const rad = (a * Math.PI) / 180, sn = Math.sin(rad), cs = Math.cos(rad);
-    const w = chip.offsetWidth, h = chip.offsetHeight;
-    const fit = (x0, y0) => {   // keep it on screen; `off` is how far it had to move
-      const x = clamp(x0, 2 - rc.left + w / 2, innerWidth - 2 - rc.left - w / 2);
-      const y = clamp(y0, 2 - rc.top + h / 2, innerHeight - 2 - rc.top - h / 2);
-      return { x, y, off: Math.abs(x - x0) + Math.abs(y - y0) };
-    };
-    // outside: slide it sideways (toward the side of the dial the "+" is on; centred right at 12 and 6 o'clock), then push it out along the
-    // spoke until even its nearest corner is clear of the ring. (Distance to the rectangle only grows as it moves out, so a bisection finds the spot.)
-    const R0 = ((document.body.classList.contains("hasNums") ? 59.4 : 51.9) / 100) * W, side = clamp(sn * 3, -1, 1) * w / 2;
-    const clear = (r) => Math.hypot(Math.max(Math.abs(r * sn + side) - w / 2, 0), Math.max(Math.abs(r * cs) - h / 2, 0)) >= R0;
-    let lo = 0, hi = W;
-    for (let i = 0; i < 22; i++) { const mid = (lo + hi) / 2; if (clear(mid)) hi = mid; else lo = mid; }
-    let p = fit(W / 2 + hi * sn + side, W / 2 - hi * cs);
-    if (p.off > 3) {   // no room out there: just inside the ticks, on the spoke
-      const reach = Math.abs(sn) * w / 2 + Math.abs(cs) * h / 2, r = 0.444 * W - reach, q = fit(W / 2 + r * sn, W / 2 - r * cs);
-      if (q.off < p.off) p = q;
+    const w = el.offsetWidth, h = el.offsetHeight;
+    let r;
+    if (p === "am") {
+      const R_IN = 0.443 * W;
+      const fits = (q) => Math.hypot(Math.abs(q * sn) + w / 2, Math.abs(q * cs) + h / 2) <= R_IN;
+      let lo = 0, hi = W;
+      for (let i = 0; i < 22; i++) { const mid = (lo + hi) / 2; if (fits(mid)) lo = mid; else hi = mid; }
+      r = lo;
+    } else {
+      const R0 = ((document.body.classList.contains("hasNums") ? 59.4 : 51.9) / 100) * W;
+      const clear = (q) => Math.hypot(Math.max(Math.abs(q * sn) - w / 2, 0), Math.max(Math.abs(q * cs) - h / 2, 0)) >= R0;
+      let lo = 0, hi = W;
+      for (let i = 0; i < 22; i++) { const mid = (lo + hi) / 2; if (clear(mid)) hi = mid; else lo = mid; }
+      r = hi;
     }
-    chip.style.left = `${(p.x / W) * 100}%`;
-    chip.style.top = `${(p.y / W) * 100}%`;
+    let x = W / 2 + r * sn, y = W / 2 - r * cs;
+    x = clamp(x, 2 - rc.left + w / 2, innerWidth - 2 - rc.left - w / 2);
+    y = clamp(y, 2 - rc.top + h / 2, innerHeight - 2 - rc.top - h / 2);
+    el.style.left = `${(x / W) * 100}%`;
+    el.style.top = `${(y / W) * 100}%`;
   }
-  // choosing AM or PM on the label
-  chip.addEventListener("click", (e) => {
-    const b = e.target.closest("button[data-p]");
+  // choosing AM or PM on its chip
+  clockEl.addEventListener("click", (e) => {
+    const b = e.target.closest(".addChip button[data-p]");
     if (!b || !chipAt) return;
     const rb = b.getBoundingClientRect();
     openQuick(chipAt.times[b.dataset.p], rb.right, rb.top + rb.height / 2);
