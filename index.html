@@ -689,6 +689,16 @@ input[type="range"] { width: 100%; accent-color: var(--accent); }
 }
 .qc i { width: 9px; height: 9px; border-radius: 50%; background: var(--c); }
 .qc[aria-pressed="true"] { border-color: var(--c); box-shadow: inset 0 0 0 1px var(--c); }
+.qc.qcAdd { color: var(--muted); border-style: dashed; padding: 5px 12px; font-size: 15px; line-height: 1; }
+.qc.qcAdd:hover, .qc.qcAdd:focus-visible { color: var(--text); border-color: var(--accent); outline: none; }
+.qcNew { display: inline-flex; align-items: center; gap: 6px; padding: 3px 4px 3px 10px; border: 1px solid var(--c, var(--accent)); border-radius: 999px; background: var(--panel-2); }
+.qcNew input[type="color"] { width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
+.qcNew input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+.qcNew input[type="color"]::-webkit-color-swatch { border: 0; border-radius: 50%; }
+.qcNew input.txt { width: 9.5em; padding: 3px 4px; border: 0; background: transparent; font-size: 13px; }
+.qcNew button { border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 14px; line-height: 1; padding: 4px 7px; border-radius: 999px; cursor: pointer; }
+.qcNew button:hover, .qcNew button:focus-visible { color: var(--text); background: rgba(255,255,255,.08); outline: none; }
+.qcNew .qcOk { color: var(--text); font-weight: 700; }
 .qAct { display: flex; justify-content: flex-end; gap: 8px; }
 .btn.pri { background: #eceef4; color: #000; border-color: transparent; font-weight: 600; }
 .btn.pri:hover { background: #fff; }
@@ -723,6 +733,23 @@ input[type="range"] { width: 100%; accent-color: var(--accent); }
 .lgh .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
 .lgh .n { flex: 1; overflow: hidden; color: var(--text); text-overflow: ellipsis; white-space: nowrap; }
 .lgh .cnt { min-width: 28px; padding: 2px 7px; border-radius: 999px; background: var(--panel-2); color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; text-align: center; }
+.lgh-vis { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; color: var(--muted); }
+.lgh-vis:hover { background: var(--panel-2); color: var(--text); }
+.lgh-vis:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.lg0.catOff .lgh .dot { background: transparent; box-shadow: inset 0 0 0 1.5px var(--c); }
+.lg0.catOff .lgh .n, .lg0.catOff .lgh .cnt, .lg0.catOff .lrow { opacity: .45; }
+.lg0.catOff .lgh .n { text-decoration: line-through; text-decoration-thickness: 1px; }
+.catFilter { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 2px 2px 10px; }
+.catFilter > small { flex-basis: 100%; color: var(--muted); font-size: 11.5px; }
+.catFilter button {
+  display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 8px; border: 1px solid var(--line); border-radius: 999px;
+  background: var(--panel-2); color: var(--text); font: inherit; font-size: 12.5px; cursor: pointer;
+}
+.catFilter button i { width: 9px; height: 9px; border-radius: 50%; background: var(--c); }
+.catFilter button[aria-pressed="false"] { color: var(--muted); border-style: dashed; }
+.catFilter button[aria-pressed="false"] i { background: transparent; box-shadow: inset 0 0 0 1.5px var(--c); }
+.catFilter button[aria-pressed="false"] span { text-decoration: line-through; text-decoration-thickness: 1px; }
+.catFilter button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .lgh .uncategorizedEditorName { flex: 1; color: var(--text); font-size: 13px; }
 .lgh .chev { font-size: 20px; line-height: 1; transition: transform .18s ease; }
 .lgh-toggle[aria-expanded="true"] .chev { transform: rotate(90deg); }
@@ -1933,10 +1960,7 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
 }
 .mark small .ap.am { --ap-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='4.6'/%3E%3Cpath d='M12 2.2v2.6M12 19.2v2.6M2.2 12h2.6M19.2 12h2.6M5.1 5.1l1.8 1.8M17.1 17.1l1.8 1.8M5.1 18.9l1.8-1.8M17.1 6.9l1.8-1.8' stroke='black' stroke-width='2.1' stroke-linecap='round'/%3E%3C/svg%3E"); color: #ffd08a; background: rgba(255,190,90,.14); border-color: rgba(255,200,120,.22); }
 .mark small .ap.pm { --ap-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M20.5 14.6A8.6 8.6 0 1 1 9.4 3.5a7 7 0 0 0 11.1 11.1z'/%3E%3C/svg%3E"); color: #bcc4ff; background: rgba(130,145,255,.16); border-color: rgba(150,165,255,.26); }
-body:not(.dial24) .mark.pm i {
-  background: repeating-linear-gradient(135deg, var(--c) 0 1.2px, transparent 1.2px 2.6px);
-  box-shadow: 0 0 0 1px var(--c), 0 0 .6em var(--c);
-}
+/* (PM pills no longer get a hatched icon: AM / PM is shown by the sun / moon chip beside the time) */
 
   </style>
 </head>
@@ -2265,6 +2289,8 @@ body:not(.dial24) .mark.pm i {
   const uid = () => Math.random().toString(36).slice(2, 9);
   const SWATCHES = ["#b79cff", "#ffb45e", "#5fcf9f", "#7b9cff", "#ff8aa8"];
   const LOCK_ICON = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+  const EYE_ICON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+  const EYE_OFF_ICON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.9 17.9A10.9 10.9 0 0 1 12 19.5C5.5 19.5 1.5 12 1.5 12a19 19 0 0 1 4.6-5.6M9.9 4.7A10 10 0 0 1 12 4.5c6.5 0 10.5 7.5 10.5 7.5a19 19 0 0 1-2.2 3.2M14.1 14.1a3 3 0 1 1-4.2-4.2"/><path d="M2 2l20 20"/></svg>';
   const GEAR_ICON = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>';
   const TIMER_COLORS = ["#5cd0e6", "#ffd27a", "#8fe3c0", "#c4a8ff", "#ff9e86", "#b4d86a", "#f2a0c4", "#9aa6b8"];
   const PRESETS = [5, 10, 15, 25, 45, 60];
@@ -2402,7 +2428,7 @@ body:not(.dial24) .mark.pm i {
     stopwatch: { elapsedMs: 0, startedAt: 0, originAt: 0 },
     display: {
       digital: true, countdown: true, smoothSeconds: true, keepAwake: false,
-      labelOrder: "category", agendaCollapsed: false, gaugesCollapsed: true, vis: { alarms: true, reminders: true, eventList: true, nextEvent: true, timers: true, stopwatch: true, gauges: true }, timerElapsedArc: true, fillArcs: false, showPast: false, hidePast: false, dial24: false, numbers12: false, numbers24: true, ampm24: false, stopwatchColor: "#7b9cff",
+      labelOrder: "category", hiddenCats: [], agendaCollapsed: false, gaugesCollapsed: true, vis: { alarms: true, reminders: true, eventList: true, nextEvent: true, timers: true, stopwatch: true, gauges: true }, timerElapsedArc: true, fillArcs: false, showPast: false, hidePast: false, dial24: false, numbers12: false, numbers24: true, ampm24: false, stopwatchColor: "#7b9cff",
     },
   };
   const SOUNDS = [["bell", "Bell"], ["soft", "Soft notes"], ["beep", "Beeps"], ["chirp", "Chirp"], ["low", "Low gong"], ["file", "My file"]];
@@ -2549,6 +2575,8 @@ body:not(.dial24) .mark.pm i {
       smoothSeconds: bool(d.smoothSeconds, true),
       keepAwake: bool(d.keepAwake, false),
       labelOrder: ["category", "time"].includes(d.labelOrder) ? d.labelOrder : D.display.labelOrder,
+      // categories switched off with the eye in the Events window (""= events without a category): hidden on the dial and in the day list
+      hiddenCats: Array.isArray(d.hiddenCats) ? [...new Set(d.hiddenCats.filter((x) => typeof x === "string" && (x === "" || out.categories.some((k) => k.id === x))))] : [],
       agendaCollapsed: bool(d.agendaCollapsed, D.display.agendaCollapsed),
       gaugesCollapsed: bool(d.gaugesCollapsed, D.display.gaugesCollapsed),
       timerElapsedArc: bool(d.timerElapsedArc, D.display.timerElapsedArc),
@@ -3145,6 +3173,9 @@ body:not(.dial24) .mark.pm i {
   const eventOccursOn = (event, date) => (event.tpl ? event.tpl === editingTpl : !editingTpl && eventStartsOn(event, date));
   const eventsForDate = (date = new Date()) =>
     state.labels.filter((event) => eventOccursOn(event, date));
+  const catHidden = (cat) => state.display.hiddenCats.includes(cat || "");
+  // what the dial and the day list show: events of categories that were switched off are left out
+  const shownEventsForDate = (date = new Date()) => eventsForDate(date).filter((event) => !catHidden(event.cat));
   // minutes an event occupies on the dial (an alarm is a single instant)
   const eventSpan = (event) => (event.alarm ? 0 : event.durationMinutes);
   // "past" = the event has ended; one that has started but not finished is still current, not past
@@ -3379,10 +3410,10 @@ body:not(.dial24) .mark.pm i {
     marksEl.textContent = "";
     labelNodes = [];
     const now = clockNow();
-    const visibleEvents = eventsForDate(now).filter((event) => !eventIsPast(event, now));
+    const visibleEvents = shownEventsForDate(now).filter((event) => !eventIsPast(event, now));
     lastVisibleEventIds = visibleEvents.map((event) => event.id).sort().join("|");
     // past and checked-off events stay on the dial, dimmed
-    const timedEvents = eventsForDate(now).filter((event) => !event.allDay);
+    const timedEvents = shownEventsForDate(now).filter((event) => !event.allDay);
     timedEvents.forEach((l) => {
       const color = eventColor(l);
       const n = { l, color, g: svgEl("g"), r: prevR.has(l.id) ? prevR.get(l.id) : 42, rT: 42 };
@@ -3603,6 +3634,76 @@ body:not(.dial24) .mark.pm i {
       morePill.style.top = `${((b.bottom - morePill.offsetHeight) / W) * 100}%`;
     };
 
+    /* Flexible placement. Used when the two side columns cannot hold every pill (a big dial, a narrow or upright window,
+       many events): each pill goes into whatever free space is around the dial - any side, any corner - as close to its
+       own time as it fits, with a leader to its time. Pills never overlap each other, the buttons or the time readout,
+       and a leader never crosses another pill or another leader. A pill that really cannot fit is counted in "+N more". */
+    const placeFree = () => {
+      const PI = Math.PI, cx = mid, cy = mid, rim = W * 0.514;
+      const R = rim + Math.max(14, Math.min(36, W * 0.05));          // a pill stays at least this far from the centre
+      const bl = 8 - rc.left, br = b.right, bt = b.top, bb = b.bottom;
+      const blocked = [];                                             // fixed parts of the page, in clock pixels
+      ["#side", "#agendaToggle", "#gauges", "#syncNowBtn"].forEach((selector) => {
+        const el = $(selector), r = el && el.getBoundingClientRect();
+        if (r && r.width && r.height) blocked.push({ l: r.left - rc.left - 6, t: r.top - rc.top - 6, r: r.right - rc.left + 6, b: r.bottom - rc.top + 6 });
+      });
+      const touches = (x, y, w, h, o, pad = 0) => x < o.r + pad && o.l < x + w + pad && y < o.b + pad && o.t < y + h + pad;
+      const orient = (ax, ay, bx, by, qx, qy) => Math.sign((bx - ax) * (qy - ay) - (by - ay) * (qx - ax));
+      const segsCross = (p, q) => orient(p[0], p[1], p[2], p[3], q[0], q[1]) !== orient(p[0], p[1], p[2], p[3], q[2], q[3]) &&
+        orient(q[0], q[1], q[2], q[3], p[0], p[1]) !== orient(q[0], q[1], q[2], q[3], p[2], p[3]);
+      const segHitsRect = (s, o) => {
+        const x = o.l, y = o.t, w = o.r - o.l, h = o.b - o.t;
+        if (s[0] >= x && s[0] <= x + w && s[1] >= y && s[1] <= y + h) return true;
+        return [[x, y, x + w, y], [x + w, y, x + w, y + h], [x, y + h, x + w, y + h], [x, y, x, y + h]].some((e) => segsCross(s, e));
+      };
+      const room2 = Math.max(60, br - bl);
+      const tries = [["", 210, 3], ["compact", 190, 2], ["compact", 160, 1], ["compact", 130, 1]];
+      let result = null;
+      for (let level = 0; level < tries.length; level++) {
+        const [cls, maxW, lines] = tries[level];
+        style(cls, Math.min(room2 * 0.7, maxW), lines);
+        const boxes = [], leaders = [], found = [], failed = [];
+        for (const item of items) {
+          const w = item.n.pill.offsetWidth, h = item.h, a = item.a;
+          const ar = (a * PI) / 180;
+          const ax = cx + Math.sin(ar) * rim, ay = cy - Math.cos(ar) * rim;   // where its time sits on the rim
+          let best = null;
+          for (let da = 0; da <= 180; da += 4) {
+            for (const sign of da ? [1, -1] : [1]) {
+              const rad = ((a + da * sign) * PI) / 180, ux = Math.sin(rad), uy = -Math.cos(rad);
+              for (let t = 0; t <= 150; t += 10) {
+                const cost = da * 3 + t;
+                if (best && cost >= best.cost) break;
+                const x = Math.round(cx + ux * (R + t) - w / 2 + (ux * w) / 2), y = Math.round(cy + uy * (R + t) - h / 2 + (uy * h) / 2);
+                if (x < bl || x + w > br || y < bt || y + h > bb) continue;
+                const dx = Math.max(x - cx, 0, cx - (x + w)), dy = Math.max(y - cy, 0, cy - (y + h));
+                if (Math.hypot(dx, dy) < R) continue;                      // never onto the dial
+                if (blocked.some((o) => touches(x, y, w, h, o))) continue;
+                if (boxes.some((o) => touches(x, y, w, h, o, gap))) continue;
+                const rect = { l: x, t: y, r: x + w, b: y + h };
+                const ex = Math.max(x, Math.min(x + w, ax)), ey = Math.max(y, Math.min(y + h, ay));
+                const seg = [ax, ay, ex, ey];
+                if (leaders.some((s) => segsCross(seg, s) || segHitsRect(s, rect))) continue;
+                if (boxes.some((o) => segHitsRect(seg, o))) continue;
+                best = { cost, x, y, ex, ey, seg, rect };
+                break;                                                     // a larger t only costs more
+              }
+            }
+          }
+          if (best) { boxes.push(best.rect); leaders.push(best.seg); found.push({ item, ...best }); } else failed.push(item);
+        }
+        result = { found, failed };
+        if (!failed.length) break;
+      }
+      result.failed.forEach(({ n }) => { n.pill.style.visibility = "hidden"; });
+      result.found.forEach(({ item, x, y, ex, ey }) => {
+        place(item.n, x, y);
+        item.n.conn.setAttribute("d", leaderD(item.a, (ex / W) * 100, (ey / W) * 100));
+        item.n.conn.style.display = item.n.node.style.display = "";
+      });
+      overflow(result.failed.length);
+    };
+
     if (room >= 84) {
       // the left column starts under the corner time whenever its widest pill would reach it
       let leftTop = b.top;
@@ -3631,6 +3732,7 @@ body:not(.dial24) .mark.pm i {
         rebalance(right, left); rebalance(left, right);
         if (used(right) <= height(right) && used(left) <= height(left)) break;
       }
+      if (used(right) > height(right) || used(left) > height(left)) { placeFree(); return; }
       let hidden = 0;
       [[right, 1], [left, -1]].forEach(([column, side]) => {
         const columnTop = column === left ? leftTop : b.top;
@@ -3655,53 +3757,8 @@ body:not(.dial24) .mark.pm i {
       return;
     }
 
-    // narrow screens: rows above (top half of the dial) and below (bottom half)
-    if (vb.corner) b.top = Math.max(b.top, vb.corner.bottom - rc.top + gap);   // a row above the dial stays under the time
-    const width = b.right - b.left;
-    const isTop = (p) => p.a < 90 || p.a >= 270;
-    const ordered = [...items].sort((p, q) => Math.sin((p.a * Math.PI) / 180) - Math.sin((q.a * Math.PI) / 180));
-    let bands, hidden;
-    const add = (band, item) => {
-      const w = item.n.pill.offsetWidth;
-      const row = band.rows.find((r) => r.width + gap + w <= width && band.height + Math.max(0, item.h - r.height) <= band.space);
-      if (row) {
-        band.height += Math.max(0, item.h - row.height);
-        row.height = Math.max(row.height, item.h);
-        row.list.push(item); row.width += gap + w;
-        return true;
-      }
-      const extra = item.h + (band.rows.length ? gap : 0);
-      if (band.height + extra > band.space) return false;
-      band.height += extra;
-      band.rows.push({ width: w, height: item.h, list: [item] });
-      return true;
-    };
-    const levels = [["", 150, 6], ["", 175, 3], ["compact", 160, 3], ["compact", 150, 2], ["compact", 140, 1]];
-    for (const [cls, maxW, lines] of levels) {
-      style(cls, Math.min(width, maxW), lines);
-      bands = [
-        { dir: -1, space: mid - clear - b.top - 4, height: 0, rows: [] },
-        { dir: 1, space: b.bottom - mid - clear - 24, height: 0, rows: [] },
-      ];
-      hidden = 0;
-      ordered.forEach((item) => {
-        const [first, second] = isTop(item) ? bands : [bands[1], bands[0]];
-        item.n.pill.style.visibility = "";
-        if (!add(first, item) && !add(second, item)) { item.n.pill.style.visibility = "hidden"; hidden++; }
-      });
-      if (!hidden) break;
-    }
-    const center = Math.max(b.left, Math.min(b.right, mid));
-    bands.forEach(({ dir, rows }) => {
-      let offset = mid + dir * clear;                    // the edge of the next row that faces the clock
-      rows.forEach((row) => {
-        const rowTop = dir < 0 ? offset - row.height : offset;
-        let x = Math.max(b.left, Math.min(b.right - row.width, center - row.width / 2));
-        row.list.forEach(({ n, h }) => { place(n, x, rowTop + (row.height - h) / 2); x += n.pill.offsetWidth + gap; });
-        offset += dir * (row.height + gap);
-      });
-    });
-    overflow(hidden);
+    // little room beside the dial (narrow, upright or a big clock): pills go wherever there is free space around it
+    placeFree();
   }
   new ResizeObserver(() => layoutLabels()).observe(clockEl);
   addEventListener("resize", () => requestAnimationFrame(layoutLabels));
@@ -4171,9 +4228,59 @@ body:not(.dial24) .mark.pm i {
       b.setAttribute("aria-pressed", String(c.id === qCat));
       qCats.appendChild(b);
     });
-    qCats.style.display = state.categories.length ? "" : "none";
+    if (qCatDraft) qCats.appendChild(newCatForm());
+    else if (state.categories.length < 12) {
+      const add = document.createElement("button");
+      add.type = "button"; add.className = "qc qcAdd"; add.dataset.newCat = "1";
+      add.textContent = "+"; add.title = "New category"; add.setAttribute("aria-label", "Add a new category");
+      qCats.appendChild(add);
+    }
+    qCats.style.display = "";
+  }
+  /* the "+" opens a small name + colour field right in the chip row; Enter (or the tick) creates the category and picks it */
+  let qCatDraft = null;   // { color } while the new-category field is open
+  const nextCatColor = () => CAT_COLORS[Math.max(0, state.categories.filter((x) => !isCore(x.id)).length) % CAT_COLORS.length];
+  function newCatForm() {
+    const f = document.createElement("span");
+    f.className = "qcNew"; f.style.setProperty("--c", qCatDraft.color);
+    f.innerHTML = '<input type="color" aria-label="Category color" /><input type="text" class="txt" maxlength="14" placeholder="Category name" aria-label="New category name" autocomplete="off" /><button type="button" class="qcOk" aria-label="Create category" title="Create">✓</button><button type="button" class="qcNo" aria-label="Cancel" title="Cancel">✕</button>';
+    const color = $('input[type="color"]', f), name = $("input.txt", f);
+    color.value = qCatDraft.color;
+    color.addEventListener("input", () => { qCatDraft.color = col(color.value, qCatDraft.color); f.style.setProperty("--c", qCatDraft.color); });
+    const stop = (e) => e.stopPropagation();   // Enter here makes the category, not the event
+    name.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); commitNewCat(name.value); }
+      else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); qCatDraft = null; renderQCats(); qName.focus(); }
+    });
+    color.addEventListener("keydown", stop);
+    $(".qcOk", f).addEventListener("click", () => commitNewCat(name.value));
+    $(".qcNo", f).addEventListener("click", () => { qCatDraft = null; renderQCats(); qName.focus(); });
+    requestAnimationFrame(() => name.focus());
+    return f;
+  }
+  function commitNewCat(raw) {
+    const nm = String(raw || "").trim().slice(0, 14);
+    if (!nm) { const inp = $(".qcNew input.txt", qCats); if (inp) inp.focus(); return; }
+    let k = state.categories.find((c) => c.name.toLowerCase() === nm.toLowerCase());   // same name: use that one
+    if (!k) {
+      if (state.categories.length >= 12) return toast("12 categories is the max");
+      k = { id: uid(), name: nm, color: qCatDraft ? qCatDraft.color : nextCatColor() };
+      state.categories.push(k);
+      lwCollapsed.add(k.id);
+      pushUndo(`Added category: ${k.name}`, () => {
+        state.categories = state.categories.filter((x) => x !== k);
+        state.display.hiddenCats = state.display.hiddenCats.filter((x) => x !== k.id);
+        if (qCat === k.id) qCat = state.categories.some((c) => c.id === "c-work") ? "c-work" : state.categories.length ? state.categories[0].id : "";
+        renderQCats(); renderLabelList(); buildFace(); buildAgenda(); save();
+      });
+    }
+    state.display.hiddenCats = state.display.hiddenCats.filter((x) => x !== k.id);   // a category you just made or picked must show
+    qCat = k.id; qCatDraft = null;
+    renderQCats(); renderLabelList(); save();
+    qName.focus();
   }
   qCats.addEventListener("click", (e) => {
+    if (e.target.closest("[data-new-cat]")) { qCatDraft = { color: nextCatColor() }; renderQCats(); return; }
     const b = e.target.closest(".qc");
     if (!b) return;
     qCat = b.dataset.id;
@@ -4190,6 +4297,7 @@ body:not(.dial24) .mark.pm i {
     qRepeat.value = "once"; qAllDay.checked = false; qTime.hidden = false;
     $("#qDurationField").hidden = false; $("#qDurationDaysField").hidden = true;
     $("#qAlarmField").hidden = false;
+    qCatDraft = null;
     renderQCats();
     quick.hidden = false;
     const w = quick.offsetWidth, h = quick.offsetHeight;
@@ -4958,7 +5066,7 @@ body:not(.dial24) .mark.pm i {
     agList.textContent = ""; agRefs = [];
     const now = clockNow();
     const categoryOrder = new Map(state.categories.map((category, index) => [category.id, index]));
-    const ordered = eventsForDate(now).sort((p, q) => {
+    const ordered = shownEventsForDate(now).sort((p, q) => {
       return Number(q.allDay) - Number(p.allDay) || toMin(p.time) - toMin(q.time);
     });
     const happeningNow = ordered.filter((event) => eventSection(event, now) === "now");
@@ -5461,7 +5569,7 @@ body:not(.dial24) .mark.pm i {
         renderTemplates();
         buildFace(); renderLabelList(); buildAgenda();
       } else if (!editingTpl) {   // (while designing, frame() keeps the dial and the list current)
-        const visibleEventIds = eventsForDate(now)
+        const visibleEventIds = shownEventsForDate(now)
           .filter((event) => !eventIsPast(event, now))
           .map((event) => event.id)
           .sort()
@@ -5771,12 +5879,24 @@ body:not(.dial24) .mark.pm i {
       toggle.innerHTML = '<i class="dot"></i><span class="n"></span><span class="cnt"></span><span class="chev" aria-hidden="true">›</span>';
       $(".n", toggle).textContent = g.isSequence ? "All events" : g.c ? g.c.name : "No category";
       $(".cnt", toggle).textContent = `${g.items.length}`;
+      const off = !g.isSequence && catHidden(id);
+      sec.classList.toggle("catOff", off);
+      let vis = null;
+      if (!g.isSequence) {
+        vis = mkEl("button", "icon lgh-vis", off ? EYE_OFF_ICON : EYE_ICON);
+        vis.type = "button";
+        vis.dataset.cvis = id;
+        vis.setAttribute("aria-pressed", String(!off));
+        const nm = g.c ? g.c.name : "No category";
+        vis.setAttribute("aria-label", `${off ? "Show" : "Hide"} ${nm} on the clock`);
+        vis.title = off ? `${nm} is hidden. Click to show it on the clock.` : `Hide ${nm} from the clock`;
+      }
       const add = mkEl("button", "icon lgh-add", "+");
       add.type = "button";
       add.dataset.gadd = "";
       add.dataset.cat = g.isSequence ? "" : id;
       add.setAttribute("aria-label", `Add event to ${g.isSequence ? "All events" : g.c ? g.c.name : "No category"}`);
-      head.append(toggle, add);
+      head.append(...[toggle, vis, add].filter(Boolean));
     }
     sec.appendChild(head);
     items.hidden = lwEdit || closed;
@@ -5800,6 +5920,34 @@ body:not(.dial24) .mark.pm i {
     }
     sec.appendChild(items);
     return sec;
+  }
+
+  // "Show on the clock": one chip per category, click to hide or show its events on the dial and in the day list
+  function catFilterEl(shown) {
+    const box = mkEl("div", "catFilter");
+    box.setAttribute("role", "group");
+    box.setAttribute("aria-label", "Show categories on the clock");
+    box.appendChild(mkEl("small", "", state.display.hiddenCats.length ? "Show on the clock · some categories are hidden" : "Show on the clock"));
+    const chips = state.categories.map((c) => ({ id: c.id, name: c.name, color: c.color }));
+    if (shown.some((l) => !l.cat) || catHidden("")) chips.push({ id: "", name: "No category", color: state.uncategorizedColor });
+    chips.forEach((c) => {
+      const b = mkEl("button", "", "<i></i><span></span>");
+      b.type = "button";
+      b.dataset.cvis = c.id;
+      b.style.setProperty("--c", c.color);
+      $("span", b).textContent = `${c.name} ${shown.filter((l) => (l.cat || "") === c.id).length}`;
+      b.setAttribute("aria-pressed", String(!catHidden(c.id)));
+      b.title = catHidden(c.id) ? `Show ${c.name} on the clock` : `Hide ${c.name} from the clock`;
+      box.appendChild(b);
+    });
+    return box;
+  }
+  function toggleCatVisible(id) {
+    const list = state.display.hiddenCats, i = list.indexOf(id);
+    if (i < 0) list.push(id); else list.splice(i, 1);
+    buildFace(); buildAgenda(); renderLabelList(); save();
+    const again = $$("[data-cvis]", lwBody).find((el) => el.dataset.cvis === id);
+    if (again) again.focus();
   }
 
   function renderLabelList() {
@@ -5829,6 +5977,7 @@ body:not(.dial24) .mark.pm i {
       ordered.forEach((l) => (groups.find((g) => g.c && g.c.id === l.cat) || none).items.push(l));
       if (none.items.length || lwEdit) groups.push(none);
     }
+    if (!lwEdit) lwBody.appendChild(catFilterEl(shown));
     groups.forEach((g) => lwBody.appendChild(groupEl(g)));
     if (!groups.length) lwBody.appendChild(mkEl("p", "note", "No events yet."));
     setText(lwEditBtn, lwEdit ? "Done editing" : "Edit categories");
@@ -6038,6 +6187,8 @@ body:not(.dial24) .mark.pm i {
       inlineRename(t.closest(".eventName"), row.dataset.id);
       return;
     }
+    const cvis = t.closest("[data-cvis]");
+    if (cvis) { toggleCatVisible(cvis.dataset.cvis); return; }
     const gadd = t.closest("[data-gadd]");
     if (gadd) { addLabelHere(gadd.dataset.cat); return; }
     const cdel = t.closest("[data-cdel]");
@@ -6047,16 +6198,19 @@ body:not(.dial24) .mark.pm i {
       if (isCore(k.id)) return toast(`${k.name} is a default category, so it stays. You can change its color.`);
       const idx = state.categories.indexOf(k), moved = state.labels.filter((l) => l.cat === k.id);
       state.categories = state.categories.filter((x) => x !== k);
+      const wasOff = state.display.hiddenCats.includes(k.id);
+      state.display.hiddenCats = state.display.hiddenCats.filter((x) => x !== k.id);
       moved.forEach((l) => { l.cat = ""; });
       lwCollapsed.delete(k.id);
       lwCollapsed.add("");
       pushUndo(`Removed ${k.name}`, () => {
         state.categories.splice(Math.min(idx, state.categories.length), 0, k);
         moved.forEach((l) => { l.cat = k.id; });
+        if (wasOff) state.display.hiddenCats.push(k.id);
         lwCollapsed.add(k.id);
-        renderLabelList(); save();
+        buildFace(); buildAgenda(); renderLabelList(); save();
       });
-      renderLabelList(); save();
+      buildFace(); buildAgenda(); renderLabelList(); save();
       return;
     }
     const toggle = t.closest(".lgh-toggle");
