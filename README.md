@@ -41,6 +41,18 @@ this device's data: choose **OK** to load the cloud copy. (If you would rather h
 
 **+ Add wallpaper**, paste the same address (`https://YOUR_USERNAME.github.io/clock/?key=YOUR_ACCESS_KEY`), confirm. Nothing needs to run on your PC.
 
+## Auto refresh after you publish
+
+Every open copy of the page (browsers, phones, the Lively wallpaper) reloads itself shortly after you commit a new `index.html`.
+Each copy asks GitHub Pages about once a minute whether the page changed (a tiny "not modified" answer when it did not) and compares
+the published page with the one it is running. Nothing to set up: no version number to bump, no GitHub Action, no change to `Code.gs`.
+
+- Expect about 1 to 2 minutes from your commit: Pages needs about a minute to publish, then each copy notices within a minute.
+- It waits for a quiet moment: no typing in the last 20 seconds, no event editor or settings panel open, no changes still being sent
+  to the cloud. A short "New version found. Refreshing…" note shows just before the reload. Your data is not affected (it is saved and synced).
+- It reloads at most once per version, so a page that cannot match never gets stuck in a reload loop.
+- It does nothing inside Apps Script, and adding `&autorefresh=0` to the address turns it off for that copy.
+
 ## Updating
 
 - **Page changes:** edit `index.html` on GitHub (pencil icon) or upload the new file, then commit. Pages updates in about a minute.
