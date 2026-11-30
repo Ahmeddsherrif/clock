@@ -74,6 +74,7 @@ function calendarTick() {
       var r;
       try { r = calSync_({}); }
       catch (err) { calNoteError_(err); break; }
+      if (r.error) break;                            // failed: the next minute's run tries again (no retry storm every 1.5 s)
       if (r.synced) lastActive = Date.now();
       var now = Date.now();
       if (!lastActive || now - t0 > CAL.TICK_MAX_S * 1000 || now - lastActive > CAL.TICK_LINGER_S * 1000) break;
@@ -194,13 +195,17 @@ function calSync_(opts) {
   var cats = cfg.categories.filter(function (c) { return c && typeof c.id === 'string' && c.id; })
     .map(function (c) { return { key: c.id, name: CAL.PREFIX + String(c.name || 'Category').slice(0, 40), color: String(c.color || '#8a91a0') }; });
   if (usesNoCat || st.cals._) cats.push({ key: '_', name: CAL.PREFIX + CAL.NO_CAT_NAME, color: String(cfg.uncategorizedColor || '#8a91a0') });
+  // only categories that have events (or already have a calendar) get one: making many calendars at once trips Google's creation limit
+  var usedKeys = {};
+  Object.keys(desired).forEach(function (id) { usedKeys[desired[id].ck] = true; });
+  cats = cats.filter(function (c) { return usedKeys[c.key] || st.cals[c.key]; });
   calEnsureCalendars_(st, cats, token, tz, notes);
 
   // ---- plan
-  var upserts = [], deletes = [], same = 0;
+  var upserts = [], deletes = [], same = 0, waiting = 0;
   Object.keys(desired).forEach(function (id) {
     var d = desired[id], prev = st.items[id];
-    if (!st.cals[d.ck]) return;                                    // its calendar could not be made: retried next time
+    if (!st.cals[d.ck]) { waiting++; return; }                     // its calendar could not be made: counted as an error below, so the next tick retries
     if (opts.force || !prev || prev[0] !== d.ck || prev[1] !== d.h) upserts.push(id); else same++;
   });
   Object.keys(st.items).forEach(function (id) {
@@ -249,7 +254,7 @@ function calSync_(opts) {
     var m = meta1[i];
     if (m.t === 'del') {
       if (r.code === 204 || r.code === 200 || r.code === 404 || r.code === 410) { deleted++; if (m.d.track) delete st.items[m.d.id]; }
-      else errors.push('delete ' + r.code);
+      else errors.push('delete ' + calErr_(r));
     } else if (r.code === 200) {
       (m.t === 'put' ? updated++ : created++); st.items[m.id] = [m.dd.ck, m.dd.h, m.dd.date];
     } else if (m.t === 'post' && r.code === 409) {                 // the id exists (an earlier try, or a deleted entry): update it
@@ -258,15 +263,17 @@ function calSync_(opts) {
       wave2.push(calPost_(token, st, m.dd)); meta2.push({ id: m.id, dd: m.dd, kind: 'created' });
     } else if (m.t === 'post' && r.code === 404) {                 // the calendar itself is gone: make it again next time
       delete st.cals[m.dd.ck]; errors.push('calendar for ' + m.dd.ck + ' is missing, recreating');
-    } else errors.push(m.t + ' ' + r.code + ' ' + String(r.text).slice(0, 120));
+    } else errors.push(m.t + ' ' + calErr_(r));
   });
   if (wave2.length) {
     calRun_(wave2).forEach(function (r, i) {
       var m = meta2[i];
       if (r.code === 200) { m.kind === 'created' ? created++ : updated++; st.items[m.id] = [m.dd.ck, m.dd.h, m.dd.date]; }
-      else errors.push('write ' + r.code + ' ' + String(r.text).slice(0, 120));
+      else errors.push('write ' + calErr_(r));
     });
   }
+
+  if (waiting) errors.push(waiting + ' event(s) not synced yet: ' + (notes[0] || 'their calendar does not exist yet') + ' (retrying)');
 
   // ---- remember
   Object.keys(st.items).forEach(function (id) { if (st.items[id][2] < calAddDays_(today, -CAL.KEEP_DAYS)) delete st.items[id]; });
@@ -295,14 +302,14 @@ function calEnsureCalendars_(st, cats, token, tz, notes) {
       }
       return true;
     });
-    var made = calRun_(need.map(function (c) {
-      return calReq_(token, 'POST', '/calendars', { summary: c.name, description: MARK + c.key, timeZone: tz });
-    }));
-    made.forEach(function (r, i) {
+    // one at a time with a short pause: Google rejects a burst of calendar creations ("Calendar usage limits exceeded")
+    for (var i = 0; i < need.length; i++) {
+      if (i) Utilities.sleep(500);
+      var r = calRun_([calReq_(token, 'POST', '/calendars', { summary: need[i].name, description: MARK + need[i].key, timeZone: tz })])[0];
       var id = r.code === 200 ? calJson_(r.text).id : '';
       if (id) st.cals[need[i].key] = { id: id, n: need[i].name, c: '' };
-      else notes.push('Could not create calendar "' + need[i].name + '" (' + r.code + ').');
-    });
+      else { notes.push('Could not create calendar "' + need[i].name + '": ' + calErr_(r)); break; }   // the rest would fail the same way: try again next tick
+    }
   }
   // names and colours follow the categories
   var reqs = [], meta = [];
@@ -403,6 +410,14 @@ function calRun_(reqs) {
     pending = retry;
   }
   return out;
+}
+/** "403 Calendar API has not been used in project ..." etc. as one short readable line, with the fix for the usual cause. */
+function calErr_(r) {
+  var j = calJson_(r.text), m = (j.error && (j.error.message || (typeof j.error === 'string' ? j.error : ''))) || String(r.text || '');
+  m = String(m).replace(/\s+/g, ' ').slice(0, 160);
+  var hint = /has not been used|accessNotConfigured|SERVICE_DISABLED|is disabled/i.test(String(r.text))
+    ? ' Turn on the Calendar advanced service (README, Troubleshooting) and deploy a new version.' : '';
+  return r.code + ' ' + m + hint;
 }
 function calJson_(t) { try { return JSON.parse(t) || {}; } catch (e) { return {}; } }
 
