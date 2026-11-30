@@ -2375,6 +2375,12 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
 
 html, body { touch-action: pan-x pan-y; }   /* no browser pinch-zoom: two fingers zoom the clock instead (see pinchZoom) */
 
+.panel .snapRow { gap: 10px; }
+.panel .snapRow > span { flex: 1; min-width: 0; }
+.panel .snapRow b { display: block; font-size: 13.5px; font-weight: 600; }
+.panel .snapRow small { display: block; color: var(--muted); font-size: 12px; }
+.panel .snapRow .btn { flex: none; }
+
   </style>
 </head>
 <body>
@@ -2677,6 +2683,11 @@ html, body { touch-action: pan-x pan-y; }   /* no browser pinch-zoom: two finger
         </div>
         </div>
         <p class="note">Saved on this device and shared live with your other devices. The round-arrows button (bottom right) forces a sync.</p>
+        <p class="grp">Restore</p>
+        <div class="card">
+          <div id="snapList" class="snapList"></div>
+          <p class="note">Automatic copies of your settings and events on this device. The cloud also keeps older versions in Google Drive (Manage versions).</p>
+        </div>
         <p class="grp">Backup</p>
         <div class="card">
           <div class="row pair">
@@ -3014,7 +3025,7 @@ html, body { touch-action: pan-x pan-y; }   /* no browser pinch-zoom: two finger
     stopwatch: { elapsedMs: 0, startedAt: 0, originAt: 0 },
     display: {
       digital: true, countdown: true, smoothSeconds: true, keepAwake: false,
-      labelOrder: "category", hiddenCats: [], agendaCollapsed: false, gaugesCollapsed: true, vis: { alarms: true, reminders: true, eventList: true, nextEvent: true, timers: true, stopwatch: true, gauges: true }, timerElapsedArc: true, fillArcs: false, insideHalf: "am", amLine: "dashed", pmLine: "solid", liveMode: "duration", liveSecs: 10, liveSpeed: 1, liveStrength: "medium", livePillars: true, liveArc: true, liveList: true, showPast: false, hidePast: false, dial24: false, numbers12: false, numbers24: true, ampm24: false, pillsOnHover: false, stopwatchColor: "#7b9cff",
+      labelOrder: "category", hiddenCats: [], agendaCollapsed: false, gaugesCollapsed: true, vis: { alarms: true, reminders: true, eventList: true, nextEvent: true, timers: true, stopwatch: true, gauges: true }, timerElapsedArc: true, fillArcs: false, insideHalf: "am", amLine: "dashed", pmLine: "solid", liveMode: "duration", liveSecs: 10, liveSpeed: 1, liveStrength: "medium", livePillars: true, liveArc: true, liveList: true, showPast: false, hidePast: false, dial24: false, numbers12: false, numbers24: true, ampm24: false, pillsOnHover: false, clockSize: 0, stopwatchColor: "#7b9cff",
     },
   };
   const SOUNDS = [["bell", "Bell"], ["soft", "Soft notes"], ["beep", "Beeps"], ["chirp", "Chirp"], ["low", "Low gong"], ["file", "My file"]];
@@ -3024,6 +3035,7 @@ html, body { touch-action: pan-x pan-y; }   /* no browser pinch-zoom: two finger
   const pickSound = (v, d) => (SOUND_IDS.includes(v) ? v : d);
   const LINE_STYLES = ["solid", "dashed", "dotted"];
 
+  const legacyClockSize = () => { try { return Math.round(num(Number(localStorage.getItem("analogClock.size.v1")), -100, 100, 0)); } catch { return 0; } };
   const num  = (v, min, max, d) => (typeof v === "number" && isFinite(v) ? Math.min(max, Math.max(min, v)) : d);
   const bool = (v, d) => (typeof v === "boolean" ? v : d);
   const str  = (v, d, max = 40) => (typeof v === "string" ? v.slice(0, max) : d);
@@ -3175,6 +3187,8 @@ html, body { touch-action: pan-x pan-y; }   /* no browser pinch-zoom: two finger
       numbers24: bool(d.numbers24, D.display.numbers24),
       ampm24: bool(d.ampm24, D.display.ampm24),
       pillsOnHover: bool(d.pillsOnHover, D.display.pillsOnHover),
+      // the zoom (-100..100, shown as 0-100%) is part of the synced settings. Data saved before that keeps this browser's old size.
+      clockSize: d.clockSize === undefined ? legacyClockSize() : Math.round(num(d.clockSize, -100, 100, 0)),
       liveMode: ["duration", "timed", "off"].includes(d.liveMode) ? d.liveMode : D.display.liveMode,
       liveSecs: Math.round(num(d.liveSecs, 3, 60, D.display.liveSecs)),
       liveSpeed: Math.round(num(d.liveSpeed, 0.3, 3, D.display.liveSpeed) * 10) / 10,
@@ -3214,8 +3228,40 @@ html, body { touch-action: pan-x pan-y; }   /* no browser pinch-zoom: two finger
     return out;
   }
 
-  const load = () => { try { return sanitize(JSON.parse(localStorage.getItem(KEY))); } catch { return sanitize(null); } };
+  /* Safe loading. If the saved settings exist but cannot be read (a damaged copy, or a bug in a new version of this page), the page
+     starts from blank settings: those blank settings must NEVER be taken for "you deleted everything" and pushed to the cloud.
+     So the unreadable copy is set aside, and the cloud copy simply replaces the blank start (see cloudStart). */
+  let loadProblem = false;
+  const rawAtLoad = (() => { try { return localStorage.getItem(KEY); } catch { return null; } })();
+  const load = () => {
+    if (rawAtLoad === null) return sanitize(null);
+    try { return sanitize(JSON.parse(rawAtLoad)); }
+    catch (error) {
+      loadProblem = true;
+      console.error("Saved settings could not be read", error);
+      try { localStorage.setItem(KEY + ".unreadable", rawAtLoad); } catch {}
+      return sanitize(null);
+    }
+  };
   let state = load();
+
+  /* Backup copies: a few snapshots of your settings and events, kept on this device (Settings > Sync & device > Restore).
+     One is taken every time the page opens and every few hours while it stays open, but only while there is something worth
+     keeping, and only when it differs from the last one. The cloud keeps its own history too (Google Drive > Manage versions). */
+  const SNAP_KEY = "analogClock.snapshots.v1", SNAP_KEEP = 6, SNAP_EVERY_MS = 3 * 3600 * 1000;
+  const readSnaps = () => { try { const a = JSON.parse(localStorage.getItem(SNAP_KEY)); return Array.isArray(a) ? a.filter((x) => x && typeof x.json === "string" && x.t) : []; } catch { return []; } };
+  function takeSnapshot(json, force) {
+    try {
+      const c = JSON.parse(json);
+      if (!c || !((Array.isArray(c.labels) && c.labels.length) || (Array.isArray(c.templates) && c.templates.length))) return;   // nothing worth keeping
+      const snaps = readSnaps(), last = snaps[snaps.length - 1];
+      if (last && (last.json === json || (!force && Date.now() - last.t < SNAP_EVERY_MS))) return;
+      snaps.push({ t: Date.now(), json, n: Array.isArray(c.labels) ? c.labels.length : 0 });
+      while (snaps.length > SNAP_KEEP) snaps.shift();
+      localStorage.setItem(SNAP_KEY, JSON.stringify(snaps));
+    } catch {}
+  }
+  if (rawAtLoad && !loadProblem) takeSnapshot(rawAtLoad);
   const eventColor = (event) => {
     const category = state.categories.find((item) => item.id === event.cat);
     return category ? category.color : state.uncategorizedColor;
@@ -3392,20 +3438,39 @@ html, body { touch-action: pan-x pan-y; }   /* no browser pinch-zoom: two finger
     catch (error) { cloud.fails++; cloudPaint(error); setTimeout(() => cloudStart(hadLocalData), Math.min(30000, 2000 * cloud.fails)); return; }
     if (!res || !res.revs) { setSyncStatus("The Apps Script returned an unexpected answer."); return; }
     const have = CLOUD_KINDS.filter((k) => res.data && typeof res.data[k] === "string");
-    let keepMine = false;
-    if (!cloud.linked && hadLocalData && have.includes("config")) {
-      let differs = true;
-      try { differs = !same(JSON.parse(res.data.config), state); } catch {}
-      if (differs) keepMine = !confirm("This clock already has saved data in your Google account.\n\nOK = load it onto this device.\nCancel = replace it with the data on this device.");
+    /* The cloud copy is never overwritten from here by a first start. (This used to ask "replace the cloud data with this device's?",
+       and a browser that hides dialogs, like Lively's, answered No for you.)
+         - blank or unreadable start: the cloud copy simply replaces it
+         - this device has events or templates of its own and was never linked: they are merged INTO the cloud copy (the cloud wins any clash), nothing is lost */
+    let firstMerge = null;
+    if (have.includes("config")) {
+      const mineHasData = hadLocalData && !loadProblem && (state.labels.length || state.templates.length);
+      if (loadProblem || (!mineHasData && !cloud.linked)) liveBase.config = "";   // take the cloud copy as it is
+      else if (!cloud.linked) {
+        try {
+          const cloudCfg = JSON.parse(res.data.config), merged = JSON.parse(JSON.stringify(cloudCfg));
+          for (const list of ["labels", "templates", "weekPlans"]) {   // what you made on this device that the cloud lacks
+            const ids = new Set((cloudCfg[list] || []).map((x) => x && x.id));
+            const extra = (state[list] || []).filter((x) => x && !ids.has(x.id));
+            if (extra.length) merged[list] = [...(merged[list] || []), ...extra];
+          }
+          if (!same(merged, cloudCfg)) firstMerge = JSON.stringify(sanitize(merged));
+        } catch {}
+      }
     }
     for (const k of CLOUD_KINDS) {
       cloud.revs[k] = Number(res.revs[k]) || 0;
-      if (have.includes(k) && !keepMine) {
+      if (have.includes(k)) {
         let saved = null; try { saved = localStorage.getItem(CLOUD_BASE + k); } catch {}
-        if (saved) liveBase[k] = saved;   // last copy agreed with the cloud: offline edits are merged, not overwritten
+        if (saved && !(k === "config" && (loadProblem || liveBase.config === ""))) liveBase[k] = saved;   // last copy agreed with the cloud: offline edits are merged, not overwritten
         cloud.q.delete(k);
-        cloudIncoming(k, res.data[k]);
-      } else cloud.q.set(k, { k, json: curJson(k) });
+        if (k === "config" && firstMerge) {
+          liveBase.config = "";
+          cloud.server.config = res.data.config; cloud.dirty.add("config");
+          cloud.check.set("config", Date.now());
+          handleLive({ from: "cloud", k, json: firstMerge });   // applied, then sent back to the cloud as the merged copy
+        } else cloudIncoming(k, res.data[k]);
+      } else if (!(k === "config" && loadProblem)) cloud.q.set(k, { k, json: curJson(k) });
     }
     cloud.linked = true;
     try { localStorage.setItem(CLOUD_KEY, JSON.stringify({ linked: true })); } catch {}
@@ -3516,7 +3581,8 @@ html, body { touch-action: pan-x pan-y; }   /* no browser pinch-zoom: two finger
     if (wait <= 0) commitConfig();
     else if (!saveT) saveT = setTimeout(commitConfig, wait);
   }
-  addEventListener("pagehide", () => flushSave());
+  addEventListener("pagehide", () => { flushSave(); takeSnapshot(JSON.stringify(state)); });
+  setInterval(() => { takeSnapshot(JSON.stringify(state)); renderSnaps(); }, 30 * 60 * 1000);
   addEventListener("beforeunload", () => flushSave());
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch {}
 
@@ -6608,10 +6674,8 @@ html, body { touch-action: pan-x pan-y; }   /* no browser pinch-zoom: two finger
     return String(v);
   }
 
-  /* Clock size is the zoom. It is kept per browser (a phone and a desktop need different sizes, so Google sync leaves it alone),
-     but shared live by every tab and window of this browser. The scale runs from 60% of Auto (-100) to the widest that fits (+100).
+  /* Clock size is the zoom. It is part of the synced settings (display.clockSize), so every device and tab follows it. The scale runs from 60% of Auto (-100) to the widest that fits (+100).
      Three ways to move it: the slider, the wheel / a pinch over the clock (up = closer), and the keys + - 0. */
-  const SIZE_KEY = "analogClock.size.v1";
   const sizeInput = $("#clockSize"), sizeOut = $("#clockSizeOut"), sizeAuto = $("#clockSizeAuto");
   const ZOOM_NOTCH = 7;                          // size units per wheel notch (about 7% of the way from Auto to the widest)
   let sizeNow = 0;                               // what is on screen: whole numbers from the slider, fractions while a zoom glides
@@ -6643,7 +6707,7 @@ html, body { touch-action: pan-x pan-y; }   /* no browser pinch-zoom: two finger
     if (zoomRaf) { cancelAnimationFrame(zoomRaf); zoomRaf = 0; layoutHold = false; }
     paintClockSize(Math.round(Number(value) || 0));
     showClockSize();
-    if (store) { const v = Math.round(sizeNow); try { localStorage.setItem(SIZE_KEY, String(v)); } catch {} post({ k: "size", v }); }
+    if (store) { state.display.clockSize = Math.round(sizeNow); save(); }   // saved with the rest of the settings, so it syncs everywhere
   }
   /* wheel / keys: the size glides to a goal, saves once when it arrives, and says where it is while it moves */
   function zoomBy(d) {
@@ -6695,7 +6759,7 @@ html, body { touch-action: pan-x pan-y; }   /* no browser pinch-zoom: two finger
   sizeInput.addEventListener("pointerdown", () => document.body.classList.add("sizing"));
   ["pointerup", "pointercancel", "blur", "change"].forEach((type) => sizeInput.addEventListener(type, () => document.body.classList.remove("sizing")));
   ["pointerup", "pointercancel"].forEach((type) => addEventListener(type, () => document.body.classList.remove("sizing")));
-  try { setClockSize(localStorage.getItem(SIZE_KEY), false); } catch { setClockSize(0, false); }
+  setClockSize(state.display.clockSize, false);
 
   const applyView = () => {
     document.body.classList.toggle("simple", state.simpleView);
@@ -6723,6 +6787,7 @@ html, body { touch-action: pan-x pan-y; }   /* no browser pinch-zoom: two finger
     $("#labelOrder").value = state.display.labelOrder;
     $("#lwOrder").value = state.display.labelOrder;
     applyAgendaCollapsed();
+    if (typeof zoomRaf !== "undefined" && !zoomRaf && !document.body.classList.contains("sizing") && Math.round(sizeNow) !== state.display.clockSize) setClockSize(state.display.clockSize, false);
     applyView();
     applyDial();
     applyStopwatchColor();
@@ -6813,6 +6878,31 @@ html, body { touch-action: pan-x pan-y; }   /* no browser pinch-zoom: two finger
     box.addEventListener("keydown", (e) => { if (e.key === "Escape" && box.value) { e.stopPropagation(); box.value = ""; run(); } });
     clear.addEventListener("click", () => { box.value = ""; run(); box.focus(); });
   })();
+
+
+  // Restore: pick one of the automatic copies
+  const snapList = $("#snapList");
+  function renderSnaps() {
+    if (!snapList) return;
+    const snaps = readSnaps().reverse();
+    snapList.innerHTML = "";
+    if (!snaps.length) { const p = document.createElement("p"); p.className = "note"; p.textContent = "No copies yet. One is made once you have events."; snapList.append(p); return; }
+    snaps.forEach((sn) => {
+      const row = document.createElement("div"); row.className = "row snapRow";
+      const d = new Date(sn.t), when = d.toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit", day: "numeric", month: "short" });
+      const label = document.createElement("span"); label.innerHTML = "<b></b><small></small>";
+      label.firstChild.textContent = when; label.lastChild.textContent = `${sn.n || 0} event${sn.n === 1 ? "" : "s"}`;
+      const b = document.createElement("button"); b.type = "button"; b.className = "btn"; b.textContent = "Restore";
+      b.addEventListener("click", () => {
+        if (b.dataset.sure !== "1") { b.dataset.sure = "1"; b.textContent = "Tap again to restore"; setTimeout(() => { b.dataset.sure = ""; b.textContent = "Restore"; }, 4000); return; }
+        takeSnapshot(JSON.stringify(state), true);   // the current state is kept too, so a restore can be undone
+        try { state = sanitize(JSON.parse(sn.json)); } catch { toast("That copy could not be read"); return; }
+        refreshUI(); commitConfig(); renderSnaps(); toast("Restored");
+      });
+      row.append(label, b); snapList.append(row);
+    });
+  }
+  renderSnaps();
 
   // happening-now glow: segmented switches and chips (saved and synced like every other display setting)
   panel.addEventListener("click", (e) => {
@@ -8256,11 +8346,9 @@ html, body { touch-action: pan-x pan-y; }   /* no browser pinch-zoom: two finger
       queueCloudSync("done");
     },
   };
-  const liveSize = (v) => { if (!document.body.classList.contains("sizing") && String(sizeInput.value) !== String(v)) setClockSize(v, false); };
-  function handleLive(m) {
+    function handleLive(m) {
     if (!m || m.from === live.id) return;
     if (m.k === "config" || m.k === "running" || m.k === "done") receive(m.k, m.json);
-    else if (m.k === "size") liveSize(m.v);
     else if (m.k === "sound") loadStoredFile().then(refreshUI);
     else if (m.k === "ring" && audible() && typeof m.key === "string") claim(m.key).then((won) => { if (won) playChime(m.opts || {}); });
   }
@@ -8272,12 +8360,11 @@ html, body { touch-action: pan-x pan-y; }   /* no browser pinch-zoom: two finger
       receive("config", localStorage.getItem(KEY));
       receive("running", localStorage.getItem(RKEY));
       receive("done", localStorage.getItem(DKEY));
-      liveSize(localStorage.getItem(SIZE_KEY) || 0);
     } catch {}
   };
   addEventListener("storage", (e) => {
     if (e.storageArea !== localStorage || e.key === null) return;
-    if ([KEY, RKEY, DKEY, SIZE_KEY].includes(e.key)) pullStorage();
+    if ([KEY, RKEY, DKEY].includes(e.key)) pullStorage();
   });
   // a tab that was asleep or hidden catches up the moment it is shown again
   document.addEventListener("visibilitychange", () => {
@@ -8313,7 +8400,7 @@ html, body { touch-action: pan-x pan-y; }   /* no browser pinch-zoom: two finger
       return;
     }
     setSyncStatus("Connecting to the cloud…");
-    cloudStart(hasLS || restored);
+    cloudStart((hasLS && !loadProblem) || restored);
   });
   requestAnimationFrame(frame);
 })();
