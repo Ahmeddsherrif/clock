@@ -2519,7 +2519,7 @@ body.wiring .wireSvg { display: block; }
         <div class="unsched" id="unsched" aria-label="Unscheduled events">
           <div class="usHead"><b id="usTitle">Unscheduled</b><span class="usCount" id="usCount" hidden>0</span><button type="button" class="usAdd" id="usAdd" title="Jot an event with no time yet" aria-label="Add an unscheduled event">+</button></div>
           <ul class="usList" id="usList" aria-labelledby="usTitle"></ul>
-          <p class="usEmpty" id="usEmpty">No time yet? Tap empty space on the screen, or press +, and just write it. Drag it onto the clock to set the time.</p>
+          <p class="usEmpty" id="usEmpty">No time yet? Double-click empty space on the screen, or press +, and just write it. Drag it onto the clock to set the time.</p>
         </div>
         <button type="button" class="agAdd" id="agAdd">+ Add</button>
       </div>
@@ -2633,7 +2633,7 @@ body.wiring .wireSvg { display: block; }
         <div class="body">
         <p class="grp">Adding</p>
         <div class="card">
-          <label class="row"><span>Tap empty space to add</span><input type="checkbox" class="sw" data-k="display.looseTap" /></label>
+          <label class="row"><span>Double-click empty space to add</span><input type="checkbox" class="sw" data-k="display.looseTap" /></label>
           <div class="row col"><span>New ones start</span><div class="lvSeg" data-pick="display.looseNew" role="group" aria-label="Where a new unscheduled event starts"><button type="button" data-v="float">Floating</button><button type="button" data-v="list">In the list</button></div></div>
           <label class="row"><span>Show floating cards</span><input type="checkbox" class="sw" data-k="display.vis.floaters" /></label>
         </div>
@@ -8545,7 +8545,7 @@ body.wiring .wireSvg { display: block; }
    *  A card is an event that has no time yet. It lives in one of two places:
    *    - floating: anywhere on the screen outside the clock (state.cards[].pos = {x, y}, fractions of the window)
    *    - parked:   in the "Unscheduled" list in the sidebar (pos = null)
-   *  Add one by tapping empty space (or N, or the + in the sidebar). Wire it to the clock by dragging it onto the dial:
+   *  Add one by double-clicking empty space (or N, or the + in the sidebar). Wire it to the clock by dragging it onto the dial:
    *  a wire follows it to the tick it will land on. Inside the ring is one half of the day and outside the ring the other,
    *  exactly like the arcs (Settings > Events on the dial > Placement); on the 24-hour dial there is only one.
    *  The new event is an alarm (or a 30 min event, see settings); from there it is an ordinary event.
@@ -8683,7 +8683,7 @@ body.wiring .wireSvg { display: block; }
     const n = state.cards.length;
     usCount.textContent = String(n); usCount.hidden = !n;
     usEmpty.hidden = parked.length > 0;
-    usEmpty.textContent = n ? `${n === 1 ? "It is" : "They are"} floating on the screen. Drag ${n === 1 ? "it" : "them"} onto the clock to set a time.` : "No time yet? Tap empty space on the screen, or press +, and just write it. Drag it onto the clock to set the time.";
+    usEmpty.textContent = n ? `${n === 1 ? "It is" : "They are"} floating on the screen. Drag ${n === 1 ? "it" : "them"} onto the clock to set a time.` : "No time yet? Double-click empty space on the screen, or press +, and just write it. Drag it onto the clock to set the time.";
     const sub = $("#setUnschedSub"), cnt = $("#looseCount");
     if (sub) sub.textContent = n ? `${n} waiting for a time` : "Events waiting for a time";
     if (cnt) cnt.textContent = n ? `${floating.length} floating, ${parked.length} in the list.` : "Nothing is waiting.";
@@ -8873,7 +8873,7 @@ body.wiring .wireSvg { display: block; }
   });
   document.addEventListener("pointerdown", (e) => { if (!tpop.hidden && !tpop.contains(e.target) && !e.target.closest(".dd, .ddLayer, [data-a=time]")) closeTimePop(); });
 
-  /* ---- adding: tap empty space, press N, or + in the sidebar ---- */
+  /* ---- adding: double-click empty space, press N, or + in the sidebar ---- */
   const nc = mkEl("div", "quick fcNew");
   nc.id = "fcNew"; nc.hidden = true; nc.setAttribute("role", "dialog"); nc.setAttribute("aria-label", "New unscheduled event");
   nc.innerHTML = '<div class="evForm"><label class="evField"><span>Needs a time later</span><input type="text" class="txt" maxlength="' + MAX_NAME + '" placeholder="What needs a time?" autocomplete="off" aria-label="Event name" /></label><div class="qCats" role="group" aria-label="Category"></div></div><div class="qAct"><span class="evHint">Enter to add</span><button type="button" class="btn" data-a="cancel">Cancel</button><button type="button" class="btn pri" data-a="add">Add</button></div>';
@@ -8905,7 +8905,7 @@ body.wiring .wireSvg { display: block; }
   });
   document.addEventListener("pointerdown", (e) => { if (!nc.hidden && !nc.contains(e.target) && !e.target.closest(".dd, .ddLayer")) closeNewCard(); });
 
-  // a tap on empty space (the background itself: not the clock, a list, a panel or a card)
+  // a double-click on empty space (the background itself: not the clock, a list, a panel or a card)
   const overlayOpen = () => !panel.hidden || !lwin.hidden || !twin.hidden || !wwin.hidden || !eventSettings.hidden || !quick.hidden || !evMenu.hidden || !visPop.hidden
     || !$("#gaugePop").hidden || !tpop.hidden || !nc.hidden || !!$(".timerAdd:not([hidden])") || !!$(".catPop:not([hidden])") || document.body.classList.contains("drawerOpen");
   const isBackground = (t) => t === document.body || t === document.documentElement || t === $(".stage");
@@ -8915,11 +8915,12 @@ body.wiring .wireSvg { display: block; }
     if (e.button > 0 || !e.isPrimary || !isBackground(e.target) || !state.display.looseTap || looseHidden() || overlayOpen() || cardDrag || drag || tailDrag) return;
     bgPress = { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId };
   });
-  // opened from the click (not the pointer-up): on a touch screen the browser's own follow-up mouse events would take the focus away from the new field
-  document.addEventListener("click", (e) => {
+  // opened from the double-click (the second press of bgPress is the one that counts): a single click does nothing
+  document.addEventListener("dblclick", (e) => {
     const p = bgPress; bgPress = null;
     if (!p || !isBackground(e.target) || performance.now() - p.t > 700 || Math.hypot(e.clientX - p.x, e.clientY - p.y) > 12) return;
     if (performance.now() - lastCardDrag < 400 || overlayOpen()) return;
+    e.preventDefault();
     openNewCard(p.x, p.y, state.display.looseNew !== "list");
   });
   document.addEventListener("keydown", (e) => {
