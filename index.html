@@ -2409,6 +2409,15 @@ html, body { touch-action: pan-x pan-y; }   /* no browser pinch-zoom: two finger
 }
 .fc:hover .fcAct, .fc:focus-within .fcAct { display: flex; }
 .fc.lifting .fcAct { display: none; }
+.chipX {
+  position: absolute; top: -7px; right: -7px; width: 18px; height: 18px; padding: 0; display: none; place-items: center;
+  border: 1px solid var(--line); border-radius: 50%; background: var(--panel); color: var(--muted); cursor: pointer; z-index: 3;
+  box-shadow: 0 2px 8px rgba(0,0,0,.5); touch-action: manipulation;
+}
+.chipX:hover, .chipX:focus-visible { background: #4a1f1f; color: #ffb4b4; border-color: #ff9a9a; outline: none; }
+.fc:hover > .chipX, .fc:focus-within > .chipX, .mark:hover > .chipX, .mark:focus-within > .chipX { display: grid; }
+.fc.lifting > .chipX, .mark.drag > .chipX { display: none; }
+@media (hover: none) { .fc > .chipX, .mark > .chipX { width: 22px; height: 22px; } }
 .fcBtn {
   width: 28px; height: 28px; padding: 0; display: grid; place-items: center;
   border: 0; border-radius: 50%; background: none; color: var(--muted); cursor: pointer;
@@ -2467,6 +2476,8 @@ body.wiring .wireSvg { display: block; }
 .usEmpty[hidden] { display: none; }
 .efGrp { display: flex; gap: 8px; }
 .fcTime .ftTitle { overflow-wrap: anywhere; font-size: 14px; }
+.fcCat .ftTitle { overflow-wrap: anywhere; font-size: 14px; }
+.fcCat { max-width: min(340px, calc(100vw - 16px)); }
 .fcTime .ftChips { display: flex; flex-wrap: wrap; gap: 6px; }
 @media (hover: none), (pointer: coarse) {
   .fc .fcAct { display: flex; top: -44px; }
@@ -3297,6 +3308,7 @@ body.wiring .wireSvg { display: block; }
         id,
         name: str(k.name, "Event", MAX_NAME) || "Event",
         cat: out.categories.some((x) => x.id === k.cat) ? k.cat : "",
+        tpl: out.templates.some((t) => t.id === k.tpl) ? k.tpl : "",   // "" = an ordinary day's unscheduled event; else it belongs to that template only
         pos: p ? { x: Math.round(num(p.x, 0, 1, 0.5) * 10000) / 10000, y: Math.round(num(p.y, 0, 1, 0.5) * 10000) / 10000 } : null,
         // null for a card jotted down fresh; set when it came from an event (Detach), so wiring it back restores that event's options
         ev: isRec(k.ev) ? {
@@ -4518,6 +4530,7 @@ body.wiring .wireSvg { display: block; }
       el.style.setProperty("--c", color);
       el.innerHTML = '<i></i><small></small><span dir="auto"></span>';
       el.lastChild.textContent = `${l.name || "Event"}${eventDayOffsetText(l)}`;
+      { const x = document.createElement("button"); x.type = "button"; x.className = "chipX"; x.setAttribute("aria-label", `Delete ${l.name || "event"}`); x.title = "Delete"; x.innerHTML = '<svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>'; x.dataset.id = l.id; el.appendChild(x); }
       marksEl.appendChild(el);
       n.pill = el;
       if (n.fresh && !firstBuild) for (const x of [n.g, n.c, el]) x.classList.add("enter");   // newcomers fade in (not the whole dial on page load)
@@ -4889,9 +4902,11 @@ body.wiring .wireSvg { display: block; }
     const pill = e.target.closest(".mark");
     const n = pill && labelNodes.find((x) => x.pill === pill);
     if (!n || e.button > 0 || e.target.closest(".ren, .renGear")) return;
+    if (e.target.closest(".chipX")) { e.stopPropagation(); return; }   // the little x deletes: it never starts a drag
     e.preventDefault();
     beginMoveDrag(n, e, pill);
   });
+  marksEl.addEventListener("click", (e) => { const x = e.target.closest(".chipX"); if (x && x.dataset.id) { e.stopPropagation(); hideEventMenu(); deleteEvent(x.dataset.id); } });
   // start moving an event around the dial (grabbed by its pill, or by its arc: `fromArc`)
   function beginMoveDrag(n, e, captureEl, fromArc = false) {
     const rc = clockEl.getBoundingClientRect();
@@ -6961,6 +6976,7 @@ body.wiring .wireSvg { display: block; }
     renderLabelList();
     renderTimerList();
     renderTemplates();
+    if (typeof closeCardPops === "function") { try { closeCardPops(); } catch {} }
     if (typeof renderCards === "function") renderCards();
     syncWake();
     if (typeof visReady !== "undefined" && visReady) applyVis();
@@ -8352,6 +8368,7 @@ body.wiring .wireSvg { display: block; }
     const t = { id: uid(), name: `${src.name} copy`.slice(0, 40) };
     state.templates.push(t);
     state.labels.filter((l) => l.tpl === id).forEach((l) => state.labels.push(Object.assign({}, l, { id: uid(), tpl: t.id })));
+    state.cards.filter((k) => k.tpl === id).forEach((k) => state.cards.push(Object.assign({}, k, { id: uid(), tpl: t.id })));
     save(); renderTemplates();
     toast(`Copied to "${t.name}"`);
   }
@@ -8359,6 +8376,7 @@ body.wiring .wireSvg { display: block; }
     tplDeleting = "";
     if (editingTpl === id) editingTpl = "";
     state.templates = state.templates.filter((t) => t.id !== id);
+    state.cards = state.cards.filter((k) => k.tpl !== id);
     state.labels = state.labels.filter((l) => l.tpl !== id);   // days already built from it keep their own copies
     if (state.plan.fallback === id) state.plan.fallback = "";
     state.plan.weekdays = state.plan.weekdays.map((v) => (v === id ? "" : v));
@@ -8560,10 +8578,14 @@ body.wiring .wireSvg { display: block; }
     time: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
     dock: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg>',
     float: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-8 8"/><path d="M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/></svg>',
+    x: '<svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+    cat: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.3" fill="currentColor"/></svg>',
     del: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
     grip: '<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>',
   };
   const cardOf = (id) => state.cards.find((k) => k.id === id);
+  const inMode = (k) => (k.tpl || "") === editingTpl;   // normal mode and template design are separate: each shows only its own unscheduled events
+  const modeCards = () => state.cards.filter(inMode);
   const looseHidden = () => state.simpleView || !state.showLabels || document.body.classList.contains("clockOnly");
   const typing = () => !!document.activeElement && !!document.activeElement.closest && !!document.activeElement.closest(".fcRen, .usNew");
 
@@ -8572,7 +8594,7 @@ body.wiring .wireSvg { display: block; }
     name = String(name || "").trim().slice(0, MAX_NAME);
     if (!name) return null;
     if (state.cards.length >= MAX_CARDS) { toast(`${MAX_CARDS} unscheduled events is the max`); return null; }
-    const k = { id: uid(), name, cat: state.categories.some((c) => c.id === cat) ? cat : "", pos, ev: null };
+    const k = { id: uid(), name, cat: state.categories.some((c) => c.id === cat) ? cat : "", tpl: editingTpl, pos, ev: null };
     state.cards.push(k);
     renderCards(); save();
     pushUndo(`Added: ${k.name}`, () => { state.cards = state.cards.filter((x) => x !== k); renderCards(); save(); });
@@ -8610,10 +8632,9 @@ body.wiring .wireSvg { display: block; }
   function detachEvent(id) {
     const i = state.labels.findIndex((x) => x.id === id);
     if (i < 0) return;
-    if (state.labels[i].tpl) return toast("Template events cannot be detached");
     if (state.cards.length >= MAX_CARDS) return toast(`${MAX_CARDS} unscheduled events is the max`);
     const l = state.labels[i], wasDone = doneState.ids[id];
-    const k = { id: uid(), name: l.name, cat: l.cat, pos: null, ev: { alarm: !!l.alarm, durationMinutes: l.durationMinutes, reminder: !!l.reminder, windowMin: l.windowMin, chime: !!l.chime, sound: l.sound } };
+    const k = { id: uid(), name: l.name, cat: l.cat, tpl: l.tpl || "", pos: null, ev: { alarm: !!l.alarm, durationMinutes: l.durationMinutes, reminder: !!l.reminder, windowMin: l.windowMin, chime: !!l.chime, sound: l.sound } };
     const D = dialMin(), a = (((toMin(l.time) % D) + D) % D) / D * 360;
     k.pos = spotNearAngle(a) || freeSpot();
     state.labels.splice(i, 1);
@@ -8633,7 +8654,7 @@ body.wiring .wireSvg { display: block; }
   const outsideDial = (x, y) => { const g = dialGeom(); return Math.hypot(x - g.cx, y - g.cy) / g.W * 100 > ZONE_OUT + 6; };
   const CARD_W = 190, CARD_H = 56;
   const roomAt = (x, y) => x >= CARD_W / 2 + 6 && x <= innerWidth - CARD_W / 2 - 6 && y >= CARD_H / 2 + 6 && y <= innerHeight - CARD_H / 2 - 6;
-  const clearOfCards = (x, y, except) => state.cards.every((o) => o === except || !o.pos || Math.hypot(o.pos.x * innerWidth - x, o.pos.y * innerHeight - y) > 70);
+  const clearOfCards = (x, y, except) => modeCards().every((o) => o === except || !o.pos || Math.hypot(o.pos.x * innerWidth - x, o.pos.y * innerHeight - y) > 70);
   // the nearest spot to a direction on the dial that is on screen, off the dial and not on top of another card (as fractions)
   function spotNearAngle(a) {
     const g = dialGeom(), R = g.W * (ZONE_OUT + 8) / 100;
@@ -8658,29 +8679,29 @@ body.wiring .wireSvg { display: block; }
   function renderCards() {
     if (typing() || cardDrag) { renderAgain = true; return; }
     renderAgain = false;
-    const floating = state.cards.filter((k) => k.pos), parked = state.cards.filter((k) => !k.pos);
+    const shown = modeCards(), floating = shown.filter((k) => k.pos), parked = shown.filter((k) => !k.pos);
     floatersEl.textContent = "";
     floating.forEach((k) => {
-      const el = mkEl("div", "fc", `<span class="fcBar" aria-hidden="true"></span><span class="fcName"></span><span class="fcAct"><button type="button" class="fcBtn" data-a="time">${CARD_ICON.time}</button><button type="button" class="fcBtn" data-a="dock">${CARD_ICON.dock}</button><button type="button" class="fcBtn" data-a="del">${CARD_ICON.del}</button></span>`);
+      const el = mkEl("div", "fc", `<span class="fcBar" aria-hidden="true"></span><span class="fcName"></span><span class="fcAct"><button type="button" class="fcBtn" data-a="time">${CARD_ICON.time}</button><button type="button" class="fcBtn" data-a="cat">${CARD_ICON.cat}</button><button type="button" class="fcBtn" data-a="dock">${CARD_ICON.dock}</button></span><button type="button" class="chipX" data-a="del">${CARD_ICON.x}</button>`);
       el.dataset.id = k.id; el.tabIndex = 0; el.setAttribute("role", "group");
       el.style.setProperty("--c", eventColor(k));
       $(".fcName", el).textContent = k.name;
       el.setAttribute("aria-label", `Unscheduled: ${k.name}. Drag onto the clock to set a time. Press Enter to choose a time, arrow keys to move, Delete to remove.`);
-      lab($('[data-a="time"]', el), "Set a time"); lab($('[data-a="dock"]', el), "Move to the list"); lab($('[data-a="del"]', el), "Delete");
+      lab($('[data-a="time"]', el), "Set a time"); lab($('[data-a="cat"]', el), "Change category"); lab($('[data-a="dock"]', el), "Move to the list"); lab($('[data-a="del"]', el), "Delete");
       floatersEl.appendChild(el);
       placeCard(el, k);
     });
     usList.textContent = "";
     parked.forEach((k) => {
-      const li = mkEl("li", "us", `<span class="usGrip" title="Drag onto the clock to set a time" aria-hidden="true">${CARD_ICON.grip}</span><span class="usDot" aria-hidden="true"></span><span class="usName" tabindex="0"></span><span class="usAct"><button type="button" class="fcBtn" data-a="time">${CARD_ICON.time}</button><button type="button" class="fcBtn" data-a="float">${CARD_ICON.float}</button><button type="button" class="fcBtn" data-a="del">${CARD_ICON.del}</button></span>`);
+      const li = mkEl("li", "us", `<span class="usGrip" title="Drag onto the clock to set a time" aria-hidden="true">${CARD_ICON.grip}</span><span class="usDot" aria-hidden="true"></span><span class="usName" tabindex="0"></span><span class="usAct"><button type="button" class="fcBtn" data-a="time">${CARD_ICON.time}</button><button type="button" class="fcBtn" data-a="cat">${CARD_ICON.cat}</button><button type="button" class="fcBtn" data-a="float">${CARD_ICON.float}</button><button type="button" class="fcBtn" data-a="del">${CARD_ICON.del}</button></span>`);
       li.dataset.id = k.id; li.style.setProperty("--c", eventColor(k));
       const nm = $(".usName", li); nm.textContent = k.name;
       nm.title = "Double-click to rename";
       const cn = catName(k); if (cn) li.title = cn;
-      lab($('[data-a="time"]', li), `Set a time for ${k.name}`); lab($('[data-a="float"]', li), "Float it on the screen"); lab($('[data-a="del"]', li), `Delete ${k.name}`);
+      lab($('[data-a="time"]', li), `Set a time for ${k.name}`); lab($('[data-a="cat"]', li), `Change category of ${k.name}`); lab($('[data-a="float"]', li), "Float it on the screen"); lab($('[data-a="del"]', li), `Delete ${k.name}`);
       usList.appendChild(li);
     });
-    const n = state.cards.length;
+    const n = shown.length;
     usCount.textContent = String(n); usCount.hidden = !n;
     usEmpty.hidden = parked.length > 0;
     usEmpty.textContent = n ? `${n === 1 ? "It is" : "They are"} floating on the screen. Drag ${n === 1 ? "it" : "them"} onto the clock to set a time.` : "No time yet? Double-click empty space on the screen, or press +, and just write it. Drag it onto the clock to set the time.";
@@ -8814,6 +8835,7 @@ body.wiring .wireSvg { display: block; }
     else if (a === "dock") moveCard(k, null);
     else if (a === "float") { const p = freeSpot(); if (p) moveCard(k, p); else toast("No room on the screen"); }
     else if (a === "time") openTimePop(k, anchor);
+    else if (a === "cat") openCatPop(k, anchor);
   }
   floatersEl.addEventListener("click", (e) => { const b = e.target.closest("[data-a]"), el = e.target.closest(".fc"), k = el && cardOf(el.dataset.id); if (b && k) cardAction(b.dataset.a, k, el); });
   usList.addEventListener("click", (e) => { const b = e.target.closest("[data-a]"), el = e.target.closest(".us"), k = el && cardOf(el.dataset.id); if (b && k) cardAction(b.dataset.a, k, b); });
@@ -8845,7 +8867,7 @@ body.wiring .wireSvg { display: block; }
   initT12(tpTime);
   let tpCard = null;
   function closeTimePop() { tpop.hidden = true; tpCard = null; }
-  function closeCardPops() { closeTimePop(); closeNewCard(); }
+  function closeCardPops() { closeTimePop(); closeNewCard(); closeCatPop(); }
   function openTimePop(k, anchor) {
     closeCardPops(); hideEventMenu();
     tpCard = k;
@@ -8872,6 +8894,29 @@ body.wiring .wireSvg { display: block; }
     else if (e.key === "Enter" && !e.target.closest("button")) { e.preventDefault(); $('[data-a="set"]', tpop).click(); }
   });
   document.addEventListener("pointerdown", (e) => { if (!tpop.hidden && !tpop.contains(e.target) && !e.target.closest(".dd, .ddLayer, [data-a=time]")) closeTimePop(); });
+
+  /* ---- change the category of an unscheduled event ---- */
+  const cpop = mkEl("div", "quick fcCat");
+  cpop.id = "fcCat"; cpop.hidden = true; cpop.setAttribute("role", "dialog"); cpop.setAttribute("aria-label", "Change category");
+  cpop.innerHTML = '<div class="evForm"><div class="ftTitle"><b></b></div><div class="qCats" role="group" aria-label="Category"></div></div>';
+  document.body.appendChild(cpop);
+  let cpCard = null;
+  const cpPicker = mountCatPicker($(".qCats", cpop), { get: () => (cpCard ? cpCard.cat : ""), set: (id) => { if (cpCard) { cpCard.cat = id; save(); } }, done: () => { renderAgain = false; renderCards(); if (cpCard && !cpop.hidden) cpPicker.render(); } });
+  function closeCatPop() { cpop.hidden = true; cpCard = null; }
+  function openCatPop(k, anchor) {
+    closeCardPops(); hideEventMenu();
+    cpCard = k;
+    $(".ftTitle b", cpop).textContent = k.name;
+    cpPicker.render();
+    cpop.hidden = false;
+    const r = anchor && anchor.isConnected ? anchor.getBoundingClientRect() : { left: innerWidth / 2, right: innerWidth / 2, top: innerHeight / 2, bottom: innerHeight / 2, width: 0, height: 0 };
+    const w = cpop.offsetWidth, h = cpop.offsetHeight;
+    const x = r.right + 12 + w <= innerWidth - 8 ? r.right + 12 : r.left - 12 - w;
+    cpop.style.left = `${Math.max(8, Math.min(innerWidth - w - 8, x))}px`;
+    cpop.style.top = `${Math.max(8, Math.min(innerHeight - h - 8, r.top + r.height / 2 - h / 2))}px`;
+  }
+  cpop.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closeCatPop(); } });
+  document.addEventListener("pointerdown", (e) => { if (!cpop.hidden && !cpop.contains(e.target) && !e.target.closest(".dd, .ddLayer, [data-a=cat]")) closeCatPop(); });
 
   /* ---- adding: double-click empty space, press N, or + in the sidebar ---- */
   const nc = mkEl("div", "quick fcNew");
@@ -8907,7 +8952,7 @@ body.wiring .wireSvg { display: block; }
 
   // a double-click on empty space (the background itself: not the clock, a list, a panel or a card)
   const overlayOpen = () => !panel.hidden || !lwin.hidden || !twin.hidden || !wwin.hidden || !eventSettings.hidden || !quick.hidden || !evMenu.hidden || !visPop.hidden
-    || !$("#gaugePop").hidden || !tpop.hidden || !nc.hidden || !!$(".timerAdd:not([hidden])") || !!$(".catPop:not([hidden])") || document.body.classList.contains("drawerOpen");
+    || !$("#gaugePop").hidden || !tpop.hidden || !nc.hidden || !cpop.hidden || !!$(".timerAdd:not([hidden])") || !!$(".catPop:not([hidden])") || document.body.classList.contains("drawerOpen");
   const isBackground = (t) => t === document.body || t === document.documentElement || t === $(".stage");
   let bgPress = null;
   document.addEventListener("pointerdown", (e) => {
@@ -8958,7 +9003,7 @@ body.wiring .wireSvg { display: block; }
     setTimeout(openUsInline, 60);
   });
   $("#looseDock").addEventListener("click", () => {
-    const moved = state.cards.filter((k) => k.pos);
+    const moved = modeCards().filter((k) => k.pos);
     if (!moved.length) return toast("Nothing is floating");
     const before = moved.map((k) => k.pos);
     moved.forEach((k) => { k.pos = null; });
@@ -8967,12 +9012,12 @@ body.wiring .wireSvg { display: block; }
   });
   $("#looseClear").addEventListener("click", (e) => {
     const b = e.currentTarget;
-    if (!state.cards.length) return toast("Nothing to delete");
+    if (!modeCards().length) return toast("Nothing to delete");
     if (b.dataset.sure !== "1") { b.dataset.sure = "1"; b.textContent = "Tap again to delete all"; setTimeout(() => { b.dataset.sure = ""; b.textContent = "Delete all"; }, 4000); return; }
     b.dataset.sure = ""; b.textContent = "Delete all";
-    const all = state.cards.slice();
-    state.cards = []; renderCards(); save();
-    pushUndo(`Deleted ${all.length} unscheduled`, () => { state.cards = all; renderCards(); save(); });
+    const all = modeCards();
+    state.cards = state.cards.filter((k) => !inMode(k)); renderCards(); save();
+    pushUndo(`Deleted ${all.length} unscheduled`, () => { state.cards = state.cards.concat(all); renderCards(); save(); });
   });
 
   // drop-in places for detaching: the event menu and the event settings
