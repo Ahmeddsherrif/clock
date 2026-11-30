@@ -2262,7 +2262,7 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
 .panel > .row.top { border-radius: 14px 14px 0 0; }
 .panel > .sizeRow { margin-top: 0; border-top: 0; border-radius: 0 0 14px 14px; }
 .panel .pLabel { padding: 18px 20px 8px; text-transform: none; letter-spacing: 0; font-size: 12.5px; font-weight: 600; }
-.panel .launch { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.panel .launch { grid-template-columns: repeat(2, minmax(0, 1fr)); }   /* four launchers: two by two */
 .panel .launchBtn { flex-direction: column; justify-content: center; gap: 7px; padding: 12px 6px 10px; text-align: center; }
 .panel .launchBtn > span { flex: none; max-width: 100%; }
 .panel .launchBtn b { font-size: 13px; }
@@ -2381,6 +2381,102 @@ html, body { touch-action: pan-x pan-y; }   /* no browser pinch-zoom: two finger
 .panel .snapRow small { display: block; color: var(--muted); font-size: 12px; }
 .panel .snapRow .btn { flex: none; }
 
+
+/* ======================================================================
+   Unscheduled events: floating cards, the sidebar list, the wire to the dial
+   ====================================================================== */
+.floaters { position: fixed; inset: 0; z-index: 4; pointer-events: none; }
+.hide-floaters .floaters, .simple .floaters, .nolabels .floaters, .clockOnly .floaters { display: none; }
+.fc {
+  position: absolute; display: flex; align-items: stretch; gap: 9px;
+  min-width: 96px; max-width: min(230px, 62vw); padding: 9px 12px 9px 9px;
+  transform: translate(-50%, -50%);
+  border-radius: 14px; border: 1px solid color-mix(in srgb, var(--c) 50%, var(--line));
+  background: color-mix(in srgb, var(--c) 13%, var(--panel));
+  box-shadow: 0 8px 24px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.05);
+  color: var(--text); font-size: 14px; line-height: 1.3;
+  pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab;
+  animation: fcIn .24s cubic-bezier(.2,.9,.3,1.2);
+}
+@keyframes fcIn { from { opacity: 0; transform: translate(-50%, -50%) scale(.82); } to { opacity: 1; transform: translate(-50%, -50%) scale(1); } }
+.fc:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.fcBar { flex: none; width: 4px; border-radius: 3px; background: var(--c); }
+.fcName { flex: 1; min-width: 0; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; align-self: center; }
+.fcRen { width: 100%; min-width: 120px; padding: 2px 4px; border: 1px solid var(--accent); border-radius: 6px; background: #0f1115; color: var(--text); font: inherit; outline: 0; user-select: text; -webkit-user-select: text; }
+.fcAct {
+  position: absolute; right: -6px; top: -31px; display: none; gap: 1px; padding: 3px;
+  border: 1px solid var(--line); border-radius: 999px; background: var(--panel); box-shadow: 0 4px 14px rgba(0,0,0,.5);
+}
+.fc:hover .fcAct, .fc:focus-within .fcAct { display: flex; }
+.fc.lifting .fcAct { display: none; }
+.fcBtn {
+  width: 28px; height: 28px; padding: 0; display: grid; place-items: center;
+  border: 0; border-radius: 50%; background: none; color: var(--muted); cursor: pointer;
+}
+.fcBtn:hover, .fcBtn:focus-visible { background: var(--panel-2); color: var(--text); }
+.fcBtn:focus-visible { outline: 2px solid var(--accent); }
+.fcBtn[data-a="del"]:hover { color: #ff9a9a; }
+.fcBtn[data-a="time"] { color: var(--accent); }
+.fc.lifting { z-index: 30; cursor: grabbing; pointer-events: none; animation: none; transform: translate(-50%, -50%) scale(1.05); box-shadow: 0 16px 38px rgba(0,0,0,.7); }
+.fc.ghost { position: fixed; opacity: .96; }
+body.dragCard, body.dragCard * { cursor: grabbing !important; user-select: none; -webkit-user-select: none; }
+body.dragCard .clock { outline: 1.5px dashed rgba(255,255,255,.22); outline-offset: calc(var(--size) * .16); }
+body.wiring .clock { outline-color: rgba(255,255,255,.55); }
+body.wiring .fc.lifting { border-color: var(--c); box-shadow: 0 0 0 2px var(--c), 0 16px 38px rgba(0,0,0,.7); }
+
+.wireSvg { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 25; pointer-events: none; display: none; overflow: visible; }
+body.wiring .wireSvg { display: block; }
+.wireBack { fill: none; stroke: rgba(0,0,0,.7); stroke-width: 6; stroke-linecap: round; }
+.wire { fill: none; stroke: var(--wc, #fff); stroke-width: 2.6; stroke-linecap: round; stroke-dasharray: 8 6; animation: wireFlow .6s linear infinite; }
+@keyframes wireFlow { to { stroke-dashoffset: -14; } }
+.wireDot { fill: var(--wc, #fff); stroke: #000; stroke-width: 2.5; }
+.wireTip {
+  position: fixed; z-index: 26; display: flex; flex-direction: column; gap: 1px; padding: 6px 11px 7px;
+  border-radius: 11px; border: 1px solid var(--c, #888); background: var(--panel); box-shadow: 0 8px 24px rgba(0,0,0,.6);
+  pointer-events: none; white-space: nowrap; font-variant-numeric: tabular-nums;
+}
+.wireTip[hidden] { display: none; }
+.wireTip b { font-size: 20px; letter-spacing: -.01em; }
+.wireTip small { color: var(--muted); font-size: 12px; }
+
+/* the sidebar list */
+.unsched { flex: none; margin-top: 8px; padding: 8px 0 2px; border-top: 1px solid var(--line); border-radius: 10px; transition: background .15s, box-shadow .15s; }
+.unsched.drop { background: rgba(255,255,255,.07); box-shadow: 0 0 0 2px var(--accent); }
+.usHead { display: flex; align-items: center; gap: 8px; padding: 0 2px 6px 6px; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .07em; }
+.usHead b { font-weight: 600; }
+.usCount { min-width: 18px; height: 18px; padding: 0 5px; display: inline-grid; place-items: center; border-radius: 9px; background: var(--panel-2); color: var(--text); font-size: 11px; letter-spacing: 0; }
+.usCount[hidden] { display: none; }
+.usAdd { margin-left: auto; width: 28px; height: 28px; padding: 0 0 2px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 50%; background: var(--panel); color: var(--text); font-size: 19px; line-height: 1; cursor: pointer; }
+.usAdd:hover, .usAdd:focus-visible { background: var(--panel-2); }
+.usAdd:focus-visible { outline: 2px solid var(--accent); }
+.usList { list-style: none; display: flex; flex-direction: column; gap: 3px; max-height: min(34vh, 320px); overflow-y: auto; }
+.us { position: relative; display: flex; align-items: center; gap: 7px; padding: 5px 4px 5px 2px; border-radius: 8px; font-size: 15px; background: rgba(255,255,255,.03); }
+.us:hover { background: rgba(255,255,255,.07); }
+.us.dragging { opacity: .35; }
+.usGrip { flex: none; width: 18px; display: grid; place-items: center; color: var(--muted); opacity: .55; cursor: grab; touch-action: none; }
+.us:hover .usGrip { opacity: 1; }
+.usDot { flex: none; width: 10px; height: 10px; border-radius: 50%; border: 2px dashed var(--c); }
+.usName { flex: 1; min-width: 0; overflow-wrap: anywhere; line-height: 1.25; color: var(--text); cursor: grab; border-radius: 4px; }
+.usName:focus-visible { outline: 2px solid var(--accent); }
+.usAct { flex: none; display: none; gap: 0; }
+.us:hover .usAct, .us:focus-within .usAct { display: flex; }
+.usAct .fcBtn { width: 26px; height: 26px; }
+.usNew { padding: 2px 0; }
+.usNew .txt { width: 100%; min-height: 34px; }
+.usEmpty { padding: 2px 6px 4px; color: var(--muted); font-size: 12.5px; }
+.usEmpty[hidden] { display: none; }
+.efGrp { display: flex; gap: 8px; }
+.fcTime .ftTitle { overflow-wrap: anywhere; font-size: 14px; }
+.fcTime .ftChips { display: flex; flex-wrap: wrap; gap: 6px; }
+@media (hover: none), (pointer: coarse) {
+  .fc .fcAct { display: flex; top: -44px; }
+  .fc.lifting .fcAct { display: none; }
+  .fcBtn { width: 36px; height: 36px; }
+  .usAct { display: flex; }
+  .usAct .fcBtn { width: 34px; height: 34px; }
+  .usGrip { width: 26px; align-self: stretch; }
+}
+@media (prefers-reduced-motion: reduce) { .fc { animation: none; } .wire { animation: none; } }
   </style>
 </head>
 <body>
@@ -2420,6 +2516,11 @@ html, body { touch-action: pan-x pan-y; }   /* no browser pinch-zoom: two finger
         <div class="tplQuickRow" id="tplQuickRow" hidden><span>Day</span><select id="tplQuick" aria-label="Template for today"></select><button type="button" class="btn" id="tplReset" hidden title="Put today back exactly as its template">Reset</button><button type="button" class="btn" id="tplQuickEdit" hidden title="Design this template">Template</button><small class="tplHint" id="tplQuickHint" hidden></small></div>
         <ul id="agList"></ul>
         <p class="agEmpty" id="agEmpty" hidden>Nothing planned yet.</p>
+        <div class="unsched" id="unsched" aria-label="Unscheduled events">
+          <div class="usHead"><b id="usTitle">Unscheduled</b><span class="usCount" id="usCount" hidden>0</span><button type="button" class="usAdd" id="usAdd" title="Jot an event with no time yet" aria-label="Add an unscheduled event">+</button></div>
+          <ul class="usList" id="usList" aria-labelledby="usTitle"></ul>
+          <p class="usEmpty" id="usEmpty">No time yet? Tap empty space on the screen, or press +, and just write it. Drag it onto the clock to set the time.</p>
+        </div>
         <button type="button" class="agAdd" id="agAdd">+ Add</button>
       </div>
     </section>
@@ -2429,6 +2530,9 @@ html, body { touch-action: pan-x pan-y; }   /* no browser pinch-zoom: two finger
   <div class="dragTip" id="dragTip" hidden></div>
   <div class="undo" id="undo" hidden><span id="undoMsg"></span><button type="button" id="undoBtn">Undo</button></div>
   <div class="hint" id="hint" hidden></div>
+  <div class="floaters" id="floaters" aria-label="Floating events"></div>
+  <svg class="wireSvg" id="wireSvg" aria-hidden="true"><path class="wireBack" id="wireBack"/><path class="wire" id="wirePath"/><circle class="wireDot" id="wireDot" r="6"/></svg>
+  <div class="wireTip" id="wireTip" hidden></div>
 
   <!-- life gauges (bottom left, can be hidden) -->
   <section class="gauges" id="gauges" aria-label="Life gauges">
@@ -2512,10 +2616,40 @@ html, body { touch-action: pan-x pan-y; }   /* no browser pinch-zoom: two finger
         <i class="ico g"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="12.5" height="12.5" rx="3"/><path d="M8 20h8.5a3.5 3.5 0 0 0 3.5-3.5V8"/></svg></i>
         <span><b>Templates</b><small id="setTplSub">Design your typical days</small></span><em aria-hidden="true">›</em>
       </button>
+      <button type="button" class="launchBtn" id="openUnsched" title="Unscheduled events">
+        <i class="ico p"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="11" height="8" rx="2.5"/><rect x="9.5" y="11" width="11" height="8" rx="2.5"/></svg></i>
+        <span><b>Unscheduled</b><small id="setUnschedSub">Events waiting for a time</small></span><em aria-hidden="true">›</em>
+      </button>
       <button type="button" class="launchBtn" id="openWeekPlanner" title="Week planner">
         <i class="ico o"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="16" rx="3"/><path d="M3.5 9.5h17M8 13h2M12 13h2M8 16.5h2M12 16.5h2"/></svg></i>
         <span><b>Week</b><small id="setWeekSub">Choose which template each day uses</small></span><em aria-hidden="true">›</em>
       </button>
+    </div>
+
+    <p class="pLabel">Unscheduled</p>
+    <div class="secList">
+      <details name="sec" class="sec" id="secLoose">
+        <summary><i class="ico p"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="11" height="8" rx="2.5"/><rect x="9.5" y="11" width="11" height="8" rx="2.5"/></svg></i><span><b>Floating events</b><small>Jot now, set the time later</small></span></summary>
+        <div class="body">
+        <p class="grp">Adding</p>
+        <div class="card">
+          <label class="row"><span>Tap empty space to add</span><input type="checkbox" class="sw" data-k="display.looseTap" /></label>
+          <div class="row col"><span>New ones start</span><div class="lvSeg" data-pick="display.looseNew" role="group" aria-label="Where a new unscheduled event starts"><button type="button" data-v="float">Floating</button><button type="button" data-v="list">In the list</button></div></div>
+          <label class="row"><span>Show floating cards</span><input type="checkbox" class="sw" data-k="display.vis.floaters" /></label>
+        </div>
+        <p class="grp">Wiring to the clock</p>
+        <div class="card">
+          <div class="row col"><span>A wired event becomes</span><div class="lvSeg" data-pick="display.looseWire" role="group" aria-label="What a wired event becomes"><button type="button" data-v="alarm">An alarm</button><button type="button" data-v="event">30 min event</button></div></div>
+          <p class="note">Drag a card onto the dial. Inside the ring is one half of the day, outside the ring is the other (see Events on the dial &gt; Placement). On the 24-hour dial there is only one.</p>
+        </div>
+        <p class="grp">Tidy</p>
+        <div class="card">
+          <div class="row pair"><button type="button" class="btn" id="looseDock">Move all to the list</button><button type="button" class="btn danger" id="looseClear">Delete all</button></div>
+          <p class="note" id="looseCount"></p>
+        </div>
+        <p class="note">Right-click an event on the clock (or hold it on a touch screen) and choose Detach to turn it back into a floating card. Floating events are not copied to Google Calendar until they have a time.</p>
+        </div>
+      </details>
     </div>
 
     <p class="pLabel">Appearance</p>
@@ -2783,7 +2917,8 @@ html, body { touch-action: pan-x pan-y; }   /* no browser pinch-zoom: two finger
       </header>
       <div class="eventSettingsBody" id="eventSettingsBody"></div>
       <footer class="eventSettingsFoot">
-        <button type="button" class="btn danger" id="eventSettingsDelete">Delete event</button>
+        <span class="efGrp"><button type="button" class="btn" id="eventSettingsDetach" title="Take it off the clock and keep it as a floating card">Detach</button>
+        <button type="button" class="btn danger" id="eventSettingsDelete">Delete event</button></span>
         <button type="button" class="btn pri" id="eventSettingsDone">Done</button>
       </footer>
     </div>
@@ -3017,6 +3152,7 @@ html, body { touch-action: pan-x pan-y; }   /* no browser pinch-zoom: two finger
     // plan.dates: one day's own pick (id or "none"); plan.weeks: week start day -> week plan id (or "none"); plan.defaultWeek: used when a week has none;
     // plan.days: the day's editable copy was made from {tpl, sig} (sig = what the copy looked like, to tell whether it was edited)
     labels: [], // {id,name,time,date,repeat,allDay,alarm,durationMinutes,durationDays,color,cat,...}
+    cards: [],  // unscheduled events {id,name,cat,pos,ev}: pos = {x,y} (0..1 of the window) while floating, null while parked in the sidebar list; ev = what it becomes once wired to the dial
     timers: [
       { id: "t5", minutes: 5, color: TIMER_COLORS[0] },
       { id: "t10", minutes: 10, color: TIMER_COLORS[1] },
@@ -3025,7 +3161,7 @@ html, body { touch-action: pan-x pan-y; }   /* no browser pinch-zoom: two finger
     stopwatch: { elapsedMs: 0, startedAt: 0, originAt: 0 },
     display: {
       digital: true, countdown: true, smoothSeconds: true, keepAwake: false,
-      labelOrder: "category", hiddenCats: [], agendaCollapsed: false, gaugesCollapsed: true, vis: { alarms: true, reminders: true, eventList: true, nextEvent: true, timers: true, stopwatch: true, gauges: true }, timerElapsedArc: true, fillArcs: false, insideHalf: "am", amLine: "dashed", pmLine: "solid", liveMode: "duration", liveSecs: 10, liveSpeed: 1, liveStrength: "medium", livePillars: true, liveArc: true, liveList: true, showPast: false, hidePast: false, dial24: false, numbers12: false, numbers24: true, ampm24: false, pillsOnHover: false, clockSize: 0, stopwatchColor: "#7b9cff",
+      labelOrder: "category", hiddenCats: [], agendaCollapsed: false, gaugesCollapsed: true, vis: { alarms: true, reminders: true, eventList: true, nextEvent: true, timers: true, stopwatch: true, gauges: true, floaters: true }, looseTap: true, looseNew: "float", looseWire: "alarm", timerElapsedArc: true, fillArcs: false, insideHalf: "am", amLine: "dashed", pmLine: "solid", liveMode: "duration", liveSecs: 10, liveSpeed: 1, liveStrength: "medium", livePillars: true, liveArc: true, liveList: true, showPast: false, hidePast: false, dial24: false, numbers12: false, numbers24: true, ampm24: false, pillsOnHover: false, clockSize: 0, stopwatchColor: "#7b9cff",
     },
   };
   const SOUNDS = [["bell", "Bell"], ["soft", "Soft notes"], ["beep", "Beeps"], ["chirp", "Chirp"], ["low", "Low gong"], ["file", "My file"]];
@@ -3042,6 +3178,7 @@ html, body { touch-action: pan-x pan-y; }   /* no browser pinch-zoom: two finger
   const tm   = (v, d) => (typeof v === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(v) ? v : d);
   const col  = (v, d) => (typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v) ? v : d);
   const timestamp = (v) => typeof v === "number" && isFinite(v) && v > 0 && v <= 8640000000000000 ? v : 0;
+  const isRec = (v) => !!v && typeof v === "object" && !Array.isArray(v);   // (isObj, further down, does not exist yet when the settings are first read)
 
   /* Dashboard areas from "Designing Your Life". Each gauge belongs to one; "other" is for categories that are not one of the four. */
   const GAUGE_DOMAINS = {
@@ -3150,6 +3287,28 @@ html, body { touch-action: pan-x pan-y; }   /* no browser pinch-zoom: two finger
       chime: bool(l && l.chime, true),
     }));
     out.labels.forEach(clampToDay);
+    const seenCard = new Set();
+    out.cards = (Array.isArray(c.cards) ? c.cards : []).filter((k) => isRec(k)).slice(0, 60).map((k) => {
+      const e = isRec(k.ev) ? k.ev : {}, p = isRec(k.pos) && typeof k.pos.x === "number" && typeof k.pos.y === "number" ? k.pos : null;
+      let id = str(k.id, "", 40) || uid();
+      while (seenCard.has(id)) id = uid();
+      seenCard.add(id);
+      return {
+        id,
+        name: str(k.name, "Event", MAX_NAME) || "Event",
+        cat: out.categories.some((x) => x.id === k.cat) ? k.cat : "",
+        pos: p ? { x: Math.round(num(p.x, 0, 1, 0.5) * 10000) / 10000, y: Math.round(num(p.y, 0, 1, 0.5) * 10000) / 10000 } : null,
+        // null for a card jotted down fresh; set when it came from an event (Detach), so wiring it back restores that event's options
+        ev: isRec(k.ev) ? {
+          alarm: bool(e.alarm, true),
+          durationMinutes: Math.round(num(e.durationMinutes, 1, 10080, 30)),
+          reminder: bool(e.reminder, false),
+          windowMin: Math.round(num(e.windowMin, 5, 719, 60)),
+          chime: bool(e.chime, true),
+          sound: pickSound(e.sound, "default"),
+        } : null,
+      };
+    });
     if (Array.isArray(c.timers)) {
       out.timers = c.timers.slice(0, 8).map((t, i) => ({
         id: str(t && t.id, uid(), 20) || uid(),
@@ -3187,6 +3346,9 @@ html, body { touch-action: pan-x pan-y; }   /* no browser pinch-zoom: two finger
       numbers24: bool(d.numbers24, D.display.numbers24),
       ampm24: bool(d.ampm24, D.display.ampm24),
       pillsOnHover: bool(d.pillsOnHover, D.display.pillsOnHover),
+      looseTap: bool(d.looseTap, D.display.looseTap),
+      looseNew: ["float", "list"].includes(d.looseNew) ? d.looseNew : D.display.looseNew,
+      looseWire: ["alarm", "event"].includes(d.looseWire) ? d.looseWire : D.display.looseWire,
       // the zoom (-100..100, shown as 0-100%) is part of the synced settings. Data saved before that keeps this browser's old size.
       clockSize: d.clockSize === undefined ? legacyClockSize() : Math.round(num(d.clockSize, -100, 100, 0)),
       liveMode: ["duration", "timed", "off"].includes(d.liveMode) ? d.liveMode : D.display.liveMode,
@@ -4722,7 +4884,7 @@ html, body { touch-action: pan-x pan-y; }   /* no browser pinch-zoom: two finger
 
   /* ---- drag a label around the dial ---- */
   const dragTip = $("#dragTip");
-  let drag = null;
+  let drag = null, cardDrag = null;   // cardDrag: an unscheduled card being dragged (see "Unscheduled events")
   marksEl.addEventListener("pointerdown", (e) => {
     const pill = e.target.closest(".mark");
     const n = pill && labelNodes.find((x) => x.pill === pill);
@@ -5357,7 +5519,7 @@ html, body { touch-action: pan-x pan-y; }   /* no browser pinch-zoom: two finger
     return { k, steps, r, a: (k / steps) * 360, m, dial24, times, next };
   }
   document.addEventListener("pointermove", (e) => {
-    if (e.pointerType === "touch" || drag || tailDrag || state.simpleView || document.body.classList.contains("clockOnly") || !state.showLabels || !quick.hidden) return chipHide();
+    if (e.pointerType === "touch" || drag || tailDrag || cardDrag || state.simpleView || document.body.classList.contains("clockOnly") || !state.showLabels || !quick.hidden) return chipHide();
     const t = e.target;
     if (t.closest && t.closest(".addChip")) return chipKeep();   // pointer is on the label itself: leave it be
     if (t.closest && t.closest(".panel, .lwin, .controls, .side, .quick, .undo")) return chipHide();
@@ -6799,6 +6961,7 @@ html, body { touch-action: pan-x pan-y; }   /* no browser pinch-zoom: two finger
     renderLabelList();
     renderTimerList();
     renderTemplates();
+    if (typeof renderCards === "function") renderCards();
     syncWake();
     if (typeof visReady !== "undefined" && visReady) applyVis();
   }
@@ -6820,6 +6983,7 @@ html, body { touch-action: pan-x pan-y; }   /* no browser pinch-zoom: two finger
     const out = $(`[data-out="${el.dataset.k}"]`);
     if (out) out.textContent = fmtOut(el.dataset.k, v);
     if (el.dataset.k === "simpleView") applyView();
+    if (el.dataset.k === "display.vis.floaters") applyVis();
     if (el.dataset.k === "display.fillArcs") layoutLabels();
     if (el.dataset.k === "display.pillsOnHover") applyView();
     if (el.dataset.k.startsWith("display.live")) { applyLiveFx(); updatePastEventDim(clockNow()); }
@@ -7286,7 +7450,7 @@ html, body { touch-action: pan-x pan-y; }   /* no browser pinch-zoom: two finger
   function hideEventMenu() { if (!evMenu.hidden) { evMenu.hidden = true; evMenuCtx = null; } }
   function showEventMenu(x, y, id, rename, anchor, touch = false) {
     if (!state.labels.some((l) => l.id === id)) return;
-    evMenu.innerHTML = '<button type="button" role="menuitem" data-a="rename">Rename</button><button type="button" role="menuitem" data-a="settings">Settings</button><button type="button" role="menuitem" data-a="delete" class="danger">Delete</button>';
+    evMenu.innerHTML = '<button type="button" role="menuitem" data-a="rename">Rename</button><button type="button" role="menuitem" data-a="settings">Settings</button><button type="button" role="menuitem" data-a="detach">Detach</button><button type="button" role="menuitem" data-a="delete" class="danger">Delete</button>';
     evMenuCtx = { id, rename, anchor, at: touch ? performance.now() : -1e9 };
     evMenu.hidden = false;
     const w = evMenu.offsetWidth, h = evMenu.offsetHeight;
@@ -7301,6 +7465,7 @@ html, body { touch-action: pan-x pan-y; }   /* no browser pinch-zoom: two finger
     hideEventMenu();
     if (b.dataset.a === "rename") { if (rename) rename(); }
     else if (b.dataset.a === "settings") openEventSettings(id, anchor);
+    else if (b.dataset.a === "detach") detachEvent(id);
     else deleteEvent(id);
   });
   evMenu.addEventListener("keydown", (e) => {
@@ -7622,6 +7787,7 @@ html, body { touch-action: pan-x pan-y; }   /* no browser pinch-zoom: two finger
     { group: "Lists and readouts" },
     { id: "eventList", label: "Event list",     sub: "Today's events",                get: () => state.display.vis.eventList,      set: (v) => { state.display.vis.eventList = v; } },
     { id: "nextEvent", label: "Next event",     sub: "The line under the time",       get: () => state.display.vis.nextEvent,      set: (v) => { state.display.vis.nextEvent = v; } },
+    { id: "floaters",  label: "Floating events", sub: "Unscheduled cards on the screen", get: () => state.display.vis.floaters,      set: (v) => { state.display.vis.floaters = v; } },
     { group: "Tools" },
     { id: "timers",    label: "Timers",         sub: "Countdown buttons",             get: () => state.display.vis.timers,         set: (v) => { state.display.vis.timers = v; } },
     { id: "stopwatch", label: "Stopwatch",      sub: "",                              get: () => state.display.vis.stopwatch,      set: (v) => { state.display.vis.stopwatch = v; } },
@@ -7683,6 +7849,7 @@ html, body { touch-action: pan-x pan-y; }   /* no browser pinch-zoom: two finger
     b.toggle("hide-timers", !v.timers);
     b.toggle("hide-stopwatch", !v.stopwatch);
     b.toggle("hide-gauges", !v.gauges);
+    b.toggle("hide-floaters", !v.floaters);
     if (!v.gauges) { closeGaugePop(); document.documentElement.style.setProperty("--gaugeH", "0px"); } else applyGaugesCollapsed();
     applyDone();                       // alarms are hidden or brought back on the clock here
     applyView();
@@ -8281,7 +8448,7 @@ html, body { touch-action: pan-x pan-y; }   /* no browser pinch-zoom: two finger
   ["pointerup", "pointercancel"].forEach((t) => addEventListener(t, () => { pointerDownAt = 0; }, true));
   addEventListener("input", () => { lastInputAt = Date.now(); }, true);
   // mid-gesture: dragging a pill or handle or gauge, holding a slider, typing. Incoming changes wait for a calm moment.
-  const editingBusy = () => !!(drag || tailDrag || gDrag) || (pointerDownAt && Date.now() - pointerDownAt < 10000) || Date.now() - lastInputAt < 1200;
+  const editingBusy = () => !!(drag || tailDrag || gDrag || cardDrag) || (pointerDownAt && Date.now() - pointerDownAt < 10000) || Date.now() - lastInputAt < 1200;
 
   function receive(kind, json) {
     if (typeof json !== "string" || json === liveSeen[kind]) return;
@@ -8371,6 +8538,444 @@ html, body { touch-action: pan-x pan-y; }   /* no browser pinch-zoom: two finger
     if (document.visibilityState === "visible") { pullStorage(); applyPending(true); }
     else flushSave();
   });
+
+  /* ------------------------------------------------------------------ *
+   *  Unscheduled events ("floating cards")
+   *
+   *  A card is an event that has no time yet. It lives in one of two places:
+   *    - floating: anywhere on the screen outside the clock (state.cards[].pos = {x, y}, fractions of the window)
+   *    - parked:   in the "Unscheduled" list in the sidebar (pos = null)
+   *  Add one by tapping empty space (or N, or the + in the sidebar). Wire it to the clock by dragging it onto the dial:
+   *  a wire follows it to the tick it will land on. Inside the ring is one half of the day and outside the ring the other,
+   *  exactly like the arcs (Settings > Events on the dial > Placement); on the 24-hour dial there is only one.
+   *  The new event is an alarm (or a 30 min event, see settings); from there it is an ordinary event.
+   *  Detach (right-click an event, or its settings) turns an event back into a card that remembers all its options.
+   *  Cards are part of the synced settings (state.cards), so they follow you to every device.
+   * ------------------------------------------------------------------ */
+  const floatersEl = $("#floaters"), wireSvg = $("#wireSvg"), wirePath = $("#wirePath"), wireBack = $("#wireBack"), wireDot = $("#wireDot"), wireTip = $("#wireTip");
+  const usBox = $("#unsched"), usList = $("#usList"), usEmpty = $("#usEmpty"), usCount = $("#usCount"), usAddBtn = $("#usAdd");
+  const MAX_CARDS = 60;
+  const ZONE_OUT = 66;              // the drop zone around the dial, in dial units (the rim is 50): a little beyond the hour numbers
+  const CARD_ICON = {
+    time: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
+    dock: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg>',
+    float: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-8 8"/><path d="M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/></svg>',
+    del: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+    grip: '<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>',
+  };
+  const cardOf = (id) => state.cards.find((k) => k.id === id);
+  const looseHidden = () => state.simpleView || !state.showLabels || document.body.classList.contains("clockOnly");
+  const typing = () => !!document.activeElement && !!document.activeElement.closest && !!document.activeElement.closest(".fcRen, .usNew");
+
+  /* ---- cards: create, change, remove ---- */
+  function addCard({ name, cat = "", pos = null }) {
+    name = String(name || "").trim().slice(0, MAX_NAME);
+    if (!name) return null;
+    if (state.cards.length >= MAX_CARDS) { toast(`${MAX_CARDS} unscheduled events is the max`); return null; }
+    const k = { id: uid(), name, cat: state.categories.some((c) => c.id === cat) ? cat : "", pos, ev: null };
+    state.cards.push(k);
+    renderCards(); save();
+    pushUndo(`Added: ${k.name}`, () => { state.cards = state.cards.filter((x) => x !== k); renderCards(); save(); });
+    return k;
+  }
+  function removeCard(k, label = "Removed") {
+    const i = state.cards.indexOf(k);
+    if (i < 0) return;
+    state.cards.splice(i, 1);
+    closeCardPops();
+    renderCards(); save();
+    pushUndo(`${label}: ${k.name}`, () => { state.cards.splice(Math.min(i, state.cards.length), 0, k); renderCards(); save(); });
+  }
+  function moveCard(k, pos) {   // pos = {x,y} floats it there, null parks it in the list
+    k.pos = pos ? { x: Math.round(clamp(pos.x, 0.02, 0.98) * 10000) / 10000, y: Math.round(clamp(pos.y, 0.03, 0.97) * 10000) / 10000 } : null;
+    renderCards(); save();
+  }
+  /* wire a card to the dial: it becomes a real event for today and the card is gone (Undo brings it back) */
+  function scheduleCard(k, time) {
+    const ev = k.ev || { alarm: state.display.looseWire !== "event", durationMinutes: 30, reminder: false, windowMin: 60, chime: true, sound: "default" };
+    const l = createLabel({ time, name: k.name, cat: k.cat, alarm: ev.alarm, durationMinutes: ev.durationMinutes, reminder: ev.reminder, windowMin: ev.windowMin, chime: ev.chime, sound: ev.sound });
+    if (!l) return false;   // the day is full: the card stays
+    const i = state.cards.indexOf(k);
+    if (i >= 0) state.cards.splice(i, 1);
+    closeCardPops();
+    renderCards(); save();
+    pushUndo(`${k.name} set to ${fmt12(time)}`, () => {
+      state.labels = state.labels.filter((x) => x !== l);
+      state.cards.splice(Math.min(Math.max(i, 0), state.cards.length), 0, k);
+      buildFace(); renderLabelList(); renderCards(); save();
+    });
+    return true;
+  }
+  /* the other way: take an event off the clock and keep it as a floating card, peeling off at the angle it had on the dial */
+  function detachEvent(id) {
+    const i = state.labels.findIndex((x) => x.id === id);
+    if (i < 0) return;
+    if (state.labels[i].tpl) return toast("Template events cannot be detached");
+    if (state.cards.length >= MAX_CARDS) return toast(`${MAX_CARDS} unscheduled events is the max`);
+    const l = state.labels[i], wasDone = doneState.ids[id];
+    const k = { id: uid(), name: l.name, cat: l.cat, pos: null, ev: { alarm: !!l.alarm, durationMinutes: l.durationMinutes, reminder: !!l.reminder, windowMin: l.windowMin, chime: !!l.chime, sound: l.sound } };
+    const D = dialMin(), a = (((toMin(l.time) % D) + D) % D) / D * 360;
+    k.pos = spotNearAngle(a) || freeSpot();
+    state.labels.splice(i, 1);
+    delete doneState.ids[id]; saveDone();
+    if (eventSettingsId === id) closeEventSettings();
+    state.cards.push(k);
+    buildFace(); renderLabelList(); renderCards(); save();
+    if (!k.pos) toast("No room on the screen: it is in the Unscheduled list");
+    pushUndo(`Detached: ${l.name || "event"}`, () => {
+      state.cards = state.cards.filter((x) => x !== k);
+      state.labels.splice(Math.min(i, state.labels.length), 0, l);
+      if (wasDone) doneState.ids[id] = wasDone;
+      saveDone(); buildFace(); renderLabelList(); renderCards(); save();
+    });
+  }
+  const dialGeom = () => { const rc = clockEl.getBoundingClientRect(); return { cx: rc.left + rc.width / 2, cy: rc.top + rc.height / 2, W: rc.width }; };
+  const outsideDial = (x, y) => { const g = dialGeom(); return Math.hypot(x - g.cx, y - g.cy) / g.W * 100 > ZONE_OUT + 6; };
+  const CARD_W = 190, CARD_H = 56;
+  const roomAt = (x, y) => x >= CARD_W / 2 + 6 && x <= innerWidth - CARD_W / 2 - 6 && y >= CARD_H / 2 + 6 && y <= innerHeight - CARD_H / 2 - 6;
+  const clearOfCards = (x, y, except) => state.cards.every((o) => o === except || !o.pos || Math.hypot(o.pos.x * innerWidth - x, o.pos.y * innerHeight - y) > 70);
+  // the nearest spot to a direction on the dial that is on screen, off the dial and not on top of another card (as fractions)
+  function spotNearAngle(a) {
+    const g = dialGeom(), R = g.W * (ZONE_OUT + 8) / 100;
+    for (let d = 0; d <= 180; d += 12) for (const sgn of d ? [1, -1] : [1]) {
+      const r = ((a + sgn * d) * Math.PI) / 180, x = g.cx + Math.sin(r) * R, y = g.cy - Math.cos(r) * R;
+      if (roomAt(x, y) && clearOfCards(x, y)) return { x: x / innerWidth, y: y / innerHeight };
+    }
+    return null;
+  }
+  function freeSpot() {   // any quiet place outside the dial, starting at the right-hand margin
+    for (const fx of [0.92, 0.08, 0.84, 0.16, 0.5]) for (let fy = 0.14; fy <= 0.9; fy += 0.08) {
+      const x = fx * innerWidth, y = fy * innerHeight;
+      if (roomAt(x, y) && outsideDial(x, y) && clearOfCards(x, y) && !(x < 310 && fx < 0.5)) return { x: fx, y: fy };
+    }
+    return null;
+  }
+  const lab = (el, text) => { el.title = text; el.setAttribute("aria-label", text); };
+  const catName = (k) => { const c = state.categories.find((x) => x.id === k.cat); return c ? c.name : ""; };
+
+  /* ---- drawing ---- */
+  let renderAgain = false;
+  function renderCards() {
+    if (typing() || cardDrag) { renderAgain = true; return; }
+    renderAgain = false;
+    const floating = state.cards.filter((k) => k.pos), parked = state.cards.filter((k) => !k.pos);
+    floatersEl.textContent = "";
+    floating.forEach((k) => {
+      const el = mkEl("div", "fc", `<span class="fcBar" aria-hidden="true"></span><span class="fcName"></span><span class="fcAct"><button type="button" class="fcBtn" data-a="time">${CARD_ICON.time}</button><button type="button" class="fcBtn" data-a="dock">${CARD_ICON.dock}</button><button type="button" class="fcBtn" data-a="del">${CARD_ICON.del}</button></span>`);
+      el.dataset.id = k.id; el.tabIndex = 0; el.setAttribute("role", "group");
+      el.style.setProperty("--c", eventColor(k));
+      $(".fcName", el).textContent = k.name;
+      el.setAttribute("aria-label", `Unscheduled: ${k.name}. Drag onto the clock to set a time. Press Enter to choose a time, arrow keys to move, Delete to remove.`);
+      lab($('[data-a="time"]', el), "Set a time"); lab($('[data-a="dock"]', el), "Move to the list"); lab($('[data-a="del"]', el), "Delete");
+      floatersEl.appendChild(el);
+      placeCard(el, k);
+    });
+    usList.textContent = "";
+    parked.forEach((k) => {
+      const li = mkEl("li", "us", `<span class="usGrip" title="Drag onto the clock to set a time" aria-hidden="true">${CARD_ICON.grip}</span><span class="usDot" aria-hidden="true"></span><span class="usName" tabindex="0"></span><span class="usAct"><button type="button" class="fcBtn" data-a="time">${CARD_ICON.time}</button><button type="button" class="fcBtn" data-a="float">${CARD_ICON.float}</button><button type="button" class="fcBtn" data-a="del">${CARD_ICON.del}</button></span>`);
+      li.dataset.id = k.id; li.style.setProperty("--c", eventColor(k));
+      const nm = $(".usName", li); nm.textContent = k.name;
+      nm.title = "Double-click to rename";
+      const cn = catName(k); if (cn) li.title = cn;
+      lab($('[data-a="time"]', li), `Set a time for ${k.name}`); lab($('[data-a="float"]', li), "Float it on the screen"); lab($('[data-a="del"]', li), `Delete ${k.name}`);
+      usList.appendChild(li);
+    });
+    const n = state.cards.length;
+    usCount.textContent = String(n); usCount.hidden = !n;
+    usEmpty.hidden = parked.length > 0;
+    usEmpty.textContent = n ? `${n === 1 ? "It is" : "They are"} floating on the screen. Drag ${n === 1 ? "it" : "them"} onto the clock to set a time.` : "No time yet? Tap empty space on the screen, or press +, and just write it. Drag it onto the clock to set the time.";
+    const sub = $("#setUnschedSub"), cnt = $("#looseCount");
+    if (sub) sub.textContent = n ? `${n} waiting for a time` : "Events waiting for a time";
+    if (cnt) cnt.textContent = n ? `${floating.length} floating, ${parked.length} in the list.` : "Nothing is waiting.";
+  }
+  function placeCard(el, k) {   // a card's position is the centre of the card, as a fraction of the window; it is kept on screen
+    const w = el.offsetWidth, h = el.offsetHeight;
+    el.style.left = `${Math.round(clamp(k.pos.x * innerWidth, w / 2 + 4, Math.max(w / 2 + 4, innerWidth - w / 2 - 4)))}px`;
+    el.style.top = `${Math.round(clamp(k.pos.y * innerHeight, h / 2 + 4, Math.max(h / 2 + 4, innerHeight - h / 2 - 4)))}px`;
+  }
+  addEventListener("resize", () => { if (!cardDrag) $$(".fc", floatersEl).forEach((el) => { const k = cardOf(el.dataset.id); if (k && k.pos) placeCard(el, k); }); });
+
+  /* ---- renaming in place ---- */
+  function renameCard(nameEl, k) {
+    if (nameEl.querySelector("input")) return;
+    const input = mkEl("input", "fcRen"); input.type = "text"; input.maxLength = MAX_NAME; input.value = k.name; input.setAttribute("aria-label", "Event name");
+    nameEl.textContent = ""; nameEl.appendChild(input);
+    input.focus(); input.select();
+    let done = false;
+    const finish = (save_) => {
+      if (done) return; done = true;
+      const v = input.value.trim().slice(0, MAX_NAME);
+      if (save_ && v && v !== k.name) { k.name = v; save(); }
+      renderAgain = false;
+      input.remove(); renderCards();
+    };
+    input.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Enter") { e.preventDefault(); finish(true); } else if (e.key === "Escape") { e.preventDefault(); finish(false); } });
+    input.addEventListener("blur", () => finish(true));
+    input.addEventListener("pointerdown", (e) => e.stopPropagation());
+  }
+
+  /* ---- dragging a card (floating or from the list): onto the dial = wire it, onto the list = park it, anywhere else = leave it there ---- */
+  const dialSpotAt = (x, y) => {
+    const g = dialGeom(), dx = x - g.cx, dy = y - g.cy, r = Math.hypot(dx, dy) / g.W * 100;
+    if (r > ZONE_OUT) return null;
+    const dial24 = !!state.display.dial24, steps = dial24 ? 288 : 144;
+    const deg = ((Math.atan2(dx, -dy) * 180) / Math.PI + 360) % 360;
+    const k = Math.round((deg / 360) * steps) % steps, m = k * 5, a = (k / steps) * 360;
+    let half, t;
+    if (dial24) { t = m; half = m < 720 ? "am" : "pm"; }
+    else {
+      const outside = r >= 48.2;   // the ring of ticks: inside it is the half the dial keeps inside, outside it the other one
+      half = outside ? (state.display.insideHalf === "am" ? "pm" : "am") : state.display.insideHalf;
+      t = half === "am" ? m : m + 720;
+    }
+    return { time: fmtHM(t), half, a, ex: g.cx + Math.sin((a * Math.PI) / 180) * 0.482 * g.W, ey: g.cy - Math.cos((a * Math.PI) / 180) * 0.482 * g.W };
+  };
+  function startCardPress(e, k, el, from) {
+    if (e.button > 0 || cardDrag || drag || tailDrag || !e.isPrimary) return;
+    if (e.target.closest("button, input, .fcRen")) return;
+    if (from === "list" && e.pointerType === "touch" && !e.target.closest(".usGrip")) return;   // on a touch screen only the grip drags, so the list can still scroll
+    const rc = el.getBoundingClientRect();
+    cardDrag = { k, el, from, x0: e.clientX, y0: e.clientY, ox: from === "float" ? e.clientX - (rc.left + rc.width / 2) : 0, oy: from === "float" ? e.clientY - (rc.top + rc.height / 2) : 0, started: false, mv: null, spot: null, dock: false, touch: e.pointerType === "touch" };
+    addEventListener("pointermove", cardMove);
+    addEventListener("pointerup", cardEnd);
+    addEventListener("pointercancel", cardEnd);
+    addEventListener("keydown", cardKey, true);
+  }
+  function cardMove(e) {
+    const d = cardDrag;
+    if (!d) return;
+    if (!d.started) {
+      if (Math.hypot(e.clientX - d.x0, e.clientY - d.y0) < (d.touch ? 8 : 4)) return;
+      d.started = true;
+      closeCardPops(); hideEventMenu();
+      if (d.from === "list" && document.body.classList.contains("drawerLeft")) $("#scrim").click();   // narrow screens: get the drawer out of the way so the clock is in view
+      if (d.from === "float") { d.mv = d.el; d.el.classList.add("lifting"); }
+      else {
+        d.mv = mkEl("div", "fc ghost lifting", `<span class="fcBar" aria-hidden="true"></span><span class="fcName"></span>`);
+        $(".fcName", d.mv).textContent = d.k.name; d.mv.style.setProperty("--c", eventColor(d.k));
+        document.body.appendChild(d.mv); d.el.classList.add("dragging");
+      }
+      document.body.classList.add("dragCard");
+    }
+    e.preventDefault();
+    const x = e.clientX - d.ox, y = e.clientY - d.oy;
+    d.mv.style.left = `${x}px`; d.mv.style.top = `${y}px`;
+    d.spot = dialSpotAt(e.clientX, e.clientY);
+    const c = eventColor(d.k);
+    if (d.spot) {
+      const s = d.spot, sag = Math.min(70, Math.hypot(s.ex - x, s.ey - y) * 0.2);
+      const path = `M${x},${y} C${x + (s.ex - x) * 0.25},${y + (s.ey - y) * 0.25 + sag} ${s.ex - (s.ex - x) * 0.25},${s.ey - (s.ey - y) * 0.25 + sag} ${s.ex},${s.ey}`;
+      wirePath.setAttribute("d", path); wireBack.setAttribute("d", path);
+      wireDot.setAttribute("cx", s.ex); wireDot.setAttribute("cy", s.ey);
+      wireSvg.style.setProperty("--wc", c);
+      wireTip.innerHTML = `<b></b><small></small>`;
+      $("b", wireTip).textContent = fmt12(s.time);
+      $("small", wireTip).textContent = `Release to set ${d.k.ev ? (d.k.ev.alarm ? "an alarm" : "the event") : state.display.looseWire === "event" ? "a 30 min event" : "an alarm"}`;
+      wireTip.style.setProperty("--c", c);
+      wireTip.hidden = false;
+      const tw = wireTip.offsetWidth, th = wireTip.offsetHeight;
+      wireTip.style.left = `${clamp(e.clientX + 18, 6, innerWidth - tw - 6)}px`;
+      wireTip.style.top = `${clamp(e.clientY - th - 14, 6, innerHeight - th - 6)}px`;
+      document.body.classList.add("wiring");
+    } else {
+      document.body.classList.remove("wiring"); wireTip.hidden = true;
+      d.mv.style.pointerEvents = "none";
+      const under = document.elementFromPoint(e.clientX, e.clientY);
+      d.dock = !!under && !!under.closest && (!!under.closest("#unsched") || (d.from === "float" && !!under.closest("#agenda")));
+      usBox.classList.toggle("drop", d.dock);
+    }
+  }
+  function cardKey(e) {
+    if (e.key === "Escape" && cardDrag) { e.preventDefault(); e.stopPropagation(); cardEnd(e, true); }
+  }
+  let lastCardDrag = 0;
+  function cardEnd(e, cancelled) {
+    const d = cardDrag;
+    if (!d) return;
+    removeEventListener("pointermove", cardMove); removeEventListener("pointerup", cardEnd); removeEventListener("pointercancel", cardEnd); removeEventListener("keydown", cardKey, true);
+    cardDrag = null;
+    document.body.classList.remove("dragCard", "wiring"); wireTip.hidden = true; usBox.classList.remove("drop");
+    d.el.classList.remove("lifting", "dragging");
+    if (d.mv && d.mv !== d.el) d.mv.remove();
+    if (!d.started) { if (d.from === "float" && e.type === "pointerup") d.el.focus({ preventScroll: true }); return; }
+    lastCardDrag = performance.now();
+    if (cancelled === true || e.type === "pointercancel") { renderCards(); return; }
+    if (d.spot) { if (!scheduleCard(d.k, d.spot.time)) renderCards(); return; }
+    if (d.dock) { moveCard(d.k, null); return; }
+    const x = e.clientX - d.ox, y = e.clientY - d.oy;
+    moveCard(d.k, { x: x / innerWidth, y: y / innerHeight });
+  }
+  floatersEl.addEventListener("pointerdown", (e) => { const el = e.target.closest(".fc"), k = el && cardOf(el.dataset.id); if (k) startCardPress(e, k, el, "float"); });
+  usList.addEventListener("pointerdown", (e) => { const el = e.target.closest(".us"), k = el && cardOf(el.dataset.id); if (k) startCardPress(e, k, el, "list"); });
+
+  /* ---- buttons, double-click to rename, keyboard ---- */
+  function cardAction(a, k, anchor) {
+    if (a === "del") removeCard(k);
+    else if (a === "dock") moveCard(k, null);
+    else if (a === "float") { const p = freeSpot(); if (p) moveCard(k, p); else toast("No room on the screen"); }
+    else if (a === "time") openTimePop(k, anchor);
+  }
+  floatersEl.addEventListener("click", (e) => { const b = e.target.closest("[data-a]"), el = e.target.closest(".fc"), k = el && cardOf(el.dataset.id); if (b && k) cardAction(b.dataset.a, k, el); });
+  usList.addEventListener("click", (e) => { const b = e.target.closest("[data-a]"), el = e.target.closest(".us"), k = el && cardOf(el.dataset.id); if (b && k) cardAction(b.dataset.a, k, b); });
+  floatersEl.addEventListener("dblclick", (e) => { const el = e.target.closest(".fc"), k = el && cardOf(el.dataset.id); if (k && !e.target.closest("button")) renameCard($(".fcName", el), k); });
+  usList.addEventListener("dblclick", (e) => { const nm = e.target.closest(".usName"), li = e.target.closest(".us"), k = li && cardOf(li.dataset.id); if (nm && k) renameCard(nm, k); });
+  floatersEl.addEventListener("keydown", (e) => {
+    const el = e.target.closest(".fc"), k = el && cardOf(el.dataset.id);
+    if (!k || e.target.closest("button, input")) return;
+    const step = (e.shiftKey ? 40 : 10), mv = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key];
+    if (mv) { e.preventDefault(); k.pos = { x: clamp(k.pos.x + mv[0] / innerWidth, 0.02, 0.98), y: clamp(k.pos.y + mv[1] / innerHeight, 0.03, 0.97) }; placeCard(el, k); save(); }
+    else if (e.key === "Enter") { e.preventDefault(); openTimePop(k, el); }
+    else if (e.key === "F2") { e.preventDefault(); renameCard($(".fcName", el), k); }
+    else if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); removeCard(k); }
+  });
+  usList.addEventListener("keydown", (e) => {
+    const nm = e.target.closest(".usName"), li = e.target.closest(".us"), k = li && cardOf(li.dataset.id);
+    if (!nm || !k) return;
+    if (e.key === "Enter") { e.preventDefault(); openTimePop(k, li); }
+    else if (e.key === "F2") { e.preventDefault(); renameCard(nm, k); }
+    else if (e.key === "Delete") { e.preventDefault(); removeCard(k); }
+  });
+
+  /* ---- the "set a time" pop-up: for precise times, keyboards, and anyone who would rather not drag ---- */
+  const tpop = mkEl("div", "quick fcTime");
+  tpop.id = "fcTime"; tpop.hidden = true; tpop.setAttribute("role", "dialog"); tpop.setAttribute("aria-label", "Set a time");
+  tpop.innerHTML = '<div class="evForm"><div class="ftTitle"><b></b></div><label class="evField"><span>Time</span><div class="t12" data-f="time" aria-label="Time"></div></label><div class="ftChips" role="group" aria-label="Quick times"><button type="button" class="qc" data-in="15">in 15 min</button><button type="button" class="qc" data-in="30">in 30 min</button><button type="button" class="qc" data-in="60">in 1 h</button><button type="button" class="qc" data-in="120">in 2 h</button></div></div><div class="qAct"><span class="evHint">Enter to set</span><button type="button" class="btn" data-a="cancel">Cancel</button><button type="button" class="btn pri" data-a="set">Set</button></div>';
+  document.body.appendChild(tpop);
+  const tpTime = $('[data-f="time"]', tpop);
+  initT12(tpTime);
+  let tpCard = null;
+  function closeTimePop() { tpop.hidden = true; tpCard = null; }
+  function closeCardPops() { closeTimePop(); closeNewCard(); }
+  function openTimePop(k, anchor) {
+    closeCardPops(); hideEventMenu();
+    tpCard = k;
+    $(".ftTitle b", tpop).textContent = k.name;
+    tpTime.value = nextFive();
+    const ev = k.ev ? (k.ev.alarm ? "alarm" : "event") : (state.display.looseWire === "event" ? "30 min event" : "alarm");
+    $('[data-a="set"]', tpop).textContent = `Set ${ev === "alarm" ? "alarm" : "event"}`;
+    tpop.hidden = false;
+    const r = anchor && anchor.isConnected ? anchor.getBoundingClientRect() : { left: innerWidth / 2, right: innerWidth / 2, top: innerHeight / 2, bottom: innerHeight / 2, width: 0, height: 0 };
+    const w = tpop.offsetWidth, h = tpop.offsetHeight;
+    let x = r.right + 12 + w <= innerWidth - 8 ? r.right + 12 : r.left - 12 - w;
+    tpop.style.left = `${Math.max(8, Math.min(innerWidth - w - 8, x))}px`;
+    tpop.style.top = `${Math.max(8, Math.min(innerHeight - h - 8, r.top + r.height / 2 - h / 2))}px`;
+    const first = $(".ddBtn, select", tpTime); if (first) first.focus();
+  }
+  tpop.addEventListener("click", (e) => {
+    const chip = e.target.closest("[data-in]"), b = e.target.closest("[data-a]");
+    if (chip) { const d = new Date(); tpTime.value = fmtHM((Math.ceil((d.getHours() * 60 + d.getMinutes() + Number(chip.dataset.in)) / 5) * 5) % 1440); }
+    else if (b && b.dataset.a === "cancel") closeTimePop();
+    else if (b && b.dataset.a === "set" && tpCard) { const k = tpCard; if (scheduleCard(k, tpTime.value || nextFive())) closeTimePop(); }
+  });
+  tpop.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closeTimePop(); }
+    else if (e.key === "Enter" && !e.target.closest("button")) { e.preventDefault(); $('[data-a="set"]', tpop).click(); }
+  });
+  document.addEventListener("pointerdown", (e) => { if (!tpop.hidden && !tpop.contains(e.target) && !e.target.closest(".dd, .ddLayer, [data-a=time]")) closeTimePop(); });
+
+  /* ---- adding: tap empty space, press N, or + in the sidebar ---- */
+  const nc = mkEl("div", "quick fcNew");
+  nc.id = "fcNew"; nc.hidden = true; nc.setAttribute("role", "dialog"); nc.setAttribute("aria-label", "New unscheduled event");
+  nc.innerHTML = '<div class="evForm"><label class="evField"><span>Needs a time later</span><input type="text" class="txt" maxlength="' + MAX_NAME + '" placeholder="What needs a time?" autocomplete="off" aria-label="Event name" /></label><div class="qCats" role="group" aria-label="Category"></div></div><div class="qAct"><span class="evHint">Enter to add</span><button type="button" class="btn" data-a="cancel">Cancel</button><button type="button" class="btn pri" data-a="add">Add</button></div>';
+  document.body.appendChild(nc);
+  const ncInput = $("input", nc);
+  let ncCat = "", ncAt = null;
+  mountCatPicker($(".qCats", nc), { get: () => ncCat, set: (id) => { ncCat = id; }, done: () => ncInput.focus() });
+  function closeNewCard() { if (!nc.hidden) { nc.hidden = true; ncAt = null; } }
+  function openNewCard(x, y, float) {
+    closeCardPops(); hideEventMenu();
+    ncAt = float ? { x, y } : null;
+    ncInput.value = "";
+    nc.hidden = false;
+    const w = nc.offsetWidth, h = nc.offsetHeight;
+    nc.style.left = `${Math.max(8, Math.min(innerWidth - w - 8, x + 14 + w > innerWidth - 8 ? x - 14 - w : x + 14))}px`;
+    nc.style.top = `${Math.max(8, Math.min(innerHeight - h - 8, y - h / 2))}px`;
+    ncInput.focus();
+  }
+  function commitNewCard() {
+    const name = ncInput.value.trim();
+    if (!name) { ncInput.focus(); return; }
+    const at = ncAt, k = addCard({ name, cat: ncCat, pos: at ? { x: clamp(at.x / innerWidth, 0.02, 0.98), y: clamp(at.y / innerHeight, 0.03, 0.97) } : null });
+    if (k) closeNewCard();
+  }
+  nc.addEventListener("click", (e) => { const b = e.target.closest("[data-a]"); if (!b) return; if (b.dataset.a === "add") commitNewCard(); else closeNewCard(); });
+  nc.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closeNewCard(); }
+    else if (e.key === "Enter" && !e.target.closest("button, .qcNew")) { e.preventDefault(); commitNewCard(); }
+  });
+  document.addEventListener("pointerdown", (e) => { if (!nc.hidden && !nc.contains(e.target) && !e.target.closest(".dd, .ddLayer")) closeNewCard(); });
+
+  // a tap on empty space (the background itself: not the clock, a list, a panel or a card)
+  const overlayOpen = () => !panel.hidden || !lwin.hidden || !twin.hidden || !wwin.hidden || !eventSettings.hidden || !quick.hidden || !evMenu.hidden || !visPop.hidden
+    || !$("#gaugePop").hidden || !tpop.hidden || !nc.hidden || !!$(".timerAdd:not([hidden])") || !!$(".catPop:not([hidden])") || document.body.classList.contains("drawerOpen");
+  const isBackground = (t) => t === document.body || t === document.documentElement || t === $(".stage");
+  let bgPress = null;
+  document.addEventListener("pointerdown", (e) => {
+    bgPress = null;
+    if (e.button > 0 || !e.isPrimary || !isBackground(e.target) || !state.display.looseTap || looseHidden() || overlayOpen() || cardDrag || drag || tailDrag) return;
+    bgPress = { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId };
+  });
+  // opened from the click (not the pointer-up): on a touch screen the browser's own follow-up mouse events would take the focus away from the new field
+  document.addEventListener("click", (e) => {
+    const p = bgPress; bgPress = null;
+    if (!p || !isBackground(e.target) || performance.now() - p.t > 700 || Math.hypot(e.clientX - p.x, e.clientY - p.y) > 12) return;
+    if (performance.now() - lastCardDrag < 400 || overlayOpen()) return;
+    openNewCard(p.x, p.y, state.display.looseNew !== "list");
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "n" && e.key !== "N") return;
+    if (e.ctrlKey || e.metaKey || e.altKey || ["input", "select", "textarea"].includes((e.target.tagName || "").toLowerCase()) || e.target.isContentEditable) return;
+    if (looseHidden() || overlayOpen()) return;
+    e.preventDefault();
+    openNewCard(innerWidth / 2, innerHeight * 0.3, state.display.looseNew !== "list");
+  });
+
+  // the + in the sidebar: a line to type in, at the top of the list (it always parks the card in the list)
+  function openUsInline() {
+    let li = $(".usNew", usList);
+    if (!li) {
+      li = mkEl("li", "usNew", '<input type="text" class="txt" maxlength="' + MAX_NAME + '" placeholder="Jot it down, set the time later" autocomplete="off" aria-label="New unscheduled event" />');
+      usList.prepend(li);
+      const input = $("input", li);
+      const end = () => { if (li.isConnected) li.remove(); if (renderAgain) renderCards(); };
+      input.addEventListener("keydown", (e) => {
+        e.stopPropagation();
+        if (e.key === "Enter") { e.preventDefault(); const v = input.value.trim(); if (!v) return; li.remove(); addCard({ name: v, cat: "", pos: null }); openUsInline(); }
+        else if (e.key === "Escape") { e.preventDefault(); end(); usAddBtn.focus(); }
+      });
+      input.addEventListener("blur", () => { if (!input.value.trim()) setTimeout(end, 120); });
+    }
+    usEmpty.hidden = true;
+    $("input", li).focus();
+  }
+  usAddBtn.addEventListener("click", openUsInline);
+  $("#openUnsched").addEventListener("click", () => {
+    setPanel(false);
+    const dm = matchMedia("(max-width: 1199px), (max-aspect-ratio: 1/1)");
+    if (dm.matches) { if (!document.body.classList.contains("drawerLeft")) $("#agendaToggle").click(); }
+    else if (state.display.agendaCollapsed) { state.display.agendaCollapsed = false; applyAgendaCollapsed(); save(); }
+    setTimeout(openUsInline, 60);
+  });
+  $("#looseDock").addEventListener("click", () => {
+    const moved = state.cards.filter((k) => k.pos);
+    if (!moved.length) return toast("Nothing is floating");
+    const before = moved.map((k) => k.pos);
+    moved.forEach((k) => { k.pos = null; });
+    renderCards(); save();
+    pushUndo(`Moved ${moved.length} to the list`, () => { moved.forEach((k, i) => { k.pos = before[i]; }); renderCards(); save(); });
+  });
+  $("#looseClear").addEventListener("click", (e) => {
+    const b = e.currentTarget;
+    if (!state.cards.length) return toast("Nothing to delete");
+    if (b.dataset.sure !== "1") { b.dataset.sure = "1"; b.textContent = "Tap again to delete all"; setTimeout(() => { b.dataset.sure = ""; b.textContent = "Delete all"; }, 4000); return; }
+    b.dataset.sure = ""; b.textContent = "Delete all";
+    const all = state.cards.slice();
+    state.cards = []; renderCards(); save();
+    pushUndo(`Deleted ${all.length} unscheduled`, () => { state.cards = all; renderCards(); save(); });
+  });
+
+  // drop-in places for detaching: the event menu and the event settings
+  $("#eventSettingsDetach").addEventListener("click", () => { if (eventSettingsId) detachEvent(eventSettingsId); });
 
   /* ------------------------------------------------------------------ *
    *  start
@@ -8727,4 +9332,4 @@ html, body { touch-action: pan-x pan-y; }   /* no browser pinch-zoom: two finger
 
   </script>
 </body>
-</html>
+</html> bnjui8

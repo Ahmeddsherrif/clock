@@ -84,3 +84,16 @@ the published page with the one it is running. Nothing to set up: no version num
 - **"The web app did not answer with data"**: wrong address, or the deployment is not set to Anyone.
 - **404 on github.io**: Pages is not enabled yet, or the file is not named `index.html` in the repository root.
 - **Key leaked**: change `ACCESS_KEY`, deploy a new version, and use the new `?key=NEWKEY` address in your bookmarks and in Lively. Nothing else to clear: no key is stored in any browser.
+
+## Unscheduled events (floating cards)
+
+For things that need a time later. They are part of the synced settings, so they follow you to every device. They are not copied to Google Calendar until they have a time.
+
+- **Add:** tap empty space anywhere outside the clock (nothing is created until you type a name and press Enter), press **N**, or use the **+** under *Unscheduled* in the sidebar. Pick a category if you like.
+- **Move:** drag a floating card anywhere outside the clock. Drag it onto the sidebar list to park it there, and drag a row out of the list to float it.
+- **Wire it to the clock:** drag a card (or a list row) onto the dial. A wire follows it to the tick it will land on and the time is shown. Inside the ring is one half of the day, outside the ring the other (the same rule as the arcs, see *Events on the dial > Placement*); the 24-hour dial has one. Release and it becomes an alarm for today (or a 30 minute event, your choice in settings). After that it is an ordinary event: drag its handles to give it a length. **Esc** cancels a drag, **Undo** takes the event back to a card.
+- **Precise time, keyboard or touch:** the clock button on a card or row opens a small time picker with quick "in 30 min" chips. Floating cards also take Enter (pick a time), arrow keys (move), F2 (rename) and Delete.
+- **Detach:** right-click an event on the clock (hold it on a touch screen), or open its settings, and choose **Detach**. It peels off the dial as a floating card and remembers its length, notification and sound, so wiring it back restores it.
+- **Settings:** *Settings > Unscheduled > Floating events* (tap to add, where new ones start, what a wired event becomes, move all to the list, delete all) and the eye menu's *Floating events* switch. Simple view and clock-only view hide the cards.
+
+Nothing changes in `Code.gs` or `Calendar.gs`.
