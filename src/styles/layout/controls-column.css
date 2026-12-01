@@ -1,0 +1,41 @@
+/* ---------- stopwatch matches the timer buttons; + adds a timer ---------- */
+.stopwatchToggle { --c: var(--sw-color, var(--accent)); width: 50px; min-width: 50px; height: 50px; }
+.stopwatchToggle .swRing { position: absolute; inset: 0; width: 100%; height: 100%; }
+.stopwatchToggle .swRing .trk { fill: none; stroke: var(--c); stroke-width: 2.5; opacity: .6; }
+.stopwatchToggle.running .swRing .trk { opacity: 1; stroke-width: 4; }
+.stopwatchToggle.running { box-shadow: none; }
+.stopwatchReadout { bottom: 10px; }
+.addTimerBtn {
+  width: 50px; height: 50px; display: grid; place-items: center; flex: none;
+  border: 2px dashed #3a404c; border-radius: 50%; background: transparent; color: var(--muted); cursor: pointer;
+  transition: color .2s, border-color .2s, background .2s, opacity .3s;
+}
+.addTimerBtn:hover, .addTimerBtn:focus-visible, .addTimerBtn[aria-expanded="true"] { color: var(--text); border-color: var(--muted); background: #0e1014; }
+.addTimerBtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.idle .addTimerBtn:not(:hover):not(:focus-visible):not([aria-expanded="true"]) { opacity: .18; }
+.timerAdd {
+  position: fixed; z-index: 16; width: min(230px, calc(100vw - 24px)); padding: 12px;
+  display: flex; flex-direction: column; gap: 10px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 12px 40px rgba(0,0,0,.6);
+}
+.timerAdd[hidden] { display: none; }
+.timerAdd b { font-size: 14px; }
+.timerAdd .taRow { display: flex; gap: 8px; }
+.timerAdd input { flex: 1; min-width: 0; width: auto; min-height: 40px; }
+.timerAdd .taPre { display: flex; flex-wrap: wrap; gap: 6px; }
+.timerAdd .taPre button { padding: 6px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel-2); color: var(--text); font: inherit; font-size: 13px; cursor: pointer; }
+.timerAdd .taPre button:hover { background: #2c313b; }
+
+/* single centered column: every control shares one center line */
+.controls { width: 56px; align-items: center; }
+.controlsToggle { align-self: center; width: 46px; height: 46px; }
+.controlBody, .controlIcons, .dock, .comps { width: 100%; align-items: center; }
+.dock { gap: 8px; }
+.comp, .cbtn, .stopwatchToggle, .addTimerBtn, .gear, .eye { margin-inline: auto; }
+.gear, .eye { width: 46px; height: 46px; }
+@media (max-width: 1199px), (max-aspect-ratio: 1/1) { .controls { width: 56px; } }
+.arcs g.dimmed { opacity: .45; }
+
+.agGroup.pastGroup { display: flex; justify-content: space-between; gap: 8px; }
+.pastToggle { font: inherit; cursor: pointer; }
+.pastToggle[aria-pressed="true"] { color: var(--text); border-color: var(--muted); }

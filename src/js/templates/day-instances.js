@@ -1,0 +1,78 @@
+import { eventsChanged } from "../store/events.js";
+import { dayKey } from "../domain/time.js";
+import { WEEK_START } from "../domain/templates.js";
+import { $ } from "../core/constants.js";
+import { save } from "../sync/persistence.js";
+import { editingTpl, tplForDate } from "../schedule/day-view.js";
+import { buildFace } from "../dial/build-face.js";
+import { buildAgenda } from "../sidebar/agenda-list.js";
+import { renderLabelList } from "../windows/events-list.js";
+import { renderTemplates } from "./manager-views.js";
+import { state } from "../store/data.js";
+
+export let tplToday, tplQuick, tplQuickRow;
+export let tplListEl, tplNewName, tplBar, tplBarPick;
+export let scrubTimeEl, scrubResetBtn;
+export let wkListEl, wkNewName, wkDefault, plannerEl;
+export const DAY_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+export let WEEK_ORDER;
+export const tplName = (id) => { const t = state.templates.find((x) => x.id === id); return t ? t.name : ""; };
+export const wkName = (id) => { const w = state.weekPlans.find((x) => x.id === id); return w ? w.name : ""; };
+export function fillSelect(sel, options, value) {
+  const sig = JSON.stringify(options);
+  if (sel._sig !== sig) { sel._sig = sig; sel.replaceChildren(...options.map(([v, t]) => new Option(t, v))); }
+  if (sel.value !== value) sel.value = value;
+}
+const TPL_FIELDS = ["name", "time", "allDay", "alarm", "durationMinutes", "durationDays", "color", "cat", "sound", "reminder", "windowMin", "chime"];
+export const sigOf = (list) => list.map((l) => JSON.stringify(TPL_FIELDS.map((f) => l[f]))).sort().join("|");
+const tplSig = (id) => sigOf(state.labels.filter((l) => l.tpl === id));
+const isDayCopy = (l, key) => !!l.from && !l.tpl && l.date === key;
+export const dayCopies = (key) => state.labels.filter((l) => isDayCopy(l, key));
+export const dayModified = (key) => { const r = state.plan.days[key]; return !!r && sigOf(dayCopies(key)) !== r.sig; };
+
+// give one day its own copy of a template's events (replacing the day's earlier copy; events you added to the day yourself stay)
+export function instantiateDay(key, tplId) {
+  state.labels = state.labels.filter((l) => !isDayCopy(l, key));
+  const stamp = key.replace(/-/g, "");
+  const copies = (tplId ? state.labels.filter((l) => l.tpl === tplId) : [])
+    .map((l) => Object.assign({}, l, { id: `${l.id}_${stamp}`, tpl: "", from: tplId, date: key, repeat: "once" }));
+  state.labels.push(...copies);
+  state.plan.days[key] = { tpl: tplId || "", sig: sigOf(copies) };
+}
+// Called on load, at midnight and after any plan change. A day nobody has touched follows its template (and the plan);
+// a day that has been edited is never overwritten here, only by an explicit reset.
+export function ensureDay(date = new Date()) {
+  if (editingTpl) return false;
+  const key = dayKey(date), want = tplForDate(date), rec = state.plan.days[key];
+  let changed = false;
+  if (!rec || (!dayModified(key) && (rec.tpl !== want || (want && tplSig(want) !== rec.sig)))) { instantiateDay(key, want); changed = true; }
+  const oldest = dayKey(new Date(date.getTime() - 2 * 86400000));
+  for (const k of Object.keys(state.plan.days)) if (k < oldest) { delete state.plan.days[k]; changed = true; }
+  const n = state.labels.length;
+  state.labels = state.labels.filter((l) => !(l.from && !l.tpl && l.date < oldest));
+  return changed || n !== state.labels.length;
+}
+export const todaySnap = () => ({ labels: state.labels.slice(), days: JSON.parse(JSON.stringify(state.plan.days)), dates: Object.assign({}, state.plan.dates) });
+export const restoreSnap = (snap) => { state.labels = snap.labels; state.plan.days = snap.days; state.plan.dates = snap.dates; eventsChanged(); renderTemplates(); };
+export function redrawToday() { eventsChanged(); renderTemplates(); }
+
+/** Start-up work of this module. main.js calls it once, in load order. */
+export function init() {
+  /* ------------------------------------------------------------------ *
+   *  day templates: design days once (a separate job), plan them by week, and every real day gets its own copy
+   * ------------------------------------------------------------------ */
+  tplToday = $("#tplToday");
+  tplQuick = $("#tplQuick");
+  tplQuickRow = $("#tplQuickRow");
+  tplListEl = $("#tplList");
+  tplNewName = $("#tplNewName");
+  tplBar = $("#tplBar");
+  tplBarPick = $("#tplBarPick");
+  scrubTimeEl = $("#tplScrubTime");
+  scrubResetBtn = $("#tplScrubReset");
+  wkListEl = $("#wkList");
+  wkNewName = $("#wkNewName");
+  wkDefault = $("#wkDefault");
+  plannerEl = $("#tplPlanner");
+  WEEK_ORDER = [0, 1, 2, 3, 4, 5, 6].map((i) => (WEEK_START + i) % 7);
+}

@@ -1,0 +1,40 @@
+/* template design: the hour hand can be dragged to travel through the day (nowhere else) */
+.tplScrub { display: inline-flex; align-items: center; white-space: nowrap; }
+.tplScrubLbl { color: var(--muted); font-size: 12px; }
+.tplScrub b { font-variant-numeric: tabular-nums; }
+.tplScrub .btn:disabled { opacity: .45; cursor: default; }
+body.tplEdit .second { display: none; }   /* a preview has no seconds */
+body.tplEdit .hour {
+  pointer-events: auto; cursor: grab; touch-action: none;
+  background: var(--accent); z-index: 2;   /* above the minute hand, so it can always be grabbed */
+}
+body.tplEdit .hour::before {   /* a wider, invisible grip along the whole arm */
+  content: ""; position: absolute; top: 0; bottom: 0; left: 50%;
+  width: max(26px, calc(var(--size) * 0.055)); transform: translateX(-50%);
+}
+body.tplEdit .hour::after {    /* a knob at the tip says "grab me" */
+  content: ""; position: absolute; top: calc(var(--size) * -0.012); left: 50%;
+  width: calc(var(--size) * 0.04); height: calc(var(--size) * 0.04); transform: translateX(-50%);
+  border-radius: 50%; background: var(--accent);
+  box-shadow: 0 0 0 calc(var(--size) * 0.004) #000, 0 0 12px var(--accent);
+}
+body.tplEdit .hour:focus-visible { outline: none; }
+body.tplEdit .hour:focus-visible::after { box-shadow: 0 0 0 calc(var(--size) * 0.004) #000, 0 0 0 calc(var(--size) * 0.009) #fff; }
+body.scrubbing, body.scrubbing .hour { cursor: grabbing; }
+body.scrubbing { user-select: none; -webkit-user-select: none; }
+
+/* design bar: one compact row that shrinks with the window */
+.tplBar { flex-wrap: nowrap; gap: 8px; width: max-content; max-width: 96vw; border-radius: 999px; padding: 4px 4px 4px 12px; font-size: 12.5px; top: 8px; }
+.tplBar .btn { padding: 5px 10px; font-size: 12.5px; }
+.tplBar select { flex: 0 1 auto; min-width: 0; max-width: 150px; font-size: 12.5px; padding-top: 4px; padding-bottom: 4px; }
+.tplBarNote { display: none; }
+.tplBarBtns { gap: 4px; margin-left: 2px; flex: none; }
+.tplScrub { gap: 6px; flex: none; }
+.tplScrub b { min-width: 4.9em; }
+@media (max-width: 640px) {
+  .tplBar { width: auto; gap: 6px; padding-left: 8px; }
+  .tplBarLbl, .tplScrubLbl { display: none; }
+  .tplBar select { max-width: 96px; flex: 0 1 auto; }
+  .tplScrub b { min-width: 4.6em; }
+}
+@media (max-width: 440px) { #tplApply { display: none; } }

@@ -1,0 +1,43 @@
+/* one form for adding and for editing an event: same fields, same order, same look */
+.evField { display: flex; min-width: 0; flex-direction: column; gap: 4px; color: color-mix(in srgb, var(--text) 82%, transparent); font-size: 12px; }
+.evField[hidden], .evCheck[hidden] { display: none; }
+.evField input:not([type="checkbox"]) { width: 100%; min-width: 0; min-height: 36px; }
+.evGrid { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; align-items: end; }
+.evGrid .t12 { flex-wrap: nowrap; }
+.evCheck { display: flex; align-items: center; gap: 8px; min-height: 28px; color: var(--text); font-size: 13px; }
+.evCheck input { width: 18px; height: 18px; accent-color: var(--accent); }
+.evNotify { display: flex; flex-direction: column; }
+.evPresets { display: flex; flex-wrap: wrap; gap: 6px; }
+.evPresets .qc { --c: var(--accent); }
+.evMore > summary { cursor: pointer; color: var(--muted); font-size: 13px; padding: 4px 0; }
+.evMore > summary:hover, .evMore > summary:focus-visible { color: var(--text); outline: none; }
+.evMore[open] > summary { margin-bottom: 2px; }
+.evMenu { position: fixed; z-index: 90; display: flex; flex-direction: column; min-width: 150px; padding: 4px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 12px 36px rgba(0,0,0,.65); }
+.evMenu[hidden] { display: none; }
+.evMenu button { padding: 9px 12px; border: 0; border-radius: 8px; background: none; color: var(--text); font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
+.evMenu button:hover, .evMenu button:focus-visible { background: var(--panel-2); outline: none; }
+.evMenu button.danger { color: #ff9a9a; }
+.ag, .lrow, .mark { touch-action: manipulation; }
+.t12[hidden] { display: none; }
+.qCats { display: flex; flex-wrap: wrap; gap: 6px; }
+.qc {
+  display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px;
+  border: 1px solid var(--line); border-radius: 999px; background: var(--panel-2);
+  color: var(--text); font: inherit; font-size: 13px; cursor: pointer;
+}
+.qc i { width: 9px; height: 9px; border-radius: 50%; background: var(--c); }
+.qc[aria-pressed="true"] { border-color: var(--c); box-shadow: inset 0 0 0 1px var(--c); }
+.qc.qcAdd { color: var(--muted); border-style: dashed; padding: 5px 12px; font-size: 15px; line-height: 1; }
+.qc.qcAdd:hover, .qc.qcAdd:focus-visible { color: var(--text); border-color: var(--accent); outline: none; }
+.qcNew { display: inline-flex; align-items: center; gap: 6px; padding: 3px 4px 3px 10px; border: 1px solid var(--c, var(--accent)); border-radius: 999px; background: var(--panel-2); }
+.qcNew input[type="color"] { width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
+.qcNew input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+.qcNew input[type="color"]::-webkit-color-swatch { border: 0; border-radius: 50%; }
+.qcNew input.txt { width: 9.5em; padding: 3px 4px; border: 0; background: transparent; font-size: 13px; }
+.qcNew button { border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 14px; line-height: 1; padding: 4px 7px; border-radius: 999px; cursor: pointer; }
+.qcNew button:hover, .qcNew button:focus-visible { color: var(--text); background: rgba(255,255,255,.08); outline: none; }
+.qcNew .qcOk { color: var(--text); font-weight: 700; }
+.qAct { display: flex; justify-content: flex-end; gap: 8px; align-items: center; }
+.evHint { margin-right: auto; color: var(--muted); font-size: 12px; white-space: nowrap; }
+.btn.pri { background: #eceef4; color: #000; border-color: transparent; font-weight: 600; }
+.btn.pri:hover { background: #fff; }

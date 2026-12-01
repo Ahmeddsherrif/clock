@@ -1,0 +1,20 @@
+/* ---------- tick ring ---------- */
+.ticks { position: absolute; inset: 0; }
+
+.tick {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: calc(var(--size) * 0.007);
+  height: calc(var(--size) * 0.03);
+  margin-left: calc(var(--size) * -0.0035);
+  background: var(--tick);
+  border-radius: 2px;
+  transform-origin: 50% calc(var(--size) / 2);
+}
+.tick.major {
+  width: calc(var(--size) * 0.014);
+  height: calc(var(--size) * 0.055);
+  margin-left: calc(var(--size) * -0.007);
+  background: var(--white);
+}

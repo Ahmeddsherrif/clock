@@ -1,0 +1,24 @@
+import { save } from "../sync/persistence.js";
+import { panel, gear } from "../settings/panel-elements.js";
+import { showClockSize } from "../settings/clock-size.js";
+import { applyView } from "../settings/refresh-ui.js";
+import { closeToolWins } from "../windows/window-state.js";
+import { closeLabelsWin } from "../windows/events-window.js";
+import { state } from "../store/data.js";
+
+/* ------------------------------------------------------------------ *
+ *  open / close, idle fade, shortcuts, toast
+ * ------------------------------------------------------------------ */
+export function setPanel(open) {
+  panel.hidden = !open;
+  if (open) { closeLabelsWin(true); closeToolWins(); }
+  gear.setAttribute("aria-expanded", String(open));
+  if (open) showClockSize();
+  if (open) document.body.classList.remove("idle");
+}
+export const toggleLabels = () => { state.showLabels = !state.showLabels; applyView(); save(); };
+
+/** Start-up work of this module. main.js calls it once, in load order. */
+export function init() {
+  gear.addEventListener("click", () => setPanel(panel.hidden));
+}

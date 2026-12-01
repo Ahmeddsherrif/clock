@@ -1,0 +1,45 @@
+/* ---------- settings: one grouped list of categories, each opening onto small cards ---------- */
+.panel > .row.top { border-radius: 14px 14px 0 0; }
+.panel > .sizeRow { margin-top: 0; border-top: 0; border-radius: 0 0 14px 14px; }
+.panel .launch { grid-template-columns: repeat(2, minmax(0, 1fr)); }   /* four launchers: two by two */
+.panel .launchBtn { flex-direction: column; justify-content: center; gap: 7px; padding: 12px 6px 10px; text-align: center; }
+.panel .launchBtn > span { flex: none; max-width: 100%; }
+.panel .launchBtn b { font-size: 13px; }
+.panel .launchBtn small, .panel .launchBtn em { display: none; }
+.panel .secList { margin: 0 12px; border: 1px solid var(--line); overflow: hidden; }
+.panel .secList details.sec { margin: 0; border: 0; border-radius: 0; background: none; }
+.panel .secList details.sec + details.sec { border-top: 1px solid var(--line); }
+.panel details.sec > summary > span { min-width: 0; }
+.panel details.sec > summary b { display: block; font-size: 14px; font-weight: 600; }
+.panel details.sec > summary small { display: block; margin-top: 1px; color: var(--muted); font-size: 12px; font-weight: 400; }
+.panel details.sec .body { padding: 10px 0 12px; }
+.panel .card { border: 1px solid #262b34; overflow: hidden; }
+.panel .card > * + :not([hidden]) { border-top: 1px solid rgba(255,255,255,.055); }
+.panel .card > .row { padding: 8px 12px; }
+.panel .card .adv .row { padding: 8px 12px; }
+.panel .card > .note { border-top: 0; padding: 0 12px 10px; }
+.panel .card > .syncLast { padding: 10px 12px 0; }
+.panel .row.col { gap: 8px; }
+.panel .lvSeg button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.panel .lvSeg .ln { flex: none; width: 20px; border-top: 2px solid currentColor; }
+.panel .lvSeg .ln.dashed { height: 2px; border: 0; background: repeating-linear-gradient(90deg, currentColor 0 5px, transparent 5px 8px); }
+.panel .lvSeg .ln.dotted { border-top: 3px dotted currentColor; }
+.panel .lv { margin: 0 10px; }
+.panel .card > .seg { margin: 0; padding: 6px 12px; border-radius: 0; background: none; }
+.panel .card .btn.wide { width: calc(100% - 24px); margin: 8px 12px; }
+.panel .card details.adv { margin: 0; }
+.panel details.adv > summary { padding: 10px 12px; }
+.panel #timerList:empty { display: none; }
+.panel #timerList { padding: 4px 0; }
+.panel #timerList .trow { gap: 7px; padding: 5px 10px; }
+.panel #timerList .trow input[type="number"] { width: 56px; flex: none; }
+.panel #timerList .trow input[type="color"] { flex: none; }
+.panel #timerList .trow .dd { width: 100px; }
+.panel #timerList .trow .grow { min-width: 0; }
+.panel .addTimer { padding: 4px 0 8px; }
+.panel .addTimer .chips, .panel .addTimer .customTimerRow { padding-left: 12px; padding-right: 12px; }
+.panel #signInBox:not([hidden]) { padding: 8px 0; }
+.panel #webAppUrl { display: block; width: calc(100% - 24px); margin: 0 12px; }
+.panel #signInBox .row { padding: 0; }
+.panel .row.pair .btn { flex: 1 1 0; }
+.panel .body > .btn.danger { width: calc(100% - 20px); margin: 14px 10px 0; background: none; border-color: rgba(255,138,126,.35); }

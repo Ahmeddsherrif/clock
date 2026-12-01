@@ -1,0 +1,44 @@
+/* ================= event list header: one calm control strip =================
+   Categories, the order picker and the Day picker share one look (glass pill, same height), line up on the same left edge,
+   and the section headings (Upcoming / Past) become small quiet captions with a hairline above them. */
+.agOrder { gap: 8px; min-height: 40px; padding: 4px 4px 2px; }
+.agOrder .catBtn { min-height: 34px; padding: 4px 10px 4px 10px; }
+.agOrder .ddBtn, .tplQuickRow .ddBtn {
+  min-height: 34px; padding: 4px 10px 4px 14px; gap: 6px;
+  border: 1px solid rgba(255,255,255,.11); border-radius: 999px;
+  background: linear-gradient(155deg, rgba(255,255,255,.10), rgba(255,255,255,.02) 60%), var(--panel-2);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 4px 12px rgba(0,0,0,.3);
+  color: var(--text); font-size: 12.5px; font-weight: 600; letter-spacing: .005em;
+  transition: border-color .15s, background .15s, transform .12s;
+}
+.agOrder .ddBtn:hover:not(:disabled), .tplQuickRow .ddBtn:hover:not(:disabled) {
+  background: linear-gradient(155deg, rgba(255,255,255,.14), rgba(255,255,255,.04) 60%), var(--panel-2); border-color: rgba(255,255,255,.22);
+}
+.agOrder .ddBtn:active:not(:disabled), .tplQuickRow .ddBtn:active:not(:disabled) { transform: scale(.98); }
+.agOrder .ddBtn[aria-expanded="true"], .tplQuickRow .ddBtn[aria-expanded="true"] { border-color: var(--accent); }
+.agOrder .ddBtn:disabled, .tplQuickRow .ddBtn:disabled { opacity: 1; cursor: default; color: var(--muted); }
+.agOrder .ddBtn:disabled .ddCaret, .tplQuickRow .ddBtn:disabled .ddCaret { opacity: .45; }
+
+/* the Day row: a small caption, then a full-width pill on the same left edge as Categories */
+.tplQuickRow { flex-wrap: nowrap; gap: 10px; padding: 6px 4px 10px; }
+.tplQuickRow > span { flex: none; min-width: 2.2em; color: var(--muted); font-size: 10.5px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; }
+.tplQuickRow .dd { flex: 1; }
+.tplQuickRow .ddBtn { width: 100%; }
+.tplQuickRow .btn { flex: none; border-radius: 999px; }
+.tplQuickRow .tplHint { flex-basis: 100%; padding-left: 2px; }
+.tplQuickRow:has(.tplHint:not([hidden])) { flex-wrap: wrap; }
+
+/* section headings: quiet captions, hairline above */
+.agGroup.nowGroup, .agGroup.upcomingGroup, .agGroup.pastGroup {
+  margin-top: 8px; padding: 14px 6px 6px; border-top: 1px solid rgba(255,255,255,.07);
+  font-size: 11px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase;
+}
+.agGroup.nowGroup { color: var(--accent); }
+.agGroup.pastGroup { align-items: center; }
+.pastToggle {
+  padding: 4px 11px; border: 1px solid transparent; border-radius: 999px; background: rgba(255,255,255,.06);
+  color: var(--muted); font-size: 11.5px; font-weight: 600; letter-spacing: 0; text-transform: none;
+  transition: background .15s, color .15s;
+}
+.pastToggle:hover, .pastToggle:focus-visible { background: rgba(255,255,255,.12); color: var(--text); }
+.pastToggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }

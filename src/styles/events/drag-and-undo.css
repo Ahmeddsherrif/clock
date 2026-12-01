@@ -1,0 +1,42 @@
+/* ---------- dragging labels + undo ---------- */
+.mark.drag { box-shadow: 0 0 0 2px var(--c); z-index: 2; cursor: grabbing; transition: none; }
+.mark:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.dragging, .dragging * { cursor: grabbing !important; user-select: none; -webkit-user-select: none; }
+.dragTip {
+  position: fixed; z-index: 20;
+  transform: translate(14px, -38px);
+  padding: .25em .7em;
+  border-radius: 8px;
+  background: #15171c; border: 1px solid var(--c, #888);
+  color: var(--text); font-size: 14px; font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+.dragTip[hidden], .undo[hidden] { display: none; }
+.undo {
+  position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%);
+  z-index: 30;
+  display: flex; align-items: center; gap: 14px;
+  padding: 8px 8px 8px 16px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+  box-shadow: 0 8px 30px rgba(0,0,0,.6);
+}
+.undo button {
+  border: 0; border-radius: 8px; padding: 6px 12px;
+  background: #eceef4; color: #000; font: inherit; font-weight: 600; cursor: pointer;
+}
+
+/* ---------- eye: hide / show all label visuals ---------- */
+.eye {
+  display: grid; place-items: center;
+  border: 0; border-radius: 50%;
+  background: transparent; color: var(--text);
+  opacity: .55; cursor: pointer;
+  transition: opacity .3s, background .2s;
+}
+.eye:hover, .eye:focus-visible { opacity: 1; background: var(--panel-2); }
+.eye:focus-visible { outline: 2px solid var(--accent); }
+.idle .eye { opacity: .12; }
+.eye .off { display: none; }
+.nolabels .eye .on { display: none; }
+.nolabels .eye .off { display: block; }
+.simple .eye { display: none; }

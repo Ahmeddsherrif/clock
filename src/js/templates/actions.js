@@ -1,0 +1,144 @@
+import { dayKey } from "../domain/time.js";
+import { uid, $ } from "../core/constants.js";
+import { save } from "../sync/persistence.js";
+import { tplForDate, editingTpl, setEditingTpl, setScrubMin, setScrubDirty } from "../schedule/day-view.js";
+import { pushUndo } from "../components/undo-bar.js";
+import { panel, gear } from "../settings/panel-elements.js";
+import { refreshUI } from "../settings/refresh-ui.js";
+import { twin, closeToolWins, openTplWin, openWeekWin, closeTplWin, closeWeekWin, setWeekTab } from "../windows/window-state.js";
+import { toast } from "../components/toast.js";
+import {
+  todaySnap, instantiateDay, redrawToday, tplName, restoreSnap, sigOf, dayCopies, tplToday, tplQuick, wkDefault,
+  wkNewName, ensureDay, tplNewName,
+} from "./day-instances.js";
+import { dayStatus, renderTemplates, setTplDeleting } from "./manager-views.js";
+import { planChanged, newWeekPlan } from "./week-planner.js";
+import { state } from "../store/data.js";
+
+// Pick today's template: today's copy is rebuilt from it (events you added yourself stay). Undo brings the old day back.
+export function pickToday(value) {
+  const snap = todaySnap(), key = dayKey(new Date());
+  if (value) state.plan.dates[key] = value; else delete state.plan.dates[key];
+  const want = tplForDate(new Date());
+  instantiateDay(key, want);
+  redrawToday();
+  pushUndo(want ? `Today now uses ${tplName(want)}` : "Today now uses no template", () => restoreSnap(snap));
+}
+function resetToday() {
+  const snap = todaySnap(), key = dayKey(new Date()), want = tplForDate(new Date());
+  instantiateDay(key, want);
+  redrawToday();
+  pushUndo(want ? `Today reset to ${tplName(want)}` : "Today reset", () => restoreSnap(snap));
+}
+// what a day holds beyond the template: its copy, plus one-off events dated today
+const dayAsEvents = () => state.labels.filter((l) => !l.tpl && l.date === dayKey() && (l.from || l.repeat === "once"));
+function templateFrom(events, t) {
+  const copies = events.slice(0, 24).map((l) => Object.assign({}, l, { id: uid(), tpl: t.id, from: "", repeat: "once", date: dayKey() }));
+  state.labels.push(...copies);
+}
+function saveTodayAsTemplate() {
+  if (state.templates.length >= 12) return toast("12 templates is the max");
+  const base = tplName(dayStatus().used) || "Day";
+  const t = { id: uid(), name: `${base} (from today)`.slice(0, 40) };
+  state.templates.push(t);
+  templateFrom(dayAsEvents(), t);
+  save(); renderTemplates();
+  toast(`Saved as "${t.name}"`);
+}
+function updateTemplateFromToday() {
+  const st = dayStatus(), t = state.templates.find((x) => x.id === st.used);
+  if (!t) return;
+  const snap = { labels: state.labels.slice() };
+  state.labels = state.labels.filter((l) => l.tpl !== t.id);
+  templateFrom(dayAsEvents(), t);
+  if (state.plan.days[st.key]) state.plan.days[st.key].sig = sigOf(dayCopies(st.key));
+  save(); renderTemplates();
+  pushUndo(`"${t.name}" updated from today`, () => { state.labels = snap.labels; save(); renderTemplates(); });
+}
+
+let tplReturn = false; // designing was started from the Manage templates window: come back to it afterwards
+export function startEditTpl(id) {
+  if (!state.templates.some((t) => t.id === id)) return;
+  tplReturn = !twin.hidden;
+  setEditingTpl(id);
+  setScrubMin(0); setScrubDirty(true);   // the clock waits on midnight to be moved
+  closeToolWins();
+  if (!panel.hidden) gear.click();   // close the settings so the clock is in view
+  refreshUI();
+  toast(`Designing "${tplName(id)}": add and move events as usual`);
+}
+function stopEditTpl() {
+  if (!editingTpl) return;
+  setEditingTpl("");
+  ensureDay();   // an untouched today picks up what was just designed
+  save();
+  refreshUI();
+  toast("Template saved");
+  if (tplReturn) { tplReturn = false; openTplWin(); }
+}
+function applyDesignToToday() {
+  const id = editingTpl;
+  if (!id) return;
+  const snap = todaySnap(), key = dayKey(new Date());
+  setEditingTpl(""); tplReturn = false;
+  state.plan.dates[key] = id;
+  instantiateDay(key, id);
+  save(); refreshUI();
+  pushUndo(`Today now uses ${tplName(id)}`, () => restoreSnap(snap));
+}
+function createTpl() {
+  if (state.templates.length >= 12) return toast("12 templates is the max");
+  const t = { id: uid(), name: tplNewName.value.trim().slice(0, 40) || `Day ${state.templates.length + 1}` };
+  state.templates.push(t);
+  tplNewName.value = "";
+  save();
+  startEditTpl(t.id);
+}
+export function copyTpl(id) {
+  const src = state.templates.find((t) => t.id === id);
+  if (!src) return;
+  if (state.templates.length >= 12) return toast("12 templates is the max");
+  const t = { id: uid(), name: `${src.name} copy`.slice(0, 40) };
+  state.templates.push(t);
+  state.labels.filter((l) => l.tpl === id).forEach((l) => state.labels.push(Object.assign({}, l, { id: uid(), tpl: t.id })));
+  state.cards.filter((k) => k.tpl === id).forEach((k) => state.cards.push(Object.assign({}, k, { id: uid(), tpl: t.id })));
+  save(); renderTemplates();
+  toast(`Copied to "${t.name}"`);
+}
+export function deleteTpl(id) {
+  setTplDeleting("");
+  if (editingTpl === id) setEditingTpl("");
+  state.templates = state.templates.filter((t) => t.id !== id);
+  state.cards = state.cards.filter((k) => k.tpl !== id);
+  state.labels = state.labels.filter((l) => l.tpl !== id);   // days already built from it keep their own copies
+  if (state.plan.fallback === id) state.plan.fallback = "";
+  state.plan.weekdays = state.plan.weekdays.map((v) => (v === id ? "" : v));
+  state.weekPlans.forEach((w) => { w.days = w.days.map((v) => (v === id ? "" : v)); });
+  for (const k of Object.keys(state.plan.dates)) if (state.plan.dates[k] === id) delete state.plan.dates[k];
+  ensureDay();
+  save(); refreshUI();
+}
+
+/** Start-up work of this module. main.js calls it once, in load order. */
+export function init() {
+  tplToday.addEventListener("change", () => pickToday(tplToday.value));
+  tplQuick.addEventListener("change", () => pickToday(tplQuick.value));
+  $("#tplResetBtn").addEventListener("click", resetToday);
+  $("#tplReset").addEventListener("click", resetToday);
+  $("#tplSaveBtn").addEventListener("click", saveTodayAsTemplate);
+  $("#tplUpdateBtn").addEventListener("click", updateTemplateFromToday);
+  $("#tplQuickEdit").addEventListener("click", () => { const st = dayStatus(); if (st.used) startEditTpl(st.used); });
+  wkDefault.addEventListener("change", () => { state.plan.defaultWeek = wkDefault.value; planChanged(); });
+  $("#wkNew").addEventListener("click", newWeekPlan);
+  wkNewName.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); newWeekPlan(); } });
+  $("#tplNew").addEventListener("click", createTpl);
+  tplNewName.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); createTpl(); } });
+  $("#tplDone").addEventListener("click", stopEditTpl);
+  $("#manageTemplates").addEventListener("click", openTplWin);
+  $("#openWeekPlanner").addEventListener("click", openWeekWin);
+  $("#twClose").addEventListener("click", closeTplWin);
+  $("#wwClose").addEventListener("click", closeWeekWin);
+  $("#wwTabPlanner").addEventListener("click", () => { setWeekTab("planner"); renderTemplates(); });
+  $("#wwTabPlans").addEventListener("click", () => { setWeekTab("plans"); renderTemplates(); });
+  $("#tplApply").addEventListener("click", applyDesignToToday);
+}

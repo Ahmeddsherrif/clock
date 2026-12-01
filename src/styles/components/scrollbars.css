@@ -1,0 +1,9 @@
+/* ---------- slimmer, calmer scrollbars (event list, event manager, settings) ---------- */
+#agList, .lwBody, .panel {
+  color-scheme: dark;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255,255,255,.16) transparent;
+  transition: scrollbar-color .2s;
+}
+#agList:hover, .lwBody:hover, .panel:hover { scrollbar-color: rgba(255,255,255,.38) transparent; }
+#agList::-webkit-scrollbar-button, .lwBody::-webkit-scrollbar-button, .panel::-webkit-scrollbar-button { display: none; }

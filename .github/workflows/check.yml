@@ -1,0 +1,24 @@
+# Runs the tests on every push and pull request. It only reports: it never changes the repository
+# and does not stop GitHub Pages from publishing.
+name: check
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test
+  browser:
+    runs-on: ubuntu-latest   # comes with Google Chrome
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save --no-package-lock playwright@1
+      - run: node --test tools/tests/e2e/*.e2e.mjs
