@@ -158,6 +158,10 @@ export function sanitize(c) {
     numbers24: bool(d.numbers24, D.display.numbers24),
     ampm24: bool(d.ampm24, D.display.ampm24),
     pillsOnHover: bool(d.pillsOnHover, D.display.pillsOnHover),
+    shortcutsOff: bool(d.shortcutsOff, D.display.shortcutsOff),
+    // where the user dragged scheduled pills to (percent of the clock width, by event id)
+    pillPos: Object.fromEntries(Object.entries(d.pillPos && typeof d.pillPos === "object" ? d.pillPos : {}).slice(0, 500)
+      .filter(([, v]) => v && isFinite(v.x) && isFinite(v.y)).map(([id, v]) => [String(id).slice(0, 64), { x: Math.round(v.x * 100) / 100, y: Math.round(v.y * 100) / 100 }])),
     looseTap: bool(d.looseTap, D.display.looseTap),
     looseNew: ["float", "list"].includes(d.looseNew) ? d.looseNew : D.display.looseNew,
     looseWire: ["alarm", "event"].includes(d.looseWire) ? d.looseWire : D.display.looseWire,

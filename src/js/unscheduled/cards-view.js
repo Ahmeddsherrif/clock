@@ -3,6 +3,7 @@ import { mkEl, clamp } from "../core/utils.js";
 import { eventColor } from "../state/load-and-backups.js";
 import { save } from "../sync/persistence.js";
 import { cardDrag } from "../interactions/drag-event.js";
+import { actionBar } from "../components/action-bar.js";
 import { typing, modeCards, floatersEl, CARD_ICON, lab, usList, catName, usCount, usEmpty, cardOf } from "./cards-model.js";
 
 /* ---- drawing ---- */
@@ -13,7 +14,7 @@ export function renderCards() {
   const shown = modeCards(), floating = shown.filter((k) => k.pos), parked = shown.filter((k) => !k.pos);
   floatersEl.textContent = "";
   floating.forEach((k) => {
-    const el = mkEl("div", "fc", `<span class="fcBar" aria-hidden="true"></span><span class="fcName"></span><span class="fcAct"><button type="button" class="fcBtn" data-a="time">${CARD_ICON.time}</button><button type="button" class="fcBtn" data-a="cat">${CARD_ICON.cat}</button><button type="button" class="fcBtn" data-a="dock">${CARD_ICON.dock}</button></span><button type="button" class="chipX" data-a="del">${CARD_ICON.x}</button>`);
+    const el = mkEl("div", "fc", `<span class="fcBar" aria-hidden="true"></span><span class="fcName"></span>${actionBar("fcAct", ["time", "cat", "dock"])}<button type="button" class="chipX" data-a="del">${CARD_ICON.x}</button>`);
     el.dataset.id = k.id; el.tabIndex = 0; el.setAttribute("role", "group");
     el.style.setProperty("--c", eventColor(k));
     $(".fcName", el).textContent = k.name;
@@ -24,7 +25,7 @@ export function renderCards() {
   });
   usList.textContent = "";
   parked.forEach((k) => {
-    const li = mkEl("li", "us", `<span class="usGrip" title="Drag onto the clock to set a time" aria-hidden="true">${CARD_ICON.grip}</span><span class="usDot" aria-hidden="true"></span><span class="usName" tabindex="0"></span><span class="usAct"><button type="button" class="fcBtn" data-a="time">${CARD_ICON.time}</button><button type="button" class="fcBtn" data-a="cat">${CARD_ICON.cat}</button><button type="button" class="fcBtn" data-a="float">${CARD_ICON.float}</button><button type="button" class="fcBtn" data-a="del">${CARD_ICON.del}</button></span>`);
+    const li = mkEl("li", "us", `<span class="usGrip" title="Drag onto the clock to set a time" aria-hidden="true">${CARD_ICON.grip}</span><span class="usDot" aria-hidden="true"></span><span class="usName" tabindex="0"></span>${actionBar("usAct", ["time", "cat", "float", "del"])}`);
     li.dataset.id = k.id; li.style.setProperty("--c", eventColor(k));
     const nm = $(".usName", li); nm.textContent = k.name;
     nm.title = "Double-click to rename";

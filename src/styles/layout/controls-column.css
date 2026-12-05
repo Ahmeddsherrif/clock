@@ -39,3 +39,4 @@
 .agGroup.pastGroup { display: flex; justify-content: space-between; gap: 8px; }
 .pastToggle { font: inherit; cursor: pointer; }
 .pastToggle[aria-pressed="true"] { color: var(--text); border-color: var(--muted); }
+.eye[hidden] { display: none; }

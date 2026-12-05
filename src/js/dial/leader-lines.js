@@ -79,12 +79,8 @@ const ringAt = (r, k) => r - (HEAD_LEN / 2) * k - RING_R;
 // The inner leader leaves the inner side of its ring, sweeps once round the head and bends to the pill. It turns anticlockwise,
 // away from the event's own arc; deeper rings turn wider, so events that share a start time keep separate lines.
 function leaderIn(a, px, py, r, k, lane, off0) {
-  const w = 4 + 1.8 * Math.min(lane || 0, 3), r0 = ringAt(r, k) - RING_R, low = r0 - 2.6;
-  const rad = (a * Math.PI) / 180, sn = Math.sin(rad), cs = Math.cos(rad);
-  // a point `s` out from the centre along the start time's spoke, shifted `off` clockwise from it
-  const at = (s, off) => `${f2(50 + s * sn + off * cs)} ${f2(50 - s * cs + off * sn)}`;
-  const phi = Math.asin(w / IN_RIM);   // the sweep reaches the ticks `w` to the side
-  return `M${at(r0, off0)}C${at(low, off0)} ${at(low, -w)} ${at(IN_RIM * Math.cos(phi), -w)}${bendTo(a - (phi * 180) / Math.PI, IN_RIM, px, py)}`;
+  const r0 = ringAt(r, k) - RING_R, rad = (a * Math.PI) / 180, sn = Math.sin(rad), cs = Math.cos(rad);
+  return `M${f2(50 + r0 * sn + off0 * cs)} ${f2(50 - r0 * cs + off0 * sn)}L${f2(px)} ${f2(py)}`;   // a plain straight line to the pill
 }
 // Events starting together on a deeper ring: their head is where this ring would go, so the ring steps aside (dial units)
 const ringOff = (n, a) => labelNodes.some((o) => o !== n && o.rT <= 50 && o.rT < n.rT && n.rT - o.rT < 7

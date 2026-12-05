@@ -8,6 +8,7 @@ import { updatePastEventDim } from "../events/live-status.js";
 import { hitW, BTN_TIPS, BTN_ICONS, BTN_ICON_OF, showTail } from "./arc-handles.js";
 import { LANE_TOP, relaneLive } from "./lanes.js";
 import { layoutLabels } from "./leader-lines.js";
+import { actionBar } from "../components/action-bar.js";
 import { buildAgenda } from "../sidebar/agenda-list.js";
 import { setLastVisibleEventIds } from "../scheduler/minute-events.js";
 
@@ -115,6 +116,7 @@ export function buildFace() {
     el.innerHTML = '<i></i><small></small><span dir="auto"></span>';
     el.lastChild.textContent = `${l.name || "Event"}`;
     { const x = document.createElement("button"); x.type = "button"; x.className = "chipX"; x.setAttribute("aria-label", `Delete ${l.name || "event"}`); x.title = "Delete"; x.innerHTML = '<svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>'; x.dataset.id = l.id; el.appendChild(x); }
+    el.insertAdjacentHTML("beforeend", actionBar("fcAct", ["time", "cat", "dock"], l.id));
     marksEl.appendChild(el);
     n.pill = el;
     if (n.fresh && !firstBuild) for (const x of [n.g, n.c, el]) x.classList.add("enter");   // newcomers fade in (not the whole dial on page load)

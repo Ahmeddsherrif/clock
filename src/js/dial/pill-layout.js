@@ -6,9 +6,10 @@ import { dialAngle } from "./angles.js";
 import { renderGeom } from "./arc-geometry.js";
 import { relaneLive, pastRim } from "./lanes.js";
 import { morePill, applyHitW, rimOf, lineStyle, pillBounds, drawLead, layoutLabels } from "./leader-lines.js";
+import { save } from "../sync/persistence.js";
 import { state } from "../store/data.js";
 
-export function placePills() {
+function autoPlacePills() {
   const shown = labelNodes.filter((n) => !n.pill.hidden);
   document.body.classList.toggle("hasPills", shown.length > 0 && !state.simpleView && state.showLabels);
   morePill.hidden = true; morePill.removeAttribute("title");
@@ -213,6 +214,41 @@ export function placePills() {
 }
 /* A new size asks for a new layout. While the size is moving (a zoom glide, a slider drag) the pills simply scale with the clock
    and are laid out again at most every 120 ms, and once more when it stops: the layout is the costly part with many events. */
+/* ---- pills the user dragged to a spot of their own (percent of the clock width, by event id) ----
+   They live in the saved settings (state.display.pillPos), so they are backed up, restored and synced like everything else. */
+const POS_KEY = "clock.pillPos.v1";   // an earlier version kept them here: moved into the settings once, then removed
+const posMap = () => state.display.pillPos || (state.display.pillPos = {});
+export const hasPillPos = () => Object.keys(posMap()).length > 0;
+export const setPillPos = (id, pos) => { posMap()[id] = pos; };
+export function savePillPos() { save(); }
+export function migratePillPos() {
+  try {
+    const old = JSON.parse(localStorage.getItem(POS_KEY) || "null");
+    if (old && typeof old === "object") {
+      Object.entries(old).forEach(([id, v]) => { if (v && isFinite(v.x) && isFinite(v.y) && !posMap()[id]) posMap()[id] = { x: +v.x, y: +v.y }; });
+      localStorage.removeItem(POS_KEY); save();
+    }
+  } catch {}
+}
+// put a dragged pill where the user left it and run its leader to the pill's nearest edge
+export function applyPillPos(n) {
+  const p = posMap()[n.l.id], W = clockEl.clientWidth;
+  if (!p || !W || n.pill.hidden) return false;
+  const w = n.pill.offsetWidth, h = n.pill.offsetHeight, x = (p.x / 100) * W, y = (p.y / 100) * W;
+  n.pill.style.left = `${p.x}%`; n.pill.style.top = `${p.y}%`; n.pill.style.visibility = "";
+  const a = (dialAngle(toMin(n.l.time)) * Math.PI) / 180, rr = (rimOf(n) / 100) * W;
+  const ax = W / 2 + Math.sin(a) * rr, ay = W / 2 - Math.cos(a) * rr;
+  n.lead = { px: (Math.max(x, Math.min(x + w, ax)) / W) * 100, py: (Math.max(y, Math.min(y + h, ay)) / W) * 100 };
+  n.conn.style.display = n.node.style.display = "";
+  drawLead(n);
+  return true;
+}
+export function placePills() {
+  autoPlacePills();
+  if (hasPillPos() && document.body.classList.contains("hasPills")) labelNodes.forEach(applyPillPos);
+}
+export function resetPillPos() { state.display.pillPos = {}; savePillPos(); layoutLabels(); }
+
 export let layoutHold = false, layoutTimer = 0;
 const relayout = () => {
   if (!layoutHold && !document.body.classList.contains("sizing")) return layoutLabels();
@@ -223,6 +259,9 @@ export function setLayoutHold(value) { return (layoutHold = value); }
 /** Start-up work of this module. main.js calls it once, in load order. */
 export function init() {
   new ResizeObserver(relayout).observe(clockEl);
+  migratePillPos();
+  const rb = $("#pillReset");
+  if (rb) { rb.addEventListener("click", resetPillPos); }
   addEventListener("resize", () => requestAnimationFrame(layoutLabels));
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(layoutLabels);
 }

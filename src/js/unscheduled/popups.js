@@ -10,12 +10,39 @@ import { hideEventMenu } from "../events/context-menu.js";
 import { scheduleCard, addCard } from "./cards-model.js";
 import { setRenderAgain, renderCards } from "./cards-view.js";
 import { state } from "../store/data.js";
+import { moveEvent, eventsChanged } from "../store/events.js";
+import { subscribe } from "../store/bus.js";
+import { catOf } from "../windows/window-state.js";
 
 export let tpop;
 let tpTime;
-let tpCard = null;
-function closeTimePop() { tpop.hidden = true; tpCard = null; }
+let tpCard = null, tpEvent = null;   // tpEvent: a scheduled event whose time is being changed (same pop-up as an unscheduled card)
+function closeTimePop() { tpop.hidden = true; tpCard = null; tpEvent = null; }
 export function closeCardPops() { closeTimePop(); closeNewCard(); closeCatPop(); }
+export function openEventTimePop(l, anchor) {
+  closeCardPops(); hideEventMenu();
+  tpEvent = l;
+  $(".ftTitle b", tpop).textContent = l.name || "Event";
+  tpTime.value = l.time;
+  $('[data-a="set"]', tpop).textContent = "Set time";
+  placeNear(tpop, anchor);
+  const first = $(".ddBtn, select", tpTime); if (first) first.focus();
+}
+function placeNear(pop, anchor) {
+  pop.hidden = false;
+  const r = anchor && anchor.isConnected ? anchor.getBoundingClientRect() : { left: innerWidth / 2, right: innerWidth / 2, top: innerHeight / 2, bottom: innerHeight / 2, width: 0, height: 0 };
+  const w = pop.offsetWidth, h = pop.offsetHeight;
+  const x = r.right + 12 + w <= innerWidth - 8 ? r.right + 12 : r.left - 12 - w;
+  pop.style.left = `${Math.max(8, Math.min(innerWidth - w - 8, x))}px`;
+  pop.style.top = `${Math.max(8, Math.min(innerHeight - h - 8, r.top + r.height / 2 - h / 2))}px`;
+}
+export function openEventCatPop(l, anchor) {
+  closeCardPops(); hideEventMenu();
+  cpCard = l;
+  $(".ftTitle b", cpop).textContent = l.name || "Event";
+  cpPicker.render();
+  placeNear(cpop, anchor);
+}
 export function openTimePop(k, anchor) {
   closeCardPops(); hideEventMenu();
   tpCard = k;
@@ -23,12 +50,7 @@ export function openTimePop(k, anchor) {
   tpTime.value = nextFive();
   const ev = k.ev ? (k.ev.alarm ? "alarm" : "event") : (state.display.looseWire === "event" ? "30 min event" : "alarm");
   $('[data-a="set"]', tpop).textContent = `Set ${ev === "alarm" ? "alarm" : "event"}`;
-  tpop.hidden = false;
-  const r = anchor && anchor.isConnected ? anchor.getBoundingClientRect() : { left: innerWidth / 2, right: innerWidth / 2, top: innerHeight / 2, bottom: innerHeight / 2, width: 0, height: 0 };
-  const w = tpop.offsetWidth, h = tpop.offsetHeight;
-  let x = r.right + 12 + w <= innerWidth - 8 ? r.right + 12 : r.left - 12 - w;
-  tpop.style.left = `${Math.max(8, Math.min(innerWidth - w - 8, x))}px`;
-  tpop.style.top = `${Math.max(8, Math.min(innerHeight - h - 8, r.top + r.height / 2 - h / 2))}px`;
+  placeNear(tpop, anchor);
   const first = $(".ddBtn, select", tpTime); if (first) first.focus();
 }
 export let cpop;
@@ -40,20 +62,17 @@ export function openCatPop(k, anchor) {
   cpCard = k;
   $(".ftTitle b", cpop).textContent = k.name;
   cpPicker.render();
-  cpop.hidden = false;
-  const r = anchor && anchor.isConnected ? anchor.getBoundingClientRect() : { left: innerWidth / 2, right: innerWidth / 2, top: innerHeight / 2, bottom: innerHeight / 2, width: 0, height: 0 };
-  const w = cpop.offsetWidth, h = cpop.offsetHeight;
-  const x = r.right + 12 + w <= innerWidth - 8 ? r.right + 12 : r.left - 12 - w;
-  cpop.style.left = `${Math.max(8, Math.min(innerWidth - w - 8, x))}px`;
-  cpop.style.top = `${Math.max(8, Math.min(innerHeight - h - 8, r.top + r.height / 2 - h / 2))}px`;
+  placeNear(cpop, anchor);
 }
 export let nc;
 let ncInput;
-let ncCat = "", ncAt = null;
+let ncCat = "", ncAt = null, ncPicker;
 function closeNewCard() { if (!nc.hidden) { nc.hidden = true; ncAt = null; } }
 export function openNewCard(x, y, float) {
   closeCardPops(); hideEventMenu();
   ncAt = float ? { x, y } : null;
+  if (ncCat && !state.categories.some((c) => c.id === ncCat)) ncCat = "";
+  ncPicker.render();   // categories may have been made or removed since it was last open
   ncInput.value = "";
   nc.hidden = false;
   const w = nc.offsetWidth, h = nc.offsetHeight;
@@ -84,6 +103,7 @@ export function init() {
     const chip = e.target.closest("[data-in]"), b = e.target.closest("[data-a]");
     if (chip) { const d = new Date(); tpTime.value = fmtHM((Math.ceil((d.getHours() * 60 + d.getMinutes() + Number(chip.dataset.in)) / 5) * 5) % 1440); }
     else if (b && b.dataset.a === "cancel") closeTimePop();
+    else if (b && b.dataset.a === "set" && tpEvent) { const l = tpEvent; moveEvent(l.id, tpTime.value || l.time); closeTimePop(); }
     else if (b && b.dataset.a === "set" && tpCard) { const k = tpCard; if (scheduleCard(k, tpTime.value || nextFive())) closeTimePop(); }
   });
   tpop.addEventListener("keydown", (e) => {
@@ -100,7 +120,7 @@ export function init() {
   cpop.setAttribute("aria-label", "Change category");
   cpop.innerHTML = '<div class="evForm"><div class="ftTitle"><b></b></div><div class="qCats" role="group" aria-label="Category"></div></div>';
   document.body.appendChild(cpop);
-  cpPicker = mountCatPicker($(".qCats", cpop), { get: () => (cpCard ? cpCard.cat : ""), set: (id) => { if (cpCard) { cpCard.cat = id; save(); } }, done: () => { setRenderAgain(false); renderCards(); if (cpCard && !cpop.hidden) cpPicker.render(); } });
+  cpPicker = mountCatPicker($(".qCats", cpop), { get: () => (cpCard ? cpCard.cat : ""), set: (id) => { if (!cpCard) return; cpCard.cat = id; if (cpCard.time !== undefined) { const k = catOf(cpCard); cpCard.color = k ? k.color : state.uncategorizedColor; eventsChanged(); } else save(); }, done: () => { setRenderAgain(false); renderCards(); if (cpCard && !cpop.hidden) cpPicker.render(); } });
   closeOnEscape(cpop, closeCatPop);
   closeOnOutside(cpop, closeCatPop, { keep: [".dd, .ddLayer, [data-a=cat]"] });
 
@@ -113,11 +133,22 @@ export function init() {
   nc.innerHTML = '<div class="evForm"><label class="evField"><span>Needs a time later</span><input type="text" class="txt" maxlength="' + MAX_NAME + '" placeholder="What needs a time?" autocomplete="off" aria-label="Event name" /></label><div class="qCats" role="group" aria-label="Category"></div></div><div class="qAct"><span class="evHint">Enter to add</span><button type="button" class="btn" data-a="cancel">Cancel</button><button type="button" class="btn pri" data-a="add">Add</button></div>';
   document.body.appendChild(nc);
   ncInput = $("input", nc);
-  mountCatPicker($(".qCats", nc), { get: () => ncCat, set: (id) => { ncCat = id; }, done: () => ncInput.focus() });
+  ncPicker = mountCatPicker($(".qCats", nc), { get: () => ncCat, set: (id) => { ncCat = id; }, done: () => ncInput.focus() });
   nc.addEventListener("click", (e) => { const b = e.target.closest("[data-a]"); if (!b) return; if (b.dataset.a === "add") commitNewCard(); else closeNewCard(); });
   nc.addEventListener("keydown", (e) => {
     if (e.key === "Enter" && !e.target.closest("button, .qcNew")) { e.preventDefault(); commitNewCard(); }
   });
+  // one source of truth: an unscheduled event whose category was removed has none, and every card redraws in the current colours
+  const syncCardCats = () => {
+    const gone = (id) => id && !state.categories.some((c) => c.id === id);
+    let fixed = false;
+    state.cards.forEach((k) => { if (gone(k.cat)) { k.cat = ""; fixed = true; } });
+    if (gone(ncCat)) ncCat = "";
+    if (fixed) save();
+    setRenderAgain(false); renderCards();
+  };
+  subscribe("events", syncCardCats);
+  subscribe("categories", syncCardCats);
   closeOnEscape(nc, closeNewCard);
   closeOnOutside(nc, closeNewCard, { keep: [".dd, .ddLayer"] });
 }

@@ -10,6 +10,7 @@ import { updatePastEventDim } from "../events/live-status.js";
 import { layerPri, priOf, relaneLive } from "../dial/lanes.js";
 import { buildFace } from "../dial/build-face.js";
 import { layoutLabels } from "../dial/leader-lines.js";
+import { setPillPos, applyPillPos, savePillPos } from "../dial/pill-layout.js";
 import { arcTapReveal } from "./handle-buttons.js";
 import { startPillRename } from "../events/inline-rename.js";
 import { pushUndo } from "../components/undo-bar.js";
@@ -18,6 +19,8 @@ import { renderLabelList } from "../windows/events-list.js";
 import { deleteEvent, openEventSettings } from "../events/event-settings.js";
 import { hideEventMenu, showEventMenu } from "../events/context-menu.js";
 import { state } from "../store/data.js";
+import { openEventTimePop, openEventCatPop } from "../unscheduled/popups.js";
+import { detachEvent } from "../unscheduled/cards-model.js";
 
 export const syncTimeInput = (l) => {
   if (eventSettingsId === l.id && !eventSettings.hidden) {
@@ -38,12 +41,16 @@ export const syncNotifInput = (l) => {
 export let dragTip;
 export let drag = null, cardDrag = null; // cardDrag: an unscheduled card being dragged (see "Unscheduled events")
 // start moving an event around the dial (grabbed by its pill, or by its arc: `fromArc`)
-export function beginMoveDrag(n, e, captureEl, fromArc = false) {
+export function beginMoveDrag(n, e, captureEl, fromArc = false, pillMode = false) {
   const rc = clockEl.getBoundingClientRect();
   const cx = rc.left + rc.width / 2, cy = rc.top + rc.height / 2;
   const ang = (ev) => (Math.atan2(ev.clientX - cx, -(ev.clientY - cy)) * 180) / Math.PI;
   const rad = (ev) => (Math.hypot(ev.clientX - cx, ev.clientY - cy) / (rc.width / 2)) * 50;   // distance from the centre, in dial units
   drag = { tgt: e.target, n, ang, rad, rad0: rad(e), pri0: layerPri.get(n.l.id), layer: 0, prev: ang(e), acc: 0, startMin: toMin(n.l.time), before: n.l.time, moved: false, fromArc, hit: captureEl };
+  if (pillMode) {   // a pill only moves itself: the event's time never changes
+    const W = clockEl.clientWidth;
+    drag.pillMode = { x0: e.clientX, y0: e.clientY, W, left0: (parseFloat(n.pill.style.left) / 100) * W || 0, top0: (parseFloat(n.pill.style.top) / 100) * W || 0 };
+  }
   if (!fromArc && e.pointerType === "touch") drag.lp = setTimeout(() => {   // held without moving: the actions menu
     if (drag && drag.n === n && !drag.moved) { drag.longPressed = true; showEventMenu(e.clientX, e.clientY, n.l.id, () => startPillRename(n), n.pill, true); }
   }, 550);
@@ -53,6 +60,17 @@ export function beginMoveDrag(n, e, captureEl, fromArc = false) {
 }
 export const dragMove = (e) => {
   if (!drag) return;
+  if (drag.pillMode) {
+    const p = drag.pillMode, dx = e.clientX - p.x0, dy = e.clientY - p.y0;
+    if (!drag.moved && Math.hypot(dx, dy) < 4) return;
+    drag.moved = true; clearTimeout(drag.lp);
+    const rc = clockEl.getBoundingClientRect(), pw = drag.n.pill.offsetWidth, ph = drag.n.pill.offsetHeight;
+    const left = Math.max(8 - rc.left, Math.min(innerWidth - 8 - pw - rc.left, p.left0 + dx));
+    const top = Math.max(8 - rc.top, Math.min(innerHeight - 8 - ph - rc.top, p.top0 + dy));
+    setPillPos(drag.n.l.id, { x: Math.round((left / p.W) * 1e4) / 100, y: Math.round((top / p.W) * 1e4) / 100 });
+    applyPillPos(drag.n);
+    return;
+  }
   const a = drag.ang(e);
   let d = a - drag.prev;
   if (d > 180) d -= 360;
@@ -91,12 +109,13 @@ export const dragMove = (e) => {
 export let lastTap = { t: 0, x: 0, y: 0, id: "" };
 const endDrag = (e) => {
   if (!drag) return;
-  const { n, before, moved, fromArc, hit, tgt, lp, longPressed } = drag;
+  const { n, before, moved, fromArc, hit, tgt, lp, longPressed, pillMode } = drag;
   clearTimeout(lp);
   n.pill.classList.remove("drag");
   document.body.classList.remove("dragging");
   dragTip.hidden = true;
   drag = null;
+  if (pillMode && moved) { savePillPos(); return; }
   if (moved) {
     eventsChanged();   // the drag moved it already
     pushUndo(`Moved ${n.l.name || "event"} to ${fmt12(n.l.time)}`, () => {
@@ -110,7 +129,7 @@ const endDrag = (e) => {
     const now = performance.now();
     if (lastTap.id === n.l.id && now - lastTap.t < 400) {
       lastTap.t = 0;
-      if (tgt && tgt.closest && tgt.closest("span")) startPillRename(n); else openEventSettings(n.l.id, n.pill);
+      if (tgt && tgt.closest && tgt.closest("span")) startPillRename(n); else openEventTimePop(n.l, n.pill);
     }
     else lastTap = { t: now, x: e.clientX, y: e.clientY, id: n.l.id };
   }
@@ -132,9 +151,19 @@ export function init() {
     const pill = e.target.closest(".mark");
     const n = pill && labelNodes.find((x) => x.pill === pill);
     if (!n || e.button > 0 || e.target.closest(".ren, .renGear")) return;
-    if (e.target.closest(".chipX")) { e.stopPropagation(); return; }   // the little x deletes: it never starts a drag
+    if (e.target.closest(".chipX, .fcAct")) { e.stopPropagation(); return; }   // the little x deletes: it never starts a drag
     e.preventDefault();
-    beginMoveDrag(n, e, pill);
+    beginMoveDrag(n, e, pill, false, true);
+  });
+  marksEl.addEventListener("click", (e) => {
+    const b = e.target.closest(".fcAct .fcBtn");
+    if (!b) return;
+    const bar = b.closest(".fcAct"), l = state.labels.find((x) => x.id === bar.dataset.id);
+    if (!l) return;
+    e.stopPropagation();
+    if (b.dataset.a === "time") openEventTimePop(l, b.closest(".mark"));
+    else if (b.dataset.a === "cat") openEventCatPop(l, b.closest(".mark"));
+    else detachEvent(l.id);
   });
   marksEl.addEventListener("click", (e) => { const x = e.target.closest(".chipX"); if (x && x.dataset.id) { e.stopPropagation(); hideEventMenu(); deleteEvent(x.dataset.id); } });
   marksEl.addEventListener("pointermove", dragMove);

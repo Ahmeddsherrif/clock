@@ -75,7 +75,7 @@ export function init() {
     stopwatch: { elapsedMs: 0, startedAt: 0, originAt: 0 },
     display: {
       digital: true, countdown: true, smoothSeconds: true, keepAwake: false,
-      labelOrder: "category", hiddenCats: [], agendaCollapsed: false, gaugesCollapsed: true, vis: { alarms: true, reminders: true, eventList: true, nextEvent: true, timers: true, stopwatch: true, gauges: true, floaters: true }, looseTap: true, looseNew: "float", looseWire: "alarm", timerElapsedArc: true, fillArcs: false, insideHalf: "am", amLine: "dashed", pmLine: "solid", liveMode: "duration", liveSecs: 10, liveSpeed: 1, liveStrength: "medium", livePillars: true, liveArc: true, liveList: true, showPast: false, hidePast: false, dial24: false, numbers12: false, numbers24: true, ampm24: false, pillsOnHover: false, clockSize: 0, stopwatchColor: "#7b9cff",
+      labelOrder: "category", hiddenCats: [], agendaCollapsed: false, gaugesCollapsed: true, vis: { alarms: true, reminders: true, eventList: true, nextEvent: true, timers: true, stopwatch: true, gauges: true, floaters: true }, looseTap: true, looseNew: "float", looseWire: "alarm", timerElapsedArc: true, fillArcs: false, insideHalf: "am", amLine: "dashed", pmLine: "solid", liveMode: "duration", liveSecs: 10, liveSpeed: 1, liveStrength: "medium", livePillars: true, liveArc: true, liveList: true, showPast: false, hidePast: false, dial24: false, numbers12: false, numbers24: true, ampm24: false, pillsOnHover: false, shortcutsOff: false, pillPos: {}, clockSize: 0, stopwatchColor: "#7b9cff",
     },
   };
   SOUND_IDS = SOUNDS.map((x) => x[0]);

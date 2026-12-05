@@ -20,7 +20,8 @@ import { state, doneState } from "../store/data.js";
 export let floatersEl, wireSvg, wirePath, wireBack, wireDot, wireTip;
 export let usBox, usList, usEmpty, usCount, usAddBtn;
 const MAX_CARDS = 60;
-export const ZONE_OUT = 66; // the drop zone around the dial, in dial units (the rim is 50): a little beyond the hour numbers
+export const ZONE_OUT = 80;   // drop zone: releasing a card this near the dial (rim = 50) schedules it
+export const PARK_R = 74;     // where floating cards are parked, just outside the old zone // the drop zone around the dial, in dial units (the rim is 50): a little beyond the hour numbers
 export const CARD_ICON = {
   time: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
   dock: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg>',
@@ -95,13 +96,13 @@ export function detachEvent(id) {
   });
 }
 export const dialGeom = () => { const rc = clockEl.getBoundingClientRect(); return { cx: rc.left + rc.width / 2, cy: rc.top + rc.height / 2, W: rc.width }; };
-const outsideDial = (x, y) => { const g = dialGeom(); return Math.hypot(x - g.cx, y - g.cy) / g.W * 100 > ZONE_OUT + 6; };
+const outsideDial = (x, y) => { const g = dialGeom(); return Math.hypot(x - g.cx, y - g.cy) / g.W * 100 > PARK_R - 2; };
 const CARD_W = 190, CARD_H = 56;
 const roomAt = (x, y) => x >= CARD_W / 2 + 6 && x <= innerWidth - CARD_W / 2 - 6 && y >= CARD_H / 2 + 6 && y <= innerHeight - CARD_H / 2 - 6;
 const clearOfCards = (x, y, except) => modeCards().every((o) => o === except || !o.pos || Math.hypot(o.pos.x * innerWidth - x, o.pos.y * innerHeight - y) > 70);
 // the nearest spot to a direction on the dial that is on screen, off the dial and not on top of another card (as fractions)
 function spotNearAngle(a) {
-  const g = dialGeom(), R = g.W * (ZONE_OUT + 8) / 100;
+  const g = dialGeom(), R = g.W * PARK_R / 100;
   for (let d = 0; d <= 180; d += 12) for (const sgn of d ? [1, -1] : [1]) {
     const r = ((a + sgn * d) * Math.PI) / 180, x = g.cx + Math.sin(r) * R, y = g.cy - Math.cos(r) * R;
     if (roomAt(x, y) && clearOfCards(x, y)) return { x: x / innerWidth, y: y / innerHeight };

@@ -62,6 +62,8 @@ function cardMove(e) {
   const x = e.clientX - d.ox, y = e.clientY - d.oy;
   d.mv.style.left = `${x}px`; d.mv.style.top = `${y}px`;
   d.spot = dialSpotAt(e.clientX, e.clientY);
+  // a card parked just beside the dial does not schedule itself until it is really pulled toward the clock
+  if (d.spot) { if (d.startsNear === undefined) d.startsNear = !!dialSpotAt(d.x0, d.y0); if (d.startsNear && Math.hypot(e.clientX - d.x0, e.clientY - d.y0) < 70) d.spot = null; }
   const c = eventColor(d.k);
   if (d.spot) {
     const s = d.spot, sag = Math.min(70, Math.hypot(s.ex - x, s.ey - y) * 0.2);

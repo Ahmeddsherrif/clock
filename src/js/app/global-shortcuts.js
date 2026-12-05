@@ -35,6 +35,7 @@ export function init() {
       if (!wwin.hidden) { closeWeekWin(); return; }
       if (!panel.hidden) { setPanel(false); gear.focus(); return; }
     }
+    if (state.display.shortcutsOff) return;   // Settings > Disable keyboard shortcuts
     const tag = (e.target.tagName || "").toLowerCase();
     if ((e.key === "s" || e.key === "S") && !e.ctrlKey && !e.metaKey && !e.altKey && !["input", "select", "textarea"].includes(tag)) {
       state.simpleView = !state.simpleView;
