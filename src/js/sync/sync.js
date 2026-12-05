@@ -331,8 +331,18 @@ function cloudCompare(k) {
 export function queueCloudSync(k) {
   if (!cloud.on || !k || !cloud.check.has(k)) return;
   cloud.check.delete(k);
+  shareLocal(k);
   cloudCompare(k);
   if (cloud.q.size) cloudSoon(60);
+}
+// news that came from the cloud: store it and hand it to the other tabs of this browser (publish() only runs for local edits)
+function shareLocal(k) {
+  try {
+    const json = curJson(k);
+    liveSeen[k] = json;
+    try { localStorage.setItem(k === "config" ? KEY : k === "running" ? RKEY : DKEY, json); } catch {}
+    if (live.bc) live.bc.postMessage({ from: live.id, k, json });
+  } catch {}
 }
 function cloudPersistBase() {
   for (const k of cloud.dirty) { try { if (typeof cloud.server[k] === "string") localStorage.setItem(CLOUD_BASE + k, cloud.server[k]); } catch {} }

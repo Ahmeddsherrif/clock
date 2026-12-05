@@ -8,8 +8,13 @@ export let isRemote;
 /** Start-up work of this module. main.js calls it once, in load order. */
 export function init() {
   let url = "", key = "";
+  /* The API line comes from #api=... once; it is then remembered in this browser, so every other tab / window opened
+     without the fragment (plain bookmark, "duplicate tab", a reload) syncs too. A new #api= replaces the remembered one. */
+  const STORE = "analogClock.api.v1";
   try {
-    const api = new URLSearchParams(location.hash.slice(1)).get("api") || "";
+    let api = new URLSearchParams(location.hash.slice(1)).get("api") || "";
+    if (api) { try { localStorage.setItem(STORE, api); } catch {} }
+    else { try { api = localStorage.getItem(STORE) || ""; } catch {} }
     const u = new URL(api);
     key = u.searchParams.get("key") || "";
     u.search = ""; u.hash = "";
