@@ -3,11 +3,10 @@ setlocal
 cd /d "%~dp0"
 set "CLASP=npx --yes @google/clasp@2"
 
-rem ===== clock.bat: the only command you need.   clock setup | push | preview | test   (no argument = menu) =====
+rem ===== clock.bat: the only command you need.   clock setup | push | preview   (no argument = menu) =====
 if /i "%~1"=="setup" goto setup
 if /i "%~1"=="push" goto publish
 if /i "%~1"=="preview" goto preview
-if /i "%~1"=="test" goto test
 
 :menu
 echo.
@@ -15,11 +14,9 @@ echo   Analog Clock
 echo   1  First-time setup  (GitHub link, Google sign-in, Apps Script project)
 echo   2  Push              (git push + clasp push, the server goes live at the same address)
 echo   3  Preview the page  (http://localhost:8000)
-echo   4  Run tests
 echo   Q  Quit
-choice /c 1234Q /n /m "Choose: "
-if errorlevel 5 exit /b 0
-if errorlevel 4 goto test
+choice /c 123Q /n /m "Choose: "
+if errorlevel 4 exit /b 0
 if errorlevel 3 goto preview
 if errorlevel 2 goto publish
 goto setup
@@ -90,20 +87,6 @@ echo Done: GitHub is updated ^(Pages republishes in about a minute^).
 pause
 exit /b 0
 
-:deploy_core || goto fail
-echo.
-echo ===========================================================================
-echo  Last step, in the editor that opens next:
-echo    1. choose the function  setup  and press Run, accept the permissions
-echo    2. copy the line it prints under "API line"
-echo    3. paste it into the API field of Desk Wallpaper. Nothing else to enter.
-echo  Then run clock.bat and choose 2 to push to GitHub. On GitHub: Settings, Pages, Deploy from a branch, main, root ^(once^).
-echo  (To see the line again later, run the function  apiLine .)
-echo ===========================================================================
-pause
-call %CLASP% open
-exit /b 0
-
 :deploy
 call :neednode || exit /b 1
 call :deploy_core || goto fail
@@ -122,12 +105,6 @@ if defined ID (
   type "%TEMP%\clock-deploy.txt"
   powershell -NoProfile -Command "if ((Get-Content '%TEMP%\clock-deploy.txt' -Raw) -match '(AKfy[\w-]+)') { $matches[1] | Set-Content -NoNewline .deployment }"
 )
-exit /b 0
-
-:test
-where node >nul 2>nul || (echo Node.js 20+ is needed for the tests: https://nodejs.org & pause & exit /b 1)
-node --test
-pause
 exit /b 0
 
 :preview

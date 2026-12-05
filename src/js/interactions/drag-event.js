@@ -2,7 +2,7 @@ import { eventsChanged, moveEvent } from "../store/events.js";
 import { fmt12, toMin, fmtHM } from "../domain/time.js";
 import { $ } from "../core/constants.js";
 import { eventColor } from "../state/load-and-backups.js";
-import { save } from "../sync/persistence.js";
+import { save } from "../sync/sync.js";
 import { marksEl, labelNodes, clockEl } from "../dial/face.js";
 import { dialMin } from "../dial/angles.js";
 import { clockNow } from "../schedule/day-view.js";

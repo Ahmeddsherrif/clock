@@ -1,11 +1,12 @@
 /**
  * Analog Clock: one-way sync  APP -> GOOGLE CALENDAR   (nothing is ever read back from the calendar).
  *
- * Files in the project:  the REST API (Setup.gs, api/, ...)  +  Calendar.gs (this file)
+ * Files in the project:  Code.gs (API + login), Store.gs (saved data), Calendar.gs (this file)
  * The page (index.html) is NOT touched and knows nothing about this file.
  *
  * How it stays out of the way of the app's own sync
- *   - the device sync (POST sync) is not modified: devices sync with each other exactly as before.
+ *   - PRIORITY: the device sync (POST sync) always goes first. It saves and answers on its own; the calendar only starts from the
+ *     stored result afterwards (about a minute at most, ~2 s while you keep editing) and never runs inside a page request.
  *   - This file only READS the stored config (cache first) and writes to Google Calendar.
  *   - It runs from a 1-minute time trigger (calendarTick), never inside a page request, and it takes the
  *     UserLock, not the ScriptLock that the device sync uses, so the two can never wait for each other.
@@ -13,8 +14,9 @@
  *     repair anything somebody changed by hand in the calendar). Bookmark it on your phone.
  *
  * What goes to the calendar
- *   - One calendar per category, named "Clock · <category name>", coloured like the category
+ *   - One calendar per category (every category has one, even an empty one), named "Clock · <category name>", coloured like the category
  *     (events without a category go to "Clock · No category"). Renaming / recolouring a category follows.
+ *   - Deleting a category in the app deletes its calendar (its events move to "Clock · No category" first).
  *   - Every event of the day (events a template put on the day included), midnight to midnight.
  *     An event that runs past midnight is two entries on the SAME day (as on the dial): start->24:00 and 00:00->end.
  *   - An alarm (event with no length) is a 5 minute entry.
@@ -101,6 +103,23 @@ function calendarSyncNow(full) {
   }
 }
 
+/** The one entry point Code.gs knows: calendar/<status|sync|kick>. */
+function calendarRoute(sub, query, body) {
+  if (sub === 'status') return calendarStatus_();
+  if (sub === 'sync') return calendarSyncNow(String(query.full || body.full || '') === '1' || body.full === true);
+  if (sub === 'kick') return calendarKick_();
+  throw httpError_(404, 'Unknown route: calendar/' + sub);
+}
+
+/** The page asks for a sync right after its own save. Never waits for another run, and never blocks the device sync. */
+function calendarKick_() {
+  var lock = LockService.getUserLock();
+  if (!lock.tryLock(0)) return { synced: false, busy: true };     // a run is going: it will see this change too (it re-checks every ~1.5 s)
+  try { return calSync_({}); }
+  catch (err) { calNoteError_(err); return { synced: false, error: String(err && err.message || err) }; }
+  finally { lock.releaseLock(); }
+}
+
 function calendarStatus_() {
   var st = calLoad_(PropertiesService.getScriptProperties().getProperties());
   return { lastRev: st.rev, calendars: Object.keys(st.cals).length, tracked: Object.keys(st.items).length, lastSync: st.at || null, lastError: st.err || null };
@@ -126,13 +145,17 @@ function calNoteError_(err) {
 function calSync_(opts) {
   var t0 = Date.now();
   var props = PropertiesService.getScriptProperties();
-  var all = props.getProperties();
-  var rev = Number(all.rev_config) || 0;
-  var st = calLoad_(all);
+  var rev = Store.revisions().config;                // cheap (cache): the device sync has already stored this; the calendar only follows
   if (!rev) return { synced: false, note: 'The app has not saved anything yet.' };
-  if (!opts.ignoreRev && !opts.full && st.rev === rev) return { synced: false };
+  if (!opts.ignoreRev && !opts.full) {               // nothing to do: skip the heavy property scan below
+    var head = props.getProperty('cal_st'), seen = 0;
+    try { seen = head ? (JSON.parse(head).rev || 0) : 0; } catch (e) { seen = 0; }
+    if (seen === rev) return { synced: false };
+  }
+  var all = props.getProperties();
+  var st = calLoad_(all);
 
-  var json = DocumentRepo.read('config', rev);       // cache first, Drive only on a cache miss
+  var json = Store.read('config', rev);       // cache first, Drive only on a cache miss
   var cfg = null;
   try { cfg = JSON.parse(json); } catch (e) { cfg = null; }
   if (!cfg || !Array.isArray(cfg.labels) || !Array.isArray(cfg.categories)) throw new Error('The saved config could not be read.');
@@ -179,11 +202,12 @@ function calSync_(opts) {
   var cats = cfg.categories.filter(function (c) { return c && typeof c.id === 'string' && c.id; })
     .map(function (c) { return { key: c.id, name: CAL.PREFIX + String(c.name || 'Category').slice(0, 40), color: String(c.color || '#8a91a0') }; });
   if (usesNoCat || st.cals._) cats.push({ key: '_', name: CAL.PREFIX + CAL.NO_CAT_NAME, color: String(cfg.uncategorizedColor || '#8a91a0') });
-  // only categories that have events (or already have a calendar) get one: making many calendars at once trips Google's creation limit
-  var usedKeys = {};
-  Object.keys(desired).forEach(function (id) { usedKeys[desired[id].ck] = true; });
-  cats = cats.filter(function (c) { return usedKeys[c.key] || st.cals[c.key]; });
+  // EVERY category has its own calendar, even before it has events (they are made one at a time, see calEnsureCalendars_)
   calEnsureCalendars_(st, cats, token, tz, notes);
+  // a category that was deleted in the app: its calendar is deleted too (after its events moved to "No category" below).
+  // Safety: when the saved config has no categories at all, nothing is deleted unless you ask for a full sync (a bad read must never wipe calendars).
+  var removed = Object.keys(st.cals).filter(function (k) { return k !== '_' && !catById[k]; });
+  if (removed.length && !cfg.categories.length && !opts.full) { notes.push('Not deleting calendars: the saved config has no categories (run a full sync to confirm).'); removed = []; }
 
   // ---- plan
   var upserts = [], deletes = [], same = 0, waiting = 0;
@@ -196,7 +220,7 @@ function calSync_(opts) {
     var prev = st.items[id], d = desired[id];
     var moved = d && d.ck !== prev[0];
     var gone = !d && prev[2] >= today;                             // days before today are history: never deleted
-    if ((moved || gone) && st.cals[prev[0]]) deletes.push({ id: id, calId: st.cals[prev[0]].id, track: true });
+    if ((moved || gone) && st.cals[prev[0]] && removed.indexOf(prev[0]) < 0) deletes.push({ id: id, calId: st.cals[prev[0]].id, track: true });
     else if (!d && prev[2] < today) delete st.items[id];
   });
 
@@ -254,6 +278,18 @@ function calSync_(opts) {
       var m = meta2[i];
       if (r.code === 200) { m.kind === 'created' ? created++ : updated++; st.items[m.id] = [m.dd.ck, m.dd.h, m.dd.date]; }
       else errors.push('write ' + calErr_(r));
+    });
+  }
+
+  // ---- delete the calendars of deleted categories (their events are already copied to "No category")
+  if (removed.length && !errors.length) {
+    var delReqs = removed.map(function (k) { return calReq_(token, 'DELETE', '/calendars/' + encodeURIComponent(st.cals[k].id), null, ''); });
+    calRun_(delReqs).forEach(function (r, i) {
+      var k = removed[i];
+      if (r.code === 204 || r.code === 200 || r.code === 404 || r.code === 410) {
+        delete st.cals[k]; deleted++;
+        Object.keys(st.items).forEach(function (id) { if (st.items[id][0] === k) delete st.items[id]; });
+      } else errors.push('delete calendar ' + calErr_(r));
     });
   }
 
@@ -330,7 +366,7 @@ function calSegments_(l) {
 function calReminders_(l, segIndex) {
   var o = [];
   if (segIndex === 0) {
-    if (l.reminder !== false) o.push({ method: 'popup', minutes: Math.max(5, Math.min(719, Math.round(Number(l.windowMin) || 90))) });
+    if (l.reminder) o.push({ method: 'popup', minutes: Math.max(5, Math.min(719, Math.round(Number(l.windowMin) || 60))) });   // same rule as the countdown arc in the page
     if (l.alarm || (CAL.EVENT_START_POPUP && l.chime !== false)) o.push({ method: 'popup', minutes: 0 });
   }
   return { useDefault: false, overrides: o };
@@ -400,7 +436,7 @@ function calErr_(r) {
   var j = calJson_(r.text), m = (j.error && (j.error.message || (typeof j.error === 'string' ? j.error : ''))) || String(r.text || '');
   m = String(m).replace(/\s+/g, ' ').slice(0, 160);
   var hint = /has not been used|accessNotConfigured|SERVICE_DISABLED|is disabled/i.test(String(r.text))
-    ? ' Turn on the Calendar advanced service (README, Troubleshooting) and deploy a new version.' : '';
+    ? ' Turn on the Calendar advanced service (docs/SETUP.md, step 10) and deploy a new version.' : '';
   return r.code + ' ' + m + hint;
 }
 function calJson_(t) { try { return JSON.parse(t) || {}; } catch (e) { return {}; } }

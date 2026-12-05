@@ -1,6 +1,6 @@
 import { $ } from "../core/constants.js";
 import { GAUGE_DOMAIN_IDS } from "../state/schema.js";
-import { save } from "../sync/persistence.js";
+import { save } from "../sync/sync.js";
 import { f2 } from "../dial/face.js";
 import { compactQuery, layoutLabels } from "../dial/leader-lines.js";
 import {

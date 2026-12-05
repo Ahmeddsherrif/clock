@@ -1,6 +1,6 @@
 import { dayKey } from "../domain/time.js";
 import { uid, $ } from "../core/constants.js";
-import { save } from "../sync/persistence.js";
+import { save } from "../sync/sync.js";
 import { tplForDate, editingTpl, setEditingTpl, setScrubMin, setScrubDirty } from "../schedule/day-view.js";
 import { pushUndo } from "../components/undo-bar.js";
 import { panel, gear } from "../settings/panel-elements.js";

@@ -1,6 +1,6 @@
 import { $, MAX_NAME } from "../core/constants.js";
 import { mkEl } from "../core/utils.js";
-import { save } from "../sync/persistence.js";
+import { save } from "../sync/sync.js";
 import { tailDrag } from "../dial/arc-handles.js";
 import { cardDrag, drag } from "../interactions/drag-event.js";
 import { quick } from "../events/category-picker.js";

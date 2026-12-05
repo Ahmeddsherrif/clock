@@ -1,7 +1,7 @@
 import { eventsChanged } from "../store/events.js";
 import { $, uid, CAT_COLORS, isCore, UNCATEGORIZED_COLOR, $$ } from "../core/constants.js";
 import { col } from "../state/schema.js";
-import { save } from "../sync/persistence.js";
+import { save } from "../sync/sync.js";
 import { buildFace } from "../dial/build-face.js";
 import { inlineRename } from "../events/inline-rename.js";
 import { createLabel } from "../events/create-event.js";

@@ -1,8 +1,8 @@
 import { $ } from "../core/constants.js";
 import { str } from "../state/schema.js";
 import { sanitize } from "../state/sanitize.js";
-import { post } from "../sync/tab-channel.js";
-import { save } from "../sync/persistence.js";
+import { post } from "../sync/sync.js";
+import { save } from "../sync/sync.js";
 import { todayStr } from "../domain/time.js";
 import { doneState, state, setState } from "../store/data.js";
 import { clearRunning } from "../store/timers.js";

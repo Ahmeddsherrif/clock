@@ -1,7 +1,7 @@
 import { $, $$, MAX_NAME } from "../core/constants.js";
 import { mkEl, clamp } from "../core/utils.js";
 import { eventColor } from "../state/load-and-backups.js";
-import { save } from "../sync/persistence.js";
+import { save } from "../sync/sync.js";
 import { cardDrag } from "../interactions/drag-event.js";
 import { typing, modeCards, floatersEl, CARD_ICON, lab, usList, catName, usCount, usEmpty, cardOf } from "./cards-model.js";
 

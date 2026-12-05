@@ -1,6 +1,6 @@
 import { closeOnOutside } from "../ui/dismiss.js";
 import { $ } from "../core/constants.js";
-import { save } from "../sync/persistence.js";
+import { save } from "../sync/sync.js";
 import { layoutLabels } from "../dial/leader-lines.js";
 import { closeQuick } from "../events/quick-add.js";
 import { applyAgendaCollapsed } from "../sidebar/readout-and-panel.js";

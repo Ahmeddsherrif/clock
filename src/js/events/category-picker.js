@@ -1,6 +1,6 @@
 import { $, CAT_COLORS, isCore, uid } from "../core/constants.js";
 import { col } from "../state/schema.js";
-import { save } from "../sync/persistence.js";
+import { save } from "../sync/sync.js";
 import { buildFace } from "../dial/build-face.js";
 import { pushUndo } from "../components/undo-bar.js";
 import { buildAgenda } from "../sidebar/agenda-list.js";

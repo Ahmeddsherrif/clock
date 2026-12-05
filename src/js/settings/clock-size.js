@@ -1,6 +1,6 @@
 import { $ } from "../core/constants.js";
 import { clamp } from "../core/utils.js";
-import { save } from "../sync/persistence.js";
+import { save } from "../sync/sync.js";
 import { clockEl } from "../dial/face.js";
 import { layoutLabels } from "../dial/leader-lines.js";
 import { setLayoutHold } from "../dial/pill-layout.js";

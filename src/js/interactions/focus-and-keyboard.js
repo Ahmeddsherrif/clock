@@ -2,7 +2,7 @@ import { subscribe } from "../store/bus.js";
 import { nudgeEvent } from "../store/events.js";
 import { toMin, fmtHM } from "../domain/time.js";
 import { $$ } from "../core/constants.js";
-import { save } from "../sync/persistence.js";
+import { save } from "../sync/sync.js";
 import { labelNodes, gLabels, gCtl, focusN, setFocusN, arcsEl, marksEl } from "../dial/face.js";
 import { clockNow } from "../schedule/day-view.js";
 import { updatePastEventDim } from "../events/live-status.js";

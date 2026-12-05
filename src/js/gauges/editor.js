@@ -1,6 +1,6 @@
 import { $$, $, isCore, blankGauge, CORE_BY_ID } from "../core/constants.js";
 import { GAUGE_DOMAIN_IDS, GAUGE_DOMAINS, guessDomain } from "../state/schema.js";
-import { save } from "../sync/persistence.js";
+import { save } from "../sync/sync.js";
 import { pushUndo } from "../components/undo-bar.js";
 import {
   gaugePop, gaugeGrid, gaugeAdd, setGaugeOpen, gaugeCat, gaugeNodes, levelWord, weekStats, gaugeLow, agoText,
