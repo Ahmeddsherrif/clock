@@ -1,6 +1,6 @@
 import { eventsChanged, findEvent, removeEvent, restoreEvent } from "../store/events.js";
 import { $ } from "../core/constants.js";
-import { save, saveDone } from "../sync/sync.js";
+import { save, saveDone } from "../sync/persistence.js";
 import { buildFace } from "../dial/build-face.js";
 import { pushUndo } from "../components/undo-bar.js";
 import {

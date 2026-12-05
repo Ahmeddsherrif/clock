@@ -1,7 +1,0 @@
-html, body { touch-action: pan-x pan-y; }   /* no browser pinch-zoom: two fingers zoom the clock instead (see pinchZoom) */
-
-.panel .snapRow { gap: 10px; }
-.panel .snapRow > span { flex: 1; min-width: 0; }
-.panel .snapRow b { display: block; font-size: 13.5px; font-weight: 600; }
-.panel .snapRow small { display: block; color: var(--muted); font-size: 12px; }
-.panel .snapRow .btn { flex: none; }

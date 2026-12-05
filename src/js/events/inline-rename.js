@@ -1,6 +1,6 @@
 import { updateEvent } from "../store/events.js";
 import { MAX_NAME, GEAR_ICON, $ } from "../core/constants.js";
-import { save } from "../sync/sync.js";
+import { save } from "../sync/persistence.js";
 import { clockEl, labelNodes } from "../dial/face.js";
 import { buildFace } from "../dial/build-face.js";
 import { pillBounds, setRefitRename, layoutLabels } from "../dial/leader-lines.js";

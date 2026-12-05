@@ -38,5 +38,8 @@
 .panel #timerList .trow .grow { min-width: 0; }
 .panel .addTimer { padding: 4px 0 8px; }
 .panel .addTimer .chips, .panel .addTimer .customTimerRow { padding-left: 12px; padding-right: 12px; }
+.panel #signInBox:not([hidden]) { padding: 8px 0; }
+.panel #webAppUrl { display: block; width: calc(100% - 24px); margin: 0 12px; }
+.panel #signInBox .row { padding: 0; }
 .panel .row.pair .btn { flex: 1 1 0; }
 .panel .body > .btn.danger { width: calc(100% - 20px); margin: 14px 10px 0; background: none; border-color: rgba(255,138,126,.35); }

@@ -3,14 +3,13 @@ import { fmtHM, dayKey } from "../domain/time.js";
 import { clampToDay } from "../domain/events.js";
 import { uid } from "../core/constants.js";
 import { tm, pickSound } from "../state/schema.js";
-import { save } from "../sync/sync.js";
+import { save } from "../sync/persistence.js";
 import { editingTpl } from "../schedule/day-view.js";
 import { buildFace } from "../dial/build-face.js";
 import { pushUndo } from "../components/undo-bar.js";
 import { nextFive } from "../windows/window-state.js";
 import { renderLabelList } from "../windows/events-list.js";
 import { toast } from "../components/toast.js";
-import { cleanGuests, cleanGoogleColor } from "../domain/calendar-fields.js";
 import { state } from "../store/data.js";
 
 /* ---- add an event on the go ---- */
@@ -27,7 +26,6 @@ export const ctxCount = () => state.labels.filter((l) => (l.tpl || "") === editi
 export function createLabel({
   time, name = "Event", cat = "", alarm = true, durationMinutes = 30,
   reminder = false, windowMin = 60, chime = true, sound = "default",
-  location = "", notes = "", guests = [], gcolor = "",   // Google Calendar details
 }) {
   if (ctxCount() >= 24) { toast("24 events is the max"); return null; }
   const eventTime = tm(time, nextFive());
@@ -39,7 +37,6 @@ export function createLabel({
     durationDays: 1,
     color: k ? k.color : state.uncategorizedColor,
     cat: k ? k.id : "", sound: pickSound(sound, "default"), reminder: !!reminder, windowMin: Math.max(5, Math.min(719, Math.round(Number(windowMin) || 60))), chime: !!chime, tpl: editingTpl,
-    location: String(location).slice(0, 200), notes: String(notes).slice(0, 1000), guests: cleanGuests(guests), gcolor: cleanGoogleColor(gcolor),
   };
   clampToDay(l);
   addEvent(l);

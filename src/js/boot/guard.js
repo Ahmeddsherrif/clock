@@ -18,7 +18,7 @@
 
   addEventListener("load", async () => {   // module scripts have run (or failed) by now
     if (window.__clockStarted) { try { sessionStorage.removeItem(TRIED); } catch {} return; }
-    if (location.protocol === "file:") return notice("The clock cannot run from a file. Open it from your web address, or run clock.bat (Preview) while editing.");
+    if (location.protocol === "file:") return notice("The clock cannot run from a file. Open it from your web address, or double-click serve.bat while editing.");
     let tried = true;   // if the attempt cannot be remembered, do not reload: it could loop
     try { tried = !!sessionStorage.getItem(TRIED); sessionStorage.setItem(TRIED, "1"); } catch {}
     if (tried) return notice("The clock could not start. Check your connection and reload.");

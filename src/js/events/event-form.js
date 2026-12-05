@@ -9,7 +9,6 @@ import { mountCatPicker } from "./category-picker.js";
 import { playChime } from "../audio/chime-player.js";
 import { lwCollapsed, lwEdit } from "../windows/window-state.js";
 import { state } from "../store/data.js";
-import { calendarFieldsHtml, fillCalendarFields, editCalendarField } from "./calendar-fields.js";
 
 /* The one event form: the add pop-up and the event settings are both built from it, so they cannot drift apart.
    `model` is the event itself (settings) or a draft (add); onChange(field) runs after the model has been updated. */
@@ -30,7 +29,7 @@ export function eventForm(model, { isNew = false, onChange = () => {} } = {}) {
         <label class="row" data-win><span>Minutes before</span><input type="number" min="5" max="719" step="5" data-f="windowMin" /></label>
         <label class="row"><span>Chime at event time</span><input type="checkbox" class="sw" data-f="chime" /></label>
         <label class="row" data-snd><span>Sound</span><select data-f="sound">${soundOpts(true)}</select></label>
-      </div>${calendarFieldsHtml()}
+      </div>
     </details>`);
   if (model.id) d.dataset.id = model.id;
   const q = (f) => $(`[data-f=${f}]`, d);
@@ -39,7 +38,6 @@ export function eventForm(model, { isNew = false, onChange = () => {} } = {}) {
     const el = q(f);
     if (el.type === "checkbox") el.checked = !!model[f]; else el.value = model[f];
   });
-  fillCalendarFields(q, model);
   const presets = $(".evPresets", d);
   LENGTHS.forEach(([text, v]) => {
     const b = mkEl("button", "qc"); b.type = "button"; b.textContent = text; b.dataset.v = String(v);
@@ -63,7 +61,6 @@ export function eventForm(model, { isNew = false, onChange = () => {} } = {}) {
   d.addEventListener("input", (e) => {
     const el = e.target, f = el.dataset.f;
     if (!f) return;
-    if (editCalendarField(model, f, el.value)) { onChange(f); return; }
     if (el.type === "checkbox") model[f] = el.checked;
     else if (f === "name") { const v = el.value.trim().slice(0, MAX_NAME); if (!v && !isNew) return; model.name = v; }   // settings never save an empty name
     else if (f === "windowMin") { const n = Number(el.value); if (!(n >= 5)) return; model[f] = Math.min(719, Math.round(n)); }

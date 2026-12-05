@@ -2,7 +2,7 @@ import { fmtHM, fmt12 } from "../domain/time.js";
 import { $ } from "../core/constants.js";
 import { mkEl, clamp } from "../core/utils.js";
 import { eventColor } from "../state/load-and-backups.js";
-import { save } from "../sync/sync.js";
+import { save } from "../sync/persistence.js";
 import { tailDrag } from "../dial/arc-handles.js";
 import { cardDrag, setCardDrag, drag } from "../interactions/drag-event.js";
 import { hideEventMenu } from "../events/context-menu.js";

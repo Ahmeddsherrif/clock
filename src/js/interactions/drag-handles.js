@@ -3,7 +3,7 @@ import { fmtHM, fmt12, toMin } from "../domain/time.js";
 import { MAX_DUR, eventTimeText } from "../domain/events.js";
 import { clamp } from "../core/utils.js";
 import { eventColor } from "../state/load-and-backups.js";
-import { save } from "../sync/sync.js";
+import { save } from "../sync/persistence.js";
 import { labelNodes, clockEl } from "../dial/face.js";
 import { dialMin } from "../dial/angles.js";
 import { clockNow } from "../schedule/day-view.js";

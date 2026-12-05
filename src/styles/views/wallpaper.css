@@ -1,9 +1,0 @@
-/* ---------- wallpaper mode (Lively and similar; see WALLPAPER in src/js/platform/wallpaper-mode.js) ----------
-   Blur, glow and drop-shadow filters are re-computed on every repaint. In an embedded, often software-rendered
-   browser that is what makes a live wallpaper stutter and freeze, so they are switched off there. */
-html.wallpaper *, html.wallpaper *::before, html.wallpaper *::after {
-  -webkit-backdrop-filter: none !important;
-  backdrop-filter: none !important;
-  filter: none !important;
-}
-html.wallpaper .syncBtn.busy svg { animation: none !important; }

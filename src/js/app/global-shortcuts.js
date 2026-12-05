@@ -1,6 +1,6 @@
 import { closeOnOutside } from "../ui/dismiss.js";
 import { $ } from "../core/constants.js";
-import { save } from "../sync/sync.js";
+import { save } from "../sync/persistence.js";
 import { quick } from "../events/category-picker.js";
 import { closeQuick } from "../events/quick-add.js";
 import { controlsToggle, controlBody, panel, gear } from "../settings/panel-elements.js";

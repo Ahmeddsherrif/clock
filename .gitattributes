@@ -1,4 +1,0 @@
-# one line ending everywhere, so builds and diffs are identical on Windows, macOS and Linux
-* text=auto eol=lf
-# Windows batch files need Windows line endings
-*.bat text eol=crlf

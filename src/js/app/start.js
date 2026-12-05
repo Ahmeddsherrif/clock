@@ -2,12 +2,12 @@ import { $$, KEY } from "../core/constants.js";
 import { soundOpts } from "../state/schema.js";
 import { sanitize } from "../state/sanitize.js";
 import { loadProblem } from "../state/load-and-backups.js";
-import { cloud, cloudStart } from "../sync/sync.js";
-import { liveBase, liveSeen } from "../sync/sync.js";
-import { commitConfig } from "../sync/sync.js";
+import { cloud, cloudStart } from "../sync/cloud.js";
+import { liveBase, liveSeen } from "../sync/agreed-copies.js";
+import { commitConfig } from "../sync/persistence.js";
 import { doneState, state, setState } from "../store/data.js";
 import { pruneRunning } from "../store/timers.js";
-import { setSyncStatus } from "../sync/sync.js";
+import { setSyncStatus } from "../sync/sync-controls.js";
 import { frame } from "../render/clock-loop.js";
 import { idbOp, loadStoredFile } from "../audio/sound-file-store.js";
 import { refreshUI } from "../settings/refresh-ui.js";
@@ -35,7 +35,7 @@ export function init() {
   loadStoredFile().then(refreshUI);
   localRestore.then((restored) => {
     if (!cloud.on) {
-      setSyncStatus("Local mode. Open the clock from Desk Wallpaper, with your API line in its API field, to sync.");
+      setSyncStatus("Local mode. To sync, fill in REMOTE_URL and REMOTE_KEY near the top of this file's script, or open the page with ?url=…&key=… added to the address.");
       return;
     }
     setSyncStatus("Connecting to the cloud…");

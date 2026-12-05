@@ -30,7 +30,7 @@ export function init() {
         secs().filter((d) => d.parentElement === list).forEach((d) => {
           d.removeAttribute("name");   // several sections may be open at once while searching
           const head = $("summary", d), headHit = hit(head);
-          const items = $$(".card > .row, .card > .btn, .card > .note, .card > .seg, .card > details, .card > .addTimer, .card > #timerList, .lv, .body > .note, .body > .btn", d);
+          const items = $$(".card > .row, .card > .btn, .card > .note, .card > .seg, .card > details, .card > .addTimer, .card > #timerList, .card > #signInBox, .lv, .body > .note, .body > .btn", d);
           let rows = 0;
           items.forEach((it) => { const m = headHit || hit(it); it.classList.toggle("setHide", !m); if (m) rows++; });
           $$(".card", d).forEach((c) => { c.classList.toggle("setHide", !$$(":scope > :not(.setHide)", c).length); });

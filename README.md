@@ -1,27 +1,39 @@
 # Analog Clock
 
-An analog clock with a day planner on its dial. The page is static (GitHub Pages). It syncs through a small
-Google Apps Script REST API that saves to your Drive and copies events to Google Calendar.
+An analog clock with a day planner on its dial: events as arcs, templates and week plans, timers, a stopwatch,
+life gauges and unscheduled cards. It runs as a static page and syncs through a small Google Apps Script
+web app, with an optional one-way copy to Google Calendar.
+
+## Work on it
+
+There is no build step and nothing to install: the browser loads the files in `src/` as they are.
+
+| to                  | do                                                                                     |
+|---------------------|----------------------------------------------------------------------------------------|
+| preview on this PC  | double-click `serve.bat` (Windows), or serve this folder with any static web server    |
+| publish             | commit and push. GitHub Pages serves this folder, and open copies refresh themselves   |
+| run the tests       | `node --test` (needs Node.js 20 or newer)                                              |
+| run browser tests   | `node --test tools/tests/e2e/*.e2e.mjs` (also needs the `playwright` package and Chrome) |
+
+Opening `index.html` straight from disk does not work: browsers only load script modules from a web server.
+
+## Layout
 
 ```
-index.html, src/     the page (no build step, no secrets)
-server/              Apps Script REST API, pushed with clasp
-clock.bat            setup, push, preview
-docs/                setup details
+index.html          the page: markup, the list of stylesheets, and the start of src/js/main.js
+serve.bat           local preview (Windows)
+src/
+  js/               the code, one module per file, grouped by feature (main.js starts it)
+  styles/           CSS by feature
+  server/           Apps Script: Code.gs (device sync), Calendar.gs (calendar copy)
+tools/
+  serve.ps1         the web server behind serve.bat
+  tests/            unit tests, and browser tests in tests/e2e
+docs/               setup guide and architecture notes
+.github/            tests that run on GitHub
 ```
 
-## Documents
+## Documentation
 
-| file | what it covers |
-|------|----------------|
-| [docs/SETUP.md](docs/SETUP.md) | detailed step-by-step setup, daily use, changing the key, removing the calendar, limits, troubleshooting |
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | how the page, sync, server and calendar add-on work, and why |
-| [docs/FEATURES.md](docs/FEATURES.md) | notes on a few page features (auto refresh, floating events) |
-
-## Short version
-
-1. Install Git and Node.js, create an empty GitHub repository.
-2. Turn on the Apps Script API at <https://script.google.com/home/usersettings>.
-3. Double-click `clock.bat`, choose **1**. In the editor that opens, run `setup`, accept the permissions, copy the **API line** it prints. That line is your one secret and your login.
-4. `clock.bat` > **2** to push; on GitHub enable **Settings > Pages > main / root**.
-5. Open `https://<you>.github.io/<repo>/#api=<API line>` on every machine that should share the clock.
+- [Setup and operation](docs/SETUP.md): deploy the sync server, publish the page, Google Calendar, troubleshooting.
+- [Architecture](docs/ARCHITECTURE.md): how the parts fit, where to change things, rules to follow, known debt.

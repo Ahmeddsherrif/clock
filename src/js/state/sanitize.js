@@ -1,5 +1,4 @@
 import { dayKey, validDayKey } from "../domain/time.js";
-import { cleanGuests, cleanGoogleColor } from "../domain/calendar-fields.js";
 import { clampToDay } from "../domain/events.js";
 import {
   CORE_CATEGORIES, LEGACY_CORE_COLORS, isCore, uid, CAT_COLORS, MAX_NAME, SWATCHES, TIMER_COLORS, CORE_BY_ID,
@@ -97,10 +96,6 @@ export function sanitize(c) {
     reminder: bool(l && l.reminder, true),
     windowMin: Math.round(num(l && l.windowMin, 5, 719, 90)),
     chime: bool(l && l.chime, true),
-    location: str(l && l.location, "", 200),
-    notes: str(l && l.notes, "", 1000),
-    guests: cleanGuests(l && l.guests),
-    gcolor: cleanGoogleColor(l && l.gcolor),
   }));
   out.labels.forEach(clampToDay);
   const seenCard = new Set();

@@ -1,5 +1,5 @@
 import { $ } from "../core/constants.js";
-import { save } from "../sync/sync.js";
+import { save } from "../sync/persistence.js";
 import { layoutLabels } from "../dial/leader-lines.js";
 import { state } from "../store/data.js";
 

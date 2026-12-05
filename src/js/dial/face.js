@@ -1,7 +1,7 @@
 import { toMin } from "../domain/time.js";
 import { $ } from "../core/constants.js";
 import { svgEl } from "../core/utils.js";
-import { save } from "../sync/sync.js";
+import { save } from "../sync/persistence.js";
 import { buildFace } from "./build-face.js";
 import { state } from "../store/data.js";
 

@@ -1,4 +1,4 @@
-import { save } from "../sync/sync.js";
+import { save } from "../sync/persistence.js";
 import { panel, gear } from "../settings/panel-elements.js";
 import { showClockSize } from "../settings/clock-size.js";
 import { applyView } from "../settings/refresh-ui.js";

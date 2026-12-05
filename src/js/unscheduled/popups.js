@@ -2,7 +2,7 @@ import { closeOnEscape, closeOnOutside } from "../ui/dismiss.js";
 import { fmtHM } from "../domain/time.js";
 import { $, MAX_NAME } from "../core/constants.js";
 import { mkEl, clamp } from "../core/utils.js";
-import { save } from "../sync/sync.js";
+import { save } from "../sync/persistence.js";
 import { initT12 } from "../components/time-picker.js";
 import { mountCatPicker } from "../events/category-picker.js";
 import { nextFive } from "../windows/window-state.js";

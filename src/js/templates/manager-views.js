@@ -1,7 +1,7 @@
 import { dayKey, toMin } from "../domain/time.js";
 import { $ } from "../core/constants.js";
 import { mkEl } from "../core/utils.js";
-import { save } from "../sync/sync.js";
+import { save } from "../sync/persistence.js";
 import { tplForDate, editingTpl } from "../schedule/day-view.js";
 import { setText } from "../sidebar/readout-and-panel.js";
 import { twin, wwin } from "../windows/window-state.js";
