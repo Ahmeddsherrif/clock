@@ -1,0 +1,79 @@
+/* ---------- timer complications ---------- */
+.dock {
+  position: relative; display: flex; flex-direction: column; z-index: 8;
+}
+.stopwatchToggle {
+  position: relative; padding: 0;
+  display: grid; place-items: center; flex-shrink: 0;
+  border: 0; border-radius: 50%;
+  background: #0e1014; color: var(--text); font: inherit;
+  cursor: pointer; transition: opacity .3s, background .2s;
+}
+.stopwatchToggle:hover, .stopwatchToggle:focus-visible { background: #15171c; opacity: 1; }
+.stopwatchToggle:focus-visible { outline: 2px solid var(--accent); }
+.stopwatchToggle > svg:not(.swRing) { position: absolute; top: 9px; width: 14px; height: 14px; opacity: .8; }
+.stopwatchReadout {
+  position: absolute; right: 2px; left: 2px;
+  color: var(--text); font-size: 10px; font-weight: 700; line-height: 1;
+  font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.stopwatchReadout.long { font-size: 9px; }
+.comps {
+  display: grid; grid-template-columns: 1fr; justify-items: center;
+  gap: 8px; padding: 2px 0;
+}
+.comp { position: relative; transition: opacity .3s; }
+.cbtn {
+  position: relative;
+  width: 50px; height: 50px;
+  border: 0; border-radius: 50%;
+  background: #0e1014;
+  color: var(--text);
+  cursor: pointer;
+  display: grid; place-items: center;
+  font: inherit;
+}
+.cbtn:hover { background: #15171c; }
+.cbtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.cbtn svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.cbtn .trk { fill: none; stroke: var(--c); stroke-width: 2.5; opacity: .6; }
+.cbtn .prg { fill: none; stroke: var(--c); stroke-width: 4; stroke-dasharray: 0 200; }
+.comp.running .trk { stroke: #2c313b; opacity: 1; }
+.cbtn .num { position: relative; font-weight: 700; font-size: 15px; line-height: 1; font-variant-numeric: tabular-nums; }
+.cbtn .sub { position: absolute; bottom: 9px; font-size: 9px; color: var(--muted); letter-spacing: .04em; }
+.comp.running .num { font-size: 11.5px; }
+.comp.running .sub { display: none; }
+.comp.done .cbtn { animation: done 1s ease-in-out 5; }
+@keyframes done { 50% { background: var(--c); color: #000; } }
+
+.cx {
+  position: absolute; top: -4px; right: -4px;
+  width: 20px; height: 20px;
+  display: none; place-items: center;
+  border: 0; border-radius: 50%;
+  background: #3a404c; color: #fff;
+  font-size: 12px; line-height: 1; cursor: pointer;
+}
+.comp:hover .cx, .cx:focus-visible, .dock.editing .cx { display: grid; }
+.cx:hover { background: #ff6b5e; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 16px; }
+.chips button {
+  min-width: 44px; padding: 7px 10px;
+  border: 1px solid var(--line); border-radius: 999px;
+  background: var(--panel-2); color: var(--text);
+  font: inherit; cursor: pointer;
+}
+.chips button:hover { background: #2c313b; }
+.chips button::before { content: "+"; opacity: .6; margin-right: 2px; }
+.customTimerRow { display: flex; gap: 8px; padding: 4px 16px; }
+.customTimerRow input { width: 100px; }
+
+.idle .stopwatchToggle:not(.running):not(:hover):not(:focus-visible) { opacity: .16; }
+.idle .controlsToggle:not(:hover):not(:focus-visible) { opacity: .35; }
+.idle .comp:not(.running):not(:hover):not(:focus-within) { opacity: .18; }
+
+/* timers list in settings */
+.trow { display: flex; align-items: center; gap: 8px; padding: 5px 16px; }
+.trow input[type="number"] { width: 70px; }
+.trow .grow { flex: 1; color: var(--muted); }
+.panel .chips { margin: 8px 0 4px; }

@@ -1,0 +1,24 @@
+/* ---------- clock only: the dial and one return button, nothing else ---------- */
+body.clockOnly > *:not(.stage):not(.clockOnlyBack):not(script) { display: none !important; }
+body.clockOnly .arcs, body.clockOnly .marks, body.clockOnly .moreMarks, body.clockOnly .addChip, body.clockOnly .addDot { display: none !important; }
+.clockOnlyBack {
+  position: fixed; z-index: 80; top: calc(14px + var(--safe-t)); right: calc(14px + var(--safe-r));
+  display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 8px 14px 8px 12px;
+  border: 1px solid rgba(255,255,255,.14); border-radius: 999px;
+  background: rgba(24,28,36,.82); color: var(--text); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer;
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  opacity: .45; transition: opacity .2s, background .15s, border-color .15s;
+}
+.clockOnlyBack[hidden] { display: none; }
+.clockOnlyBack:hover, .clockOnlyBack:focus-visible { opacity: 1; background: rgba(38,44,58,.95); border-color: var(--accent); outline: none; }
+.visFocus {
+  display: flex; align-items: center; gap: 12px; width: calc(100% - 16px); margin: 0 8px 4px; padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); border-radius: 12px;
+  background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--text);
+  font: inherit; text-align: left; cursor: pointer; transition: background .15s, border-color .15s;
+}
+.visFocus:hover, .visFocus:focus-visible { background: color-mix(in srgb, var(--accent) 24%, transparent); border-color: var(--accent); outline: none; }
+.visFocus svg { flex: none; color: var(--accent); }
+.visFocus span { display: flex; flex-direction: column; min-width: 0; }
+.visFocus b { font-size: 14.5px; }
+.visFocus small { color: var(--muted); font-size: 12px; }

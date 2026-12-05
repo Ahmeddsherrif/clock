@@ -1,0 +1,26 @@
+/* ---------- 24-hour view: one turn of the dial is the whole day, midnight at the top ---------- */
+.dialBtn[aria-pressed="true"] { color: var(--accent); background: var(--panel-2); }
+.dialBtn[aria-pressed="true"]:hover { background: var(--panel-2); }
+.idle .dialBtn[aria-pressed="true"]:not(:hover):not(:focus-visible) { opacity: .5; }
+.hourNum {
+  position: absolute; transform: translate(-50%, -50%); pointer-events: none; user-select: none; -webkit-user-select: none;
+  color: var(--muted); font-size: calc(var(--size) * 0.027); line-height: 1; font-variant-numeric: tabular-nums;
+}
+.hourNum { text-align: center; }
+.hourNum small { display: block; margin-top: .25em; font-size: .62em; font-weight: 500; letter-spacing: .02em; opacity: .75; }
+.hourNum.key { color: var(--text); font-weight: 700; font-size: calc(var(--size) * 0.032); }
+/* a little smaller whenever hour numbers are shown, so they stay on screen */
+body.hasNums { --size: calc((var(--fit) * (1 - var(--shrink)) + (max(var(--fit), var(--max)) - var(--fit)) * var(--grow)) * .9); }
+
+/* 24-hour view: a single thin red arm, drawn like the second hand, points at the current time of day
+   (the minute and second hands would only add clutter: one turn of this dial is the whole day) */
+body.dial24 .minute, body.dial24 .second { display: none; }
+body.dial24 .hour {
+  --len: calc(var(--size) * 0.46);
+  --tail: 0px;   /* just the long arm, nothing behind the centre */
+  width: calc(var(--size) * 0.005);
+  margin-left: calc(var(--size) * -0.0025);
+  background: var(--red);
+  border-radius: 2px;
+  box-shadow: none;
+}
