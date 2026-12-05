@@ -75,10 +75,18 @@ function setup() {
   return apiLine();
 }
 
-/** Prints the API line again. A new key: delete ACCESS_KEY in Script Properties and run setup(). */
+/**
+ * Prints what you need, labelled:
+ *   API KEY   the unique key (the secret, a 64-character code)
+ *   WEB APP   the server address (not secret by itself)
+ *   API LINE  address + "?key=" + key, in one piece: this is what you paste into the page's API field or after "#api=".
+ * A new key: delete ACCESS_KEY in Script Properties and run setup().
+ */
 function apiLine() {
+  const key = PropertiesService.getScriptProperties().getProperty('ACCESS_KEY');
+  if (!key) throw new Error('No API key yet. Run setup() first.');
   const url = String(ScriptApp.getService().getUrl() || '').replace(/\/dev$/, '/exec') || 'DEPLOY-FIRST/exec';
-  const line = url + '?key=' + PropertiesService.getScriptProperties().getProperty('ACCESS_KEY');
-  console.log('API line (paste into the API field of the page):\n' + line);
+  const line = url + '?key=' + key;
+  console.log('API KEY  (your secret):\n' + key + '\n\nWEB APP  (address only):\n' + url + '\n\nAPI LINE  (address + key: paste THIS into the API field of the page):\n' + line);
   return line;
 }

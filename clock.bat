@@ -32,11 +32,17 @@ exit /b 0
 :setup
 call :neednode || exit /b 1
 call :git_link || goto fail
+call :fix_clasp
 findstr /c:"PASTE-YOUR-SCRIPT-ID" .clasp.json >nul 2>nul
 if not errorlevel 1 (
-  echo Signing in to Google...
-  call %CLASP% login || goto fail
+  if exist "%USERPROFILE%\.clasprc.json" (
+    echo Already signed in to Google ^(clasp^), skipping sign-in.
+  ) else (
+    echo Signing in to Google...
+    call %CLASP% login || goto fail
+  )
   call %CLASP% create --type standalone --title "Analog Clock" --rootDir server || goto fail
+  call :fix_clasp
 )
 call :deploy_core || goto fail
 git add -A >nul 2>nul
@@ -51,6 +57,14 @@ echo  (To see the line again later, run the function  apiLine .)
 echo ===========================================================================
 pause
 call %CLASP% open
+exit /b 0
+
+:fix_clasp
+rem clasp 2 keeps its project file inside server\ when --rootDir is used, and refuses to create a project while one is there.
+rem Keep ONE project file, in this folder: take the script id from server\.clasp.json if this folder still has the placeholder.
+if not exist server\.clasp.json exit /b 0
+powershell -NoProfile -Command "try { $r = Get-Content '.clasp.json' -Raw; $j = Get-Content 'server\.clasp.json' -Raw | ConvertFrom-Json; if ($j.scriptId -and $r -match 'PASTE-YOUR-SCRIPT-ID') { [IO.File]::WriteAllText('.clasp.json', (@{ scriptId = $j.scriptId; rootDir = 'server' } | ConvertTo-Json)) } } catch {}"
+del server\.clasp.json >nul 2>nul
 exit /b 0
 
 :git_link
