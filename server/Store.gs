@@ -9,8 +9,6 @@ const Store = {
   MAX_JSON: 8 * 1024 * 1024,
   MAX_PUSHES: 10,
   LOCK_MS: 20000,
-  WATCH_MS: 20000,       // how long a watch request is held open
-  WATCH_STEP_MS: 250,    // how often it looks at the cache
   CACHE_TTL: 21600,
   CACHE_CHUNK: 30000,
 
@@ -42,7 +40,7 @@ const Store = {
   },
 
   /**
-   * Readers are told FIRST (data + revision go to the cache, so watching machines wake up at once), then the Drive file and the
+   * Readers are told FIRST (data + revision go to the cache, so polling machines see it at once), then the Drive file and the
    * revision property follow. If Drive fails the cache is rolled back and the push is refused, so the pushing page simply retries.
    */
   write_(kind, json, rev) {
@@ -98,18 +96,6 @@ const Store = {
       }
     });
     return { revs: revs, data: data, accepted: accepted, conflicts: conflicts, ts: Date.now() };
-  },
-
-  /** Long poll: returns as soon as a revision differs from `known` (or after WATCH_MS). Cache reads only: no lock, no Drive. */
-  watch(known) {
-    const have = (k) => (Number(known[k]) > 0 ? Math.floor(Number(known[k])) : 0);
-    const end = Date.now() + this.WATCH_MS;
-    for (;;) {
-      const revs = this.revisions();
-      if (this.KINDS.some((k) => revs[k] > 0 && revs[k] !== have(k))) return { changed: true, revs: revs };
-      if (Date.now() >= end) return { changed: false, revs: revs };
-      Utilities.sleep(this.WATCH_STEP_MS);
-    }
   },
 
   file_(kind) {

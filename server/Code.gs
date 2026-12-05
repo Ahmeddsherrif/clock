@@ -12,8 +12,6 @@
  * API: POST <web app url>?path=<route> with a JSON body {key, ...}. Answer: {ok, status, data} or {ok:false, status, error, data}.
  *   health                          current revisions
  *   sync          {pushes, known}   push changes, receive what is newer
- *   watch         {known}           held open (up to ~20 s) and answers the moment any revision differs from `known`: this is what makes
- *                                   other machines see a change almost instantly. It only reads the cache and never takes the lock.
  *   calendar/status|sync|kick       only with Calendar.gs (sync also works as a GET bookmark: ?key=...&path=calendar/sync)
  */
 function doGet(e) { return handle_(e); }
@@ -36,7 +34,6 @@ function handle_(e) {
 function route_(path, query, body) {
   switch (path) {
     case 'health': return { service: 'analog-clock', revs: Store.revisions(), time: new Date().toISOString() };
-    case 'watch': return Store.watch(body.known || {});
     case 'sync': return Store.exchange(body.pushes === undefined ? [] : body.pushes, body.known === undefined ? {} : body.known);
     default:
       // optional add-on: Calendar.gs. Without that file the clock runs exactly the same and calendar/* answers 404.
