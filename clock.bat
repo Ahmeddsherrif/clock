@@ -87,6 +87,20 @@ echo Done: GitHub is updated ^(Pages republishes in about a minute^).
 pause
 exit /b 0
 
+:deploy_core || goto fail
+echo.
+echo ===========================================================================
+echo  Last step, in the editor that opens next:
+echo    1. choose the function  setup  and press Run, accept the permissions
+echo    2. copy the line it prints under "API line"
+echo    3. paste it into the API field of Desk Wallpaper. Nothing else to enter.
+echo  Then run clock.bat and choose 2 to push to GitHub. On GitHub: Settings, Pages, Deploy from a branch, main, root ^(once^).
+echo  (To see the line again later, run the function  apiLine .)
+echo ===========================================================================
+pause
+call %CLASP% open
+exit /b 0
+
 :deploy
 call :neednode || exit /b 1
 call :deploy_core || goto fail

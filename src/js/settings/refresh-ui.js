@@ -1,7 +1,7 @@
 import { $$, $ } from "../core/constants.js";
 import { getP, setP } from "../core/utils.js";
 import { SOUND_IDS } from "../state/schema.js";
-import { save } from "../sync/sync.js";
+import { save } from "../sync/persistence.js";
 import { applyDial, applyStopwatchColor } from "../dial/face.js";
 import { clockNow } from "../schedule/day-view.js";
 import { applyLiveFx, updatePastEventDim } from "../events/live-status.js";

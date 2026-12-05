@@ -2,7 +2,7 @@ import { dropEvent, removeEvent, restoreEvent } from "../store/events.js";
 import { fmt12, toMin } from "../domain/time.js";
 import { $, MAX_NAME, uid } from "../core/constants.js";
 import { clamp } from "../core/utils.js";
-import { save, saveDone } from "../sync/sync.js";
+import { save, saveDone } from "../sync/persistence.js";
 import { clockEl } from "../dial/face.js";
 import { dialMin } from "../dial/angles.js";
 import { editingTpl } from "../schedule/day-view.js";

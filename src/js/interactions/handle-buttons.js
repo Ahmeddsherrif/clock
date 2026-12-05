@@ -1,6 +1,6 @@
 import { eventsChanged } from "../store/events.js";
 import { $$ } from "../core/constants.js";
-import { save } from "../sync/sync.js";
+import { save } from "../sync/persistence.js";
 import { gCtl } from "../dial/face.js";
 import { buildFace } from "../dial/build-face.js";
 import { syncNotifInput } from "./drag-event.js";

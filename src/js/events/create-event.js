@@ -3,7 +3,7 @@ import { fmtHM, dayKey } from "../domain/time.js";
 import { clampToDay } from "../domain/events.js";
 import { uid } from "../core/constants.js";
 import { tm, pickSound } from "../state/schema.js";
-import { save } from "../sync/sync.js";
+import { save } from "../sync/persistence.js";
 import { editingTpl } from "../schedule/day-view.js";
 import { buildFace } from "../dial/build-face.js";
 import { pushUndo } from "../components/undo-bar.js";

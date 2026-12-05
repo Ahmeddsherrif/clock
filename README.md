@@ -10,18 +10,30 @@ clock.bat            setup, push, preview
 docs/                setup details
 ```
 
-## Documents
+## The one secret
 
-| file | what it covers |
-|------|----------------|
-| [docs/SETUP.md](docs/SETUP.md) | detailed step-by-step setup, daily use, changing the key, removing the calendar, limits, troubleshooting |
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | how the page, sync, server and calendar add-on work, and why |
-| [docs/FEATURES.md](docs/FEATURES.md) | notes on a few page features (auto refresh, floating events) |
+One key, made once in Apps Script. `setup` prints it as one line, the **API line**:
+`https://script.google.com/macros/s/.../exec?key=...`. You paste that line into the **API** field of Desk Wallpaper,
+and that is all. This repository holds no key, no address and no CI secret.
 
-## Short version
+## Setup (once)
 
-1. Install Git and Node.js, create an empty GitHub repository.
-2. Turn on the Apps Script API at <https://script.google.com/home/usersettings>.
-3. Double-click `clock.bat`, choose **1**. In the editor that opens, run `setup`, accept the permissions, copy the **API line** it prints. That line is your one secret and your login.
-4. `clock.bat` > **2** to push; on GitHub enable **Settings > Pages > main / root**.
-5. Open `https://<you>.github.io/<repo>/#api=<API line>` on every machine that should share the clock.
+Install [Git](https://git-scm.com) and [Node.js](https://nodejs.org) (Node only runs Google's upload tool, clasp), create an
+empty repository on GitHub, then double-click **`clock.bat`** and choose **1**. It links the GitHub repository, signs you in to
+Google, creates the Apps Script project and deploys the web app (access: anyone, set in `server/appsscript.json`).
+In the editor that opens: run `setup`, accept the permissions, copy the API line it prints.
+On GitHub: **Settings > Pages > Deploy from a branch > main / (root)**. In Desk Wallpaper set **Wallpaper** to
+`https://<you>.github.io/<repo>/` and paste the API line into **API**.
+
+## Every day
+
+Edit, then double-click `clock.bat` and choose **2**. That is the git push and the clasp push in one step (the server is only
+uploaded when `server/` changed, and keeps the same address). Menu item **3** previews the page.
+
+| need | do |
+|------|----|
+| the API line again | run `apiLine` in the Apps Script editor |
+| a new key | delete `ACCESS_KEY` in Project Settings > Script Properties, run `setup`, paste the new line |
+
+Without Desk Wallpaper, open `https://<you>.github.io/<repo>/#api=<API line>` (the part after `#` is never sent to any server).
+More: [docs/SETUP.md](docs/SETUP.md).

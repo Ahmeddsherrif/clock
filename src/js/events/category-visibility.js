@@ -1,7 +1,7 @@
 import { eventsChanged } from "../store/events.js";
 import { $, $$ } from "../core/constants.js";
 import { mkEl } from "../core/utils.js";
-import { save } from "../sync/sync.js";
+import { save } from "../sync/persistence.js";
 import { catHidden } from "../schedule/day-view.js";
 import { buildFace } from "../dial/build-face.js";
 import { buildAgenda } from "../sidebar/agenda-list.js";

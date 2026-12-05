@@ -1,5 +1,5 @@
 import { $ } from "../core/constants.js";
-import { save, setOnSaved } from "../sync/sync.js";
+import { save, setOnSaved } from "../sync/persistence.js";
 import { compactQuery, layoutLabels } from "../dial/leader-lines.js";
 import { touchGauge, GAUGE_CX, GAUGE_CY, GAUGE_R, gaugeGrid, gaugeOpen, gaugeAdd, gaugePop, gaugesEl } from "./model.js";
 import { paintGauge, renderGauges, applyGaugesCollapsed } from "./view.js";

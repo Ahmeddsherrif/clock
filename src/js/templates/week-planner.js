@@ -3,7 +3,7 @@ import { dateFromKey, dayKey } from "../domain/time.js";
 import { weekStartKey, WEEK_START } from "../domain/templates.js";
 import { uid } from "../core/constants.js";
 import { mkEl } from "../core/utils.js";
-import { save } from "../sync/sync.js";
+import { save } from "../sync/persistence.js";
 import { tplForDate } from "../schedule/day-view.js";
 import { buildFace } from "../dial/build-face.js";
 import { buildAgenda } from "../sidebar/agenda-list.js";

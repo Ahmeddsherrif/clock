@@ -2,7 +2,7 @@ import { eventsChanged } from "../store/events.js";
 import { dayKey } from "../domain/time.js";
 import { WEEK_START } from "../domain/templates.js";
 import { $ } from "../core/constants.js";
-import { save } from "../sync/sync.js";
+import { save } from "../sync/persistence.js";
 import { editingTpl, tplForDate } from "../schedule/day-view.js";
 import { buildFace } from "../dial/build-face.js";
 import { buildAgenda } from "../sidebar/agenda-list.js";
