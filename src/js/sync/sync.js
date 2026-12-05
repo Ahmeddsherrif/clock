@@ -161,8 +161,6 @@ export async function request(method, path, body = {}) {
 export const api = {
   /** POST sync: save `pushes` ([{k, json, base}]) and get everything newer than `known` ({config, running, done} revisions). */
   sync: (pushes, known) => request("POST", "sync", { pushes, known }),
-  /** POST watch: held open by the server until a revision differs from `known` (or ~20 s). */
-  watch: (known) => request("POST", "watch", { known }),
   health: () => request("GET", "health"),
 };
 
@@ -196,49 +194,19 @@ export function initControls() {
 
 /* ================= cloud ================= */
 /* ------------------------------------------------------------------ *
- *  Cloud sync through the REST API of the Apps Script web app (server, called by rest-client.js)
- *
- *  The server keeps ONE copy of each kind of data ("config" = everything you set up, "running" = running timers,
- *  "done" = today's checked-off events) plus a revision number per kind. This page talks to it with a single call,
- *  POST sync {pushes, known}: "here are my changes, and here is what I already have; send me what is newer".
- *    - A change is sent within ~100 ms of being made.
- *    - Every device asks again about every 1.2 s while the page is visible (and at once when you come back to it).
+ *  Cloud sync through ONE call to the Apps Script web app: POST sync {pushes, known}
+ *  = "here are my changes, and the revisions I already have; send me what is newer".
+ *    - A change is pushed within ~30 ms of being made.
+ *    - Every open page asks again every few seconds (every 20 s while hidden, and at once when you come back to it).
  *    - A push carries the revision it was based on. If someone else saved in between, the server refuses it and sends
- *      their copy back; this page then 3-way merges (merge3, below) and sends the merged result. Nothing is lost.
+ *      their copy back; this page then 3-way merges (merge3) and sends the merged result. Nothing is lost.
  *    - Tabs of one browser also talk through BroadcastChannel, which is instantaneous.
  *    - The last copy this device agreed with the cloud is kept, so edits made offline merge in on the next open.
  * ------------------------------------------------------------------ */
 const CLOUD_KEY = "analogClock.cloud.v2";
 const CLOUD_BASE = "analogClock.cloudBase.v2.";
 const CLOUD_KINDS = ["config", "running", "done"];
-/* Polling is adaptive, which cuts the server's daily execution time about 3x without slowing real use:
-   while anything happened lately (you edited, another machine changed something, you touched the page) ask every second;
-   a page nobody is touching asks every few seconds; a hidden page every 20 s. A change you make is always pushed at once. */
-const CLOUD_POLL_MS = 1000, CLOUD_POLL_IDLE_MS = 3000, CLOUD_POLL_HIDDEN_MS = 20000, CLOUD_ACTIVE_MS = 120000, CLOUD_CHECK_MS = 15000;
-let cloudActiveAt = Date.now();
-const cloudTouch = () => { cloudActiveAt = Date.now(); };
-/* INSTANT SYNC: besides the normal sync call, a visible page keeps one "watch" request open on the server (it answers the moment
-   anything is saved, or after ~20 s). It is a separate request, so it never delays your own saves. When it answers "changed" the
-   normal sync runs at once and fetches the news. If the server has no watch (404) or it fails, the polling above carries on alone. */
-let watching = false, watchOffUntil = 0, watchOkAt = 0;
-const watchHealthy = () => Date.now() - watchOkAt < 40000;
-async function cloudWatch() {
-  if (watching || cloud.fails || !cloud.on || !cloud.ready || document.visibilityState !== "visible" || Date.now() < watchOffUntil) return;
-  watching = true;
-  try {
-    while (cloud.on && cloud.ready && document.visibilityState === "visible" && !cloud.fails) {
-      while (cloud.busy) await new Promise((r) => setTimeout(r, 40));   // a sync is running: its answer updates what we know
-      const r = await api.watch(cloud.revs);
-      watchOkAt = Date.now();
-      if (r && r.changed) { cloudTouch(); await cloudCycle(); if (cloud.fails) break; }
-    }
-  } catch (error) {
-    watchOffUntil = Date.now() + (error && error.status === 404 ? 600000 : 5000);   // no watch on this server: stop trying for a while
-  } finally {
-    watching = false;
-    if (cloud.on && cloud.ready && document.visibilityState === "visible") setTimeout(cloudWatch, Math.max(300, watchOffUntil - Date.now()));
-  }
-}
+const CLOUD_POLL_MS = 4000, CLOUD_POLL_HIDDEN_MS = 20000, CLOUD_CHECK_MS = 15000;
 export let cloud;
 const curJson = (k) => JSON.stringify(k === "config" ? state : k === "running" ? running : doneState);
 const checking = (k) => { const t = cloud.check.get(k); return !!t && Date.now() - t < CLOUD_CHECK_MS; };
@@ -246,7 +214,6 @@ const checking = (k) => { const t = cloud.check.get(k); return !!t && Date.now()
 export function cloudSend(m) {   // newest copy of each kind only
   if (!cloud.on || !CLOUD_KINDS.includes(m.k) || typeof m.json !== "string") return;
   cloud.q.set(m.k, { k: m.k, json: m.json });
-  cloudTouch();
   if (cloud.ready) cloudSoon(30);
 }
 function cloudSoon(ms) {
@@ -257,7 +224,7 @@ function cloudTick() {
   clearTimeout(cloud.timer);
   if (!cloud.on || !cloud.ready) return;
   const hidden = document.visibilityState !== "visible";
-  const delay = cloud.fails ? Math.min(30000, 2000 * 2 ** Math.min(cloud.fails, 4)) : hidden ? CLOUD_POLL_HIDDEN_MS : watchHealthy() ? 10000 : Date.now() - cloudActiveAt < CLOUD_ACTIVE_MS ? CLOUD_POLL_MS : CLOUD_POLL_IDLE_MS;
+  const delay = cloud.fails ? Math.min(30000, 2000 * 2 ** Math.min(cloud.fails, 4)) : hidden ? CLOUD_POLL_HIDDEN_MS : CLOUD_POLL_MS;
   cloud.timer = setTimeout(cloudCycle, delay);
 }
 // what is waiting to be sent: everything except kinds that still have cloud news waiting to be merged in
@@ -282,7 +249,6 @@ export async function cloudCycle() {
       if (!res || typeof res !== "object" || !res.revs) throw new Error("The web app returned an unexpected answer.");
       cloudApply(res, list);
       cloud.fails = 0; cloud.lastOk = Date.now();
-      if (!watching) cloudWatch();
       cloudPersistBase();
       cloudPaint();
     } while (cloud.again || cloudSendable().length);
@@ -314,7 +280,6 @@ function cloudIncoming(k, json) {
   if (k === "done") { try { if (JSON.parse(json).date !== todayStr()) nothingNew = true; } catch { nothingNew = true; } }
   if (nothingNew) { cloud.check.delete(k); cloudCompare(k); return; }
   cloud.check.set(k, Date.now());
-  cloudTouch();   // another machine changed something: stay on the fast poll for a while
   // publish() resets liveBase to our own latest edit (right for BroadcastChannel, where delivery is certain). A push to
   // the cloud can be refused, so merge against what the cloud last held, or our unsent edits would look "unchanged".
   if (typeof prev === "string") liveBase[k] = prev;
@@ -394,7 +359,6 @@ export async function cloudStart(hadLocalData) {
   cloud.ready = true;
   cloudPaint();
   cloudCycle();
-  cloudWatch();
 }
 function cloudPaint(error) {
   if (error) {
@@ -423,10 +387,9 @@ export function initCloud() {
   try { const m = JSON.parse(localStorage.getItem(CLOUD_KEY)); cloud.linked = !!(m && m.linked); } catch {}
   window.__clockBusy = () => !!cloud.on && !cloud.fails && (cloud.busy || cloud.q.size > 0); // read by the auto-refresh: wait while changes are being sent (if the cloud is unreachable they are kept on this device and sent after the reload)
   addEventListener("online", () => cloudCycle());
-  addEventListener("focus", () => { cloudTouch(); cloudCycle(); });
-  ["pointerdown", "keydown", "touchstart"].forEach((t) => addEventListener(t, cloudTouch, { capture: true, passive: true }));
+  addEventListener("focus", () => cloudCycle());
   document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible") { cloudTouch(); cloudCycle(); cloudWatch(); }
+    if (document.visibilityState === "visible") cloudCycle();
     else if (cloud.q.size) { clearTimeout(cloud.flushT); cloud.flushT = 0; cloudCycle(); }   // going to the background: send now
   });
 }
