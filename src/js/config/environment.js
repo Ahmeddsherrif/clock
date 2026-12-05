@@ -4,7 +4,7 @@ export let isAppsScriptRuntime;
    Put the web app address in REMOTE_URL (it is useless without the key, so it may be public). NEVER put the key in this file:
    open the page with ?key=<your ACCESS_KEY> (bookmark that address; Lively gets the same address). Set REMEMBER_KEY to true
    below if you would rather have the browser remember the key. */
-const REMOTE_URL = "https://script.google.com/macros/s/AKfycbxxoxd9XiFwz4pNGy0ABfU_TT2gjdzhf-YDb-DRrb7r0QpBSXz5eaUH_Whm83daeO1VhA/exec"; // e.g. "https://script.google.com/macros/s/XXXXXXXX/exec"  (a pasted address ending in ?key=... also works)
+const REMOTE_URL = "https://script.google.com/macros/s/AKfycbwFV2ILNjs7ulJOXBghY4V3QiUYRjzmHEjUWqvDP966szxpsiqSuwzrV5VCSmBMZ9IyEw/exec"; // e.g. "https://script.google.com/macros/s/XXXXXXXX/exec"  (a pasted address ending in ?key=... also works)
 const REMOTE_KEY = ""; // the ACCESS_KEY you set in Code.gs
 const REMEMBER_KEY = false; // false: the key is read from the address (?key=...) every time and never saved in the browser
 const REMOTE_STORE = "analogClock.remote.v1";
