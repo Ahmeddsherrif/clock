@@ -84,6 +84,8 @@ test("the page only references files that exist, and loads every stylesheet", ()
   assert.deepEqual(sheets.filter((s) => !refs.includes(s)), []);
 });
 
-test("no access key is stored in the code", () => {
-  assert.match(read(join(JS, "config/environment.js")), /REMOTE_KEY = "";/);
+test("no address or key is stored in the code", () => {
+  const env = read(join(JS, "config/environment.js"));
+  assert.doesNotMatch(env, /script\.google\.com\/macros/);
+  assert.doesNotMatch(env, /localStorage/);
 });

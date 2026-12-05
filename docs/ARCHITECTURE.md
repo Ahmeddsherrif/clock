@@ -5,7 +5,7 @@
 ```
  browser (any device)                       Google
  +------------------------------+           +---------------------------------+
- | index.html                   |  HTTPS    | Code.gs      doPost / exchange  |
+ | index.html                   |  HTTPS    | server/   REST: POST sync    |
  |  boot     auto refresh       | <-------> |   revisions in Script Properties|
  |  app      state, dial, sync  |           |   JSON files in Drive           |
  |  ui       dropdowns, drawers |           |              | read only        |
@@ -16,7 +16,7 @@
 - The page has three `<script>` blocks, each a self-contained scope: `boot`, `app`, `ui`.
 - `ui` never touches app state. It enhances the DOM (the real `<select>` stays the source of truth).
 - `boot` and `app` talk through one global, `window.__clockBusy()` (are changes still unsent?).
-- `Calendar.gs` only reads what `Code.gs` stored. It never runs inside a page request.
+- `Calendar.gs` only reads what the REST API stored. It never runs inside a page request.
 
 ## Data
 
@@ -80,7 +80,7 @@ Paths are under `src/web/scripts/app/`. The matching styles are in `src/web/styl
 4. **A file holds whole statements.** The build parses each script file on its own and checks CSS braces.
 5. **Every file under `src/web/` must be included**, otherwise the build fails.
 6. **Saved data is a contract.** Change a field in `state/schema.js` together with `state/sanitize.js`, keep old saves
-   readable, and check whether `src/server/Calendar.gs` reads it. The `localStorage` keys must not change.
+   readable, and check whether `server/Calendar.gs` reads it. The `localStorage` keys must not change.
 7. **Keep the output one file.** Auto refresh compares the inline markup, styles and scripts of the published page.
    Moving code to external files would stop it noticing updates.
 

@@ -1,5 +1,6 @@
 import { same } from "../domain/merge.js";
-import { isAppsScriptRuntime, isRemote, remoteCfg } from "../config/environment.js";
+import { isRemote } from "../config/environment.js";
+import { api } from "./rest-client.js";
 import { sanitize } from "../state/sanitize.js";
 import { loadProblem } from "../state/load-and-backups.js";
 import { liveSeen, liveBase } from "./agreed-copies.js";
@@ -9,11 +10,11 @@ import { state, running, doneState } from "../store/data.js";
 import { todayStr } from "../domain/time.js";
 
 /* ------------------------------------------------------------------ *
- *  Cloud sync through Apps Script (Code.gs)
+ *  Cloud sync through the REST API of the Apps Script web app (server, called by rest-client.js)
  *
  *  The server keeps ONE copy of each kind of data ("config" = everything you set up, "running" = running timers,
  *  "done" = today's checked-off events) plus a revision number per kind. This page talks to it with a single call,
- *  exchange(pushes, knownRevs): "here are my changes, and here is what I already have; send me what is newer".
+ *  POST sync {pushes, known}: "here are my changes, and here is what I already have; send me what is newer".
  *    - A change is sent within ~100 ms of being made.
  *    - Every device asks again about every 1.2 s while the page is visible (and at once when you come back to it).
  *    - A push carries the revision it was based on. If someone else saved in between, the server refuses it and sends
@@ -26,29 +27,6 @@ const CLOUD_BASE = "analogClock.cloudBase.v2.";
 const CLOUD_KINDS = ["config", "running", "done"];
 const CLOUD_POLL_MS = 1200, CLOUD_POLL_HIDDEN_MS = 20000, CLOUD_CHECK_MS = 15000;
 export let cloud;
-const gs = (fn, ...args) => isAppsScriptRuntime ? new Promise((resolve, reject) => {
-  google.script.run
-    .withSuccessHandler(resolve)
-    .withFailureHandler((e) => reject(new Error(e && e.message ? e.message : String(e))))[fn](...args, String(window.__ACCESS_KEY || ""));
-}) : remoteCall(fn, args);
-// same call as google.script.run, made over HTTPS (text/plain keeps it a "simple" request, so the browser sends no preflight)
-async function remoteCall(fn, args) {
-  if (fn !== "exchange") throw new Error("Unknown call " + fn);
-  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 30000);
-  try {
-    const r = await fetch(remoteCfg.url, {
-      method: "POST", redirect: "follow", signal: ctl.signal,
-      headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify({ key: remoteCfg.key, pushes: args[0], known: args[1] }),
-    });
-    const text = await r.text();
-    let out; try { out = JSON.parse(text); } catch { throw new Error("The web app did not answer with data. Check the address and that access is set to Anyone."); }
-    if (out && out.error) throw new Error(out.error);
-    return out;
-  } catch (error) {
-    throw new Error(error && error.name === "AbortError" ? "The web app took too long to answer" : error.message || String(error));
-  } finally { clearTimeout(timer); }
-}
 const curJson = (k) => JSON.stringify(k === "config" ? state : k === "running" ? running : doneState);
 const checking = (k) => { const t = cloud.check.get(k); return !!t && Date.now() - t < CLOUD_CHECK_MS; };
 
@@ -82,12 +60,12 @@ export async function cloudCycle() {
       if (list.length || cloud.manual) syncNowBtn.classList.add("busy");
       let res;
       try {
-        res = await gs("exchange", list.map((m) => ({ k: m.k, json: m.json, base: cloud.revs[m.k] | 0 })), cloud.revs);
+        res = await api.sync(list.map((m) => ({ k: m.k, json: m.json, base: cloud.revs[m.k] | 0 })), cloud.revs);
       } catch (error) {   // keep the changes for the next try (unless something newer arrived meanwhile)
         for (const m of list) if (!cloud.q.has(m.k)) cloud.q.set(m.k, m);
         throw error;
       }
-      if (!res || typeof res !== "object" || !res.revs) throw new Error("The Apps Script returned an unexpected answer.");
+      if (!res || typeof res !== "object" || !res.revs) throw new Error("The web app returned an unexpected answer.");
       cloudApply(res, list);
       cloud.fails = 0; cloud.lastOk = Date.now();
       cloudPersistBase();
@@ -145,9 +123,9 @@ function cloudPersistBase() {
 export async function cloudStart(hadLocalData) {
   if (!cloud.on) return;
   let res;
-  try { res = await gs("exchange", [], { config: 0, running: 0, done: 0 }); }
+  try { res = await api.sync([], { config: 0, running: 0, done: 0 }); }
   catch (error) { cloud.fails++; cloudPaint(error); setTimeout(() => cloudStart(hadLocalData), Math.min(30000, 2000 * cloud.fails)); return; }
-  if (!res || !res.revs) { setSyncStatus("The Apps Script returned an unexpected answer."); return; }
+  if (!res || !res.revs) { setSyncStatus("The web app returned an unexpected answer."); return; }
   const have = CLOUD_KINDS.filter((k) => res.data && typeof res.data[k] === "string");
   /* The cloud copy is never overwritten from here by a first start. (This used to ask "replace the cloud data with this device's?",
      and a browser that hides dialogs, like Lively's, answered No for you.)
@@ -206,7 +184,7 @@ function cloudPaint(error) {
 /** Start-up work of this module. main.js calls it once, in load order. */
 export function init() {
   cloud = {
-    on: isAppsScriptRuntime || isRemote, ready: false, linked: false,
+    on: isRemote, ready: false, linked: false,
     revs: { config: 0, running: 0, done: 0 },   // the server revision each kind of ours is based on
     server: {},                                  // kind -> the last json the cloud is known to hold
     check: new Map(),                            // kind -> time: news from the cloud is waiting to be merged in

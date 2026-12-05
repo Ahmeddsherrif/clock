@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { load, plain } from "./load.mjs";
 
-const { calSegments_, calReminders_, calDt_ } = load(["src/server/Calendar.gs"], ["calSegments_", "calReminders_", "calDt_"]);
+const { calSegments_, calReminders_, calDt_ } = load(["server/Calendar.gs"], ["calSegments_", "calReminders_", "calDt_"]);
 
 test("an alarm is a 5 minute entry", () => {
   assert.deepEqual(plain(calSegments_({ time: "07:00", alarm: true })), [[420, 425]]);

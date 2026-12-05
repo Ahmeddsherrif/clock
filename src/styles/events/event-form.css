@@ -41,3 +41,8 @@
 .evHint { margin-right: auto; color: var(--muted); font-size: 12px; white-space: nowrap; }
 .btn.pri { background: #eceef4; color: #000; border-color: transparent; font-weight: 600; }
 .btn.pri:hover { background: #fff; }
+
+/* Google Calendar details inside "More options" */
+.evCal { display: grid; gap: 8px; padding-top: 10px; margin-top: 8px; border-top: 1px solid rgba(255,255,255,.1); }
+.evCalHead { margin: 0; font-size: 12px; font-weight: 700; opacity: .7; text-transform: uppercase; letter-spacing: .04em; }
+.evCal textarea.txt { resize: vertical; min-height: 44px; font: inherit; }

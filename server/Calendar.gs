@@ -1,15 +1,15 @@
 /**
  * Analog Clock: one-way sync  APP -> GOOGLE CALENDAR   (nothing is ever read back from the calendar).
  *
- * Files in the project:  Code.gs (app sync, unchanged behaviour)  +  Calendar.gs (this file)
+ * Files in the project:  the REST API (Setup.gs, api/, ...)  +  Calendar.gs (this file)
  * The page (index.html) is NOT touched and knows nothing about this file.
  *
  * How it stays out of the way of the app's own sync
- *   - exchange() in Code.gs is not modified: devices sync with each other exactly as before.
+ *   - the device sync (POST sync) is not modified: devices sync with each other exactly as before.
  *   - This file only READS the stored config (cache first) and writes to Google Calendar.
  *   - It runs from a 1-minute time trigger (calendarTick), never inside a page request, and it takes the
- *     UserLock, not the ScriptLock that exchange() uses, so the two can never wait for each other.
- *   - A second, manual "button": open  <web app URL>?key=<ACCESS_KEY>&action=calsync   (add &full=1 to also
+ *     UserLock, not the ScriptLock that the device sync uses, so the two can never wait for each other.
+ *   - A second, manual "button": open  <web app URL>?key=<ACCESS_KEY>&path=calendar/sync   (add &full=1 to also
  *     repair anything somebody changed by hand in the calendar). Bookmark it on your phone.
  *
  * What goes to the calendar
@@ -42,6 +42,7 @@ var CAL = {
   TICK_LINGER_S: 15,           // ...and stays alive this long after the last change, to catch the next one
   POLL_MS: 1500,               // how often a lingering run looks for a new revision
   BATCH: 20,                   // parallel requests per fetchAll
+  COLORS: { lavender: '1', sage: '2', grape: '3', flamingo: '4', banana: '5', tangerine: '6', peacock: '7', graphite: '8', blueberry: '9', basil: '10', tomato: '11' },   // event colour names, as in the calendar console
   KEEP_DAYS: 3                 // bookkeeping for older days is dropped (their calendar entries stay)
 };
 
@@ -66,7 +67,7 @@ function calendarStop() {
 
 /** Time trigger, every minute. Costs one tiny property read when nothing changed. */
 function calendarTick() {
-  var lock = LockService.getUserLock();          // NOT the script lock: exchange() must never wait for us
+  var lock = LockService.getUserLock();          // NOT the script lock: the device sync must never wait for us
   if (!lock.tryLock(500)) return;                // a run is already going
   try {
     var t0 = Date.now(), lastActive = 0;
@@ -100,30 +101,10 @@ function calendarSyncNow(full) {
   }
 }
 
-/** Web endpoint used by doGet in Code.gs: ?key=...&action=calsync[&full=1]  or  action=calstatus */
-function calendarWebAction_(action, params) {
-  var out;
-  try {
-    out = action === 'calsync' ? calendarSyncNow(String(params.full || '') === '1') : calendarStatus_();
-  } catch (err) {
-    out = { error: String(err && err.message ? err.message : err) };
-  }
-  var ok = !out.error;
-  var line = ok
-    ? 'Calendar sync done in ' + (out.ms || 0) + ' ms: ' + (out.created || 0) + ' added, ' + (out.updated || 0) + ' updated, ' +
-      (out.deleted || 0) + ' removed, ' + (out.same || 0) + ' unchanged.' + (out.note ? ' ' + out.note : '')
-    : 'Calendar sync failed: ' + out.error;
-  var html = '<p style="font:16px sans-serif;margin:24px">' + calEsc_(line) + '</p>' +
-    '<pre style="font:12px monospace;margin:24px;color:#555">' + calEsc_(JSON.stringify(out, null, 2)) + '</pre>';
-  return HtmlService.createHtmlOutput(html).setTitle('Analog Clock calendar sync');
-}
-
 function calendarStatus_() {
   var st = calLoad_(PropertiesService.getScriptProperties().getProperties());
   return { lastRev: st.rev, calendars: Object.keys(st.cals).length, tracked: Object.keys(st.items).length, lastSync: st.at || null, lastError: st.err || null };
 }
-
-function calEsc_(s) { return String(s).replace(/[&<>]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]; }); }
 
 function calNoteError_(err) {
   try {
@@ -151,7 +132,7 @@ function calSync_(opts) {
   if (!rev) return { synced: false, note: 'The app has not saved anything yet.' };
   if (!opts.ignoreRev && !opts.full && st.rev === rev) return { synced: false };
 
-  var json = readKind_(props, 'config', rev);        // Code.gs: cache first, Drive only on a cache miss
+  var json = DocumentRepo.read('config', rev);       // cache first, Drive only on a cache miss
   var cfg = null;
   try { cfg = JSON.parse(json); } catch (e) { cfg = null; }
   if (!cfg || !Array.isArray(cfg.labels) || !Array.isArray(cfg.categories)) throw new Error('The saved config could not be read.');
@@ -177,13 +158,16 @@ function calSync_(opts) {
       var body = {
         id: id, status: 'confirmed',
         summary: String(l.name || 'Event'),
-        description: 'Analog Clock · ' + catName + '\nOne-way sync: change it in the app, not here.',
+        description: (l.notes ? String(l.notes) + '\n\n' : '') + 'Analog Clock · ' + catName + '\nOne-way sync: change it in the app, not here.',
         start: { dateTime: calDt_(l.date, seg[0]), timeZone: tz },
         end: { dateTime: calDt_(l.date, seg[1]), timeZone: tz },
         reminders: calReminders_(l, n),
         extendedProperties: { private: { clock: '1', src: String(l.id), seg: String(n) } }
       };
-      var h = calHash_([ck, body.summary, body.start.dateTime, body.end.dateTime, body.reminders]);
+      if (l.location) body.location = String(l.location);
+      if (CAL.COLORS[l.gcolor]) body.colorId = CAL.COLORS[l.gcolor];
+      if (n === 0 && Array.isArray(l.guests) && l.guests.length) body.attendees = l.guests.map(function (m) { return { email: String(m) }; });   // added without an e-mail (sendUpdates=none)
+      var h = calHash_([ck, body.summary, body.description, body.location || '', body.colorId || '', body.attendees || [], body.start.dateTime, body.end.dateTime, body.reminders]);
       desired[id] = { ck: ck, date: l.date, body: body, h: h };
     });
   });

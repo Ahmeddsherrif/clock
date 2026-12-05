@@ -12,7 +12,7 @@ import { state } from "../store/data.js";
 export function openQuick(time, x, y) {
   if (ctxCount() >= 24) return toast("24 events is the max");
   if (qCat === null || (qCat && !state.categories.some((c) => c.id === qCat))) setQCat(state.categories.some((c) => c.id === "c-work") ? "c-work" : state.categories.length ? state.categories[0].id : "");
-  setQModel({ name: "", time, alarm: true, durationMinutes: 30, cat: qCat, reminder: false, windowMin: 60, chime: true, sound: "default" });
+  setQModel({ name: "", time, alarm: true, durationMinutes: 30, cat: qCat, reminder: false, windowMin: 60, chime: true, sound: "default", location: "", notes: "", guests: [], gcolor: "" });
   qForm.textContent = "";
   qForm.appendChild(eventForm(qModel, { isNew: true, onChange: (f) => { if (f === "cat") setQCat(qModel.cat); } }));
   quick.hidden = false;
@@ -30,6 +30,7 @@ function commitQuick() {
   const created = createLabel({
     time: m.time || nextFive(), name: m.name.trim() || "Event", cat: m.cat || "", alarm: m.alarm, durationMinutes: m.durationMinutes,
     reminder: m.reminder, windowMin: m.windowMin, chime: m.chime, sound: m.sound,
+    location: m.location, notes: m.notes, guests: m.guests, gcolor: m.gcolor,
   });
   if (created) closeQuick();
 }

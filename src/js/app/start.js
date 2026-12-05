@@ -35,7 +35,7 @@ export function init() {
   loadStoredFile().then(refreshUI);
   localRestore.then((restored) => {
     if (!cloud.on) {
-      setSyncStatus("Local mode. To sync, fill in REMOTE_URL and REMOTE_KEY near the top of this file's script, or open the page with ?url=…&key=… added to the address.");
+      setSyncStatus("Local mode. Open the clock from Desk Wallpaper, with your API line in its API field, to sync.");
       return;
     }
     setSyncStatus("Connecting to the cloud…");
