@@ -5,6 +5,9 @@
 import { changed } from "./bus.js";
 import { state, doneState } from "./data.js";
 
+let placeEnsurer = null;   // set by the places module: makes sure the place an event names is on the clock where the event is
+export const setPlaceEnsurer = (fn) => { placeEnsurer = fn; };
+export const ensureEventPlace = (event) => { if (event && placeEnsurer) placeEnsurer(event); };
 export const findEvent = (id) => state.labels.find((event) => event.id === id);
 
 /** Events, or something that decides how they show (categories), were edited in place: save and redraw. */
@@ -13,12 +16,14 @@ export function eventsChanged() {
 }
 export function addEvent(event) {
   state.labels.push(event);
+  ensureEventPlace(event);
   eventsChanged();
 }
 export function updateEvent(id, patch) {
   const event = findEvent(id);
   if (!event) return;
   Object.assign(event, patch);
+  ensureEventPlace(event);
   eventsChanged();
 }
 export function moveEvent(id, time) {

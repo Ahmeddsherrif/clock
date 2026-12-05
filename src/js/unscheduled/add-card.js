@@ -1,3 +1,4 @@
+import { toggleScheduled } from "../events/event-settings.js";
 import { $, MAX_NAME } from "../core/constants.js";
 import { mkEl } from "../core/utils.js";
 import { save } from "../sync/persistence.js";
@@ -7,12 +8,12 @@ import { quick } from "../events/category-picker.js";
 import { pushUndo } from "../components/undo-bar.js";
 import { applyAgendaCollapsed } from "../sidebar/readout-and-panel.js";
 import { panel } from "../settings/panel-elements.js";
-import { lwin, twin, wwin, eventSettings, eventSettingsId } from "../windows/window-state.js";
+import { lwin, twin, wwin, eventSettings } from "../windows/window-state.js";
 import { evMenu } from "../events/context-menu.js";
 import { setPanel } from "../views/settings-panel-toggle.js";
 import { visPop } from "../views/visibility-menu.js";
 import { toast } from "../components/toast.js";
-import { looseHidden, usList, addCard, usAddBtn, usEmpty, modeCards, inMode, detachEvent } from "./cards-model.js";
+import { looseHidden, usList, addCard, usAddBtn, usEmpty, modeCards, inMode } from "./cards-model.js";
 import { renderAgain, renderCards } from "./cards-view.js";
 import { lastCardDrag } from "./cards-drag.js";
 import { tpop, nc, cpop, openNewCard } from "./popups.js";
@@ -59,7 +60,7 @@ export function init() {
     openNewCard(p.x, p.y, state.display.looseNew !== "list");
   });
   document.addEventListener("keydown", (e) => {
-    if (e.key !== "n" && e.key !== "N") return;
+    if (!state.display.shortcuts || (e.key !== "n" && e.key !== "N")) return;
     if (e.ctrlKey || e.metaKey || e.altKey || ["input", "select", "textarea"].includes((e.target.tagName || "").toLowerCase()) || e.target.isContentEditable) return;
     if (looseHidden() || overlayOpen()) return;
     e.preventDefault();
@@ -92,5 +93,5 @@ export function init() {
   });
 
   // drop-in places for detaching: the event menu and the event settings
-  $("#eventSettingsDetach").addEventListener("click", () => { if (eventSettingsId) detachEvent(eventSettingsId); });
+  $("#eventSettingsDetach").addEventListener("click", toggleScheduled);
 }

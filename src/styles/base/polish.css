@@ -1,0 +1,292 @@
+/* ================= polish: shared tokens, mode bar, calmer sidebar, palette, tour (loaded last) ================= */
+:root {
+  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px;
+  --r-1: 8px; --r-2: 12px; --r-3: 16px;
+  --fs-s: 12px; --fs-m: 14px; --fs-l: 17px;
+  --elev-1: 0 4px 14px rgba(0,0,0,.35); --elev-2: 0 12px 40px rgba(0,0,0,.55);
+  --muted: #a3aabb;   /* a little lighter: better contrast on the dark panels */
+  --line: #2a2f39;
+}
+/* one frame for every window */
+.lwin, .stWin, .eventSettingsPanel, .panel { border-radius: var(--r-3); box-shadow: var(--elev-2); border-color: var(--line); }
+.lwHead, .stHead { padding: var(--sp-3) var(--sp-4); }
+.lwTitle b, .stHead b { font-size: var(--fs-l); font-weight: 650; letter-spacing: -.005em; }
+.btn, .launchBtn { border-radius: var(--r-2); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* the sidebar: rows show name and time; actions appear on hover, focus or tap */
+@media (hover: hover) {
+  .ag .eventAction, .us .usAct { opacity: 0; transition: opacity .15s; }
+  .ag:hover .eventAction, .ag:focus-within .eventAction, .ag.focus .eventAction, .us:hover .usAct, .us:focus-within .usAct { opacity: 1; }
+}
+@media (hover: none) { .ag .eventAction { opacity: .7; } }
+.agGroup.nowGroup, .agGroup.upcomingGroup, .agGroup.pastGroup { cursor: pointer; display: flex; align-items: center; gap: 6px; user-select: none; -webkit-user-select: none; }
+.agGroup.nowGroup::before, .agGroup.upcomingGroup::before, .agGroup.pastGroup::before, .usHead #usTitle::before { content: "▾"; display: inline-block; width: 12px; font-size: 10px; color: var(--muted); transition: transform .15s; }
+.agGroup.folded::before, .unsched.folded #usTitle::before { transform: rotate(-90deg); }
+.pastGroup .pastToggle { margin-left: auto; }
+.foldedRow { display: none !important; }
+.unsched.folded :is(.usList, .usEmpty) { display: none; }
+.usHead #usTitle { cursor: pointer; }
+
+/* the mode bar */
+.modeRail { position: fixed; z-index: 9; left: 50%; bottom: calc(12px + env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; align-items: center; gap: 2px; padding: 4px; background: color-mix(in srgb, var(--panel) 92%, transparent); border: 1px solid var(--line); border-radius: 999px; box-shadow: var(--elev-1); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); transition: opacity .4s; }
+.modeRail button { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; color: var(--muted); font: inherit; font-size: var(--fs-m); font-weight: 550; cursor: pointer; touch-action: manipulation; transition: background .15s, color .15s; }
+.modeRail button:hover { color: var(--text); background: rgba(255,255,255,.06); }
+.modeRail button[aria-current="true"] { color: #fff; background: color-mix(in srgb, var(--accent) 28%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent); }
+.modeRail button.tourHi { box-shadow: 0 0 0 2px var(--accent), 0 0 18px var(--accent); }
+.idle .modeRail:not(:hover):not(:focus-within) { opacity: .35; }
+body.calOpen .calScroll, body.calOpen .stWrap { padding-bottom: 72px; }
+@media (max-width: 700px) {
+  .modeRail { left: 0; right: 0; bottom: 0; transform: none; justify-content: space-around; gap: 0; padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); border-radius: 18px 18px 0 0; border-width: 1px 0 0; }
+  .modeRail button { flex-direction: column; gap: 2px; height: 52px; flex: 1; font-size: 11px; padding: 0 4px; border-radius: 14px; }
+  .stWin, .lwin, .calWin { bottom: calc(66px + env(safe-area-inset-bottom)) !important; }
+}
+@media (min-width: 701px) and (max-width: 1199px) { .modeRail { bottom: calc(10px + env(safe-area-inset-bottom)); } }
+
+/* stressors extras */
+.stTriage { display: flex; align-items: center; gap: var(--sp-2); margin: 0 12px 4px; padding: 6px 10px; border-radius: var(--r-2); background: color-mix(in srgb, var(--accent) 10%, transparent); color: var(--muted); font-size: var(--fs-s); }
+.stTriage[hidden] { display: none; }
+.stTriage span { flex: 1; min-width: 0; }
+.stTriage .stBtn { color: var(--text); border-color: color-mix(in srgb, var(--accent) 60%, transparent); }
+.stDump { flex: 1 1 100%; box-sizing: border-box; background: var(--panel-2); color: var(--text); border: 1px solid var(--line); border-radius: var(--r-2); padding: 8px 10px; font: inherit; font-size: 14px; resize: vertical; }
+.stDump[hidden], .stIn[hidden], .stDumpGo[hidden] { display: none; }
+.stDumpGo { background: color-mix(in srgb, var(--accent) 28%, transparent); border-color: var(--accent); color: #fff; }
+.stMore { align-self: flex-start; margin: 2px 0 0 8px; padding: 4px 10px; border: 1px dashed var(--line); border-radius: 999px; background: transparent; color: var(--muted); font: inherit; font-size: var(--fs-s); cursor: pointer; }
+.stMore:hover { color: var(--text); }
+@media (pointer: coarse) { .stDump { font-size: 16px; } }
+
+/* first-run tour */
+.tour { position: fixed; inset: 0; z-index: 55; display: flex; align-items: flex-end; justify-content: center; padding: 0 12px calc(92px + env(safe-area-inset-bottom)); background: rgba(0,0,0,.35); }
+.tour[hidden] { display: none; }
+.tourCard { position: relative; width: min(380px, 100%); padding: 16px 18px 14px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-3); box-shadow: var(--elev-2); }
+.tourCard small { color: var(--muted); font-size: var(--fs-s); }
+.tourCard b { display: block; margin: 2px 0 6px; font-size: var(--fs-l); }
+.tourCard p { color: var(--muted); font-size: var(--fs-m); line-height: 1.45; }
+.tourAct { display: flex; justify-content: flex-end; gap: var(--sp-2); margin-top: 12px; }
+.tourAct .btn { width: auto; min-height: 40px; margin: 0; padding: 8px 16px; }
+.tourDots { position: absolute; left: 18px; bottom: 22px; display: flex; gap: 5px; }
+.tourDots i { width: 6px; height: 6px; border-radius: 50%; background: var(--line); }
+.tourDots i.on { background: var(--accent); }
+
+/* reduced motion: a switch (command palette) on top of the system setting */
+.reduceMotion *, .reduceMotion *::before, .reduceMotion *::after { animation: none !important; transition: none !important; }
+@media (prefers-reduced-motion: reduce) { .modeRail, .stCard { transition: none; } }
+
+/* ================= left sidebar: one glass card with clear sections ================= */
+.side { width: 300px; gap: 10px; }
+.readout { padding: 2px 0; }
+#rdTime { font-size: clamp(32px, 5.2vmin, 50px); font-weight: 650; }
+#rdNext { margin-top: 4px; padding: 3px 10px; width: fit-content; border-radius: 999px; background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--text); font-size: 13px; }
+.agenda { gap: 8px; }
+.agOrder { padding: 0; min-height: 36px; margin-left: 48px; gap: 6px; }
+.agendaBody {
+  gap: 4px; padding: 8px; max-height: calc(100vh - 190px); overflow-y: auto;
+  background: color-mix(in srgb, var(--panel) 82%, transparent); backdrop-filter: blur(14px);
+  border: 1px solid rgba(255,255,255,.08); border-radius: 18px;
+  box-shadow: 0 14px 36px -16px rgba(0,0,0,.85), inset 0 1px 0 rgba(255,255,255,.04);
+}
+#agList { gap: 1px; overflow: visible; }
+/* section captions: quiet uppercase label with a hairline */
+.agGroup { display: flex; align-items: center; gap: 8px; padding: 10px 6px 4px; font-size: 10.5px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); }
+.agGroup::after { content: ""; flex: 1; height: 1px; background: rgba(255,255,255,.07); }
+.agGroup.nowGroup { color: var(--accent); }
+.agGroup.sectionCategoryGroup { padding-left: 6px; }
+/* rows: soft cards with the event colour as an accent edge */
+.ag { padding: 6px 6px 6px 8px; border-radius: 11px; border-left: 3px solid color-mix(in srgb, var(--c, var(--line)) 70%, transparent); transition: background .15s; }
+.ag:hover { background: rgba(255,255,255,.07); }
+.ag.next, .ag.live { background: color-mix(in srgb, var(--c, var(--accent)) 13%, transparent); }
+.ag .eventAction { opacity: 0; transition: opacity .15s, background .15s; }
+.ag:hover .eventAction, .ag:focus-within .eventAction { opacity: 1; }
+/* unscheduled: its own inset tray */
+.unsched { margin-top: 8px; padding: 8px; border-radius: 13px; background: rgba(255,255,255,.035); border: 1px dashed rgba(255,255,255,.12); }
+.usHead { display: flex; align-items: center; gap: 8px; }
+.usHead b { font-size: 10.5px; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); }
+.usHead .usAdd { margin-left: auto; }
+.agAdd { margin-top: 8px; width: 100%; padding: 9px; border: 1px dashed rgba(255,255,255,.18); border-radius: 12px; background: transparent; color: var(--muted); font: inherit; font-size: 13px; cursor: pointer; transition: color .15s, border-color .15s, background .15s; }
+.agAdd:hover { color: var(--text); border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.agEmpty { text-align: center; padding: 14px 6px; }
+@media (max-width: 700px) { .side { width: min(300px, calc(100vw - 90px)); } }
+
+/* ===== one row language for scheduled (.ag) and unscheduled (.us) events ===== */
+.ag, .us {
+  min-height: 44px; padding: 6px 6px 6px 10px; gap: 8px; border-radius: 12px; font-size: 14.5px;
+  background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.06);
+  border-left: 3px solid color-mix(in srgb, var(--c, #7b9cff) 75%, transparent);
+  box-shadow: none; transition: background .15s, border-color .15s;
+}
+#agList { gap: 4px; } .usList { gap: 4px; }
+.ag:hover, .us:hover { background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.1); border-left-color: var(--c, #7b9cff); }
+.us { display: flex; align-items: center; }
+.us[data-pri] { box-shadow: none; border-left-color: #7b9cff; }
+.us[data-pri="u"] { border-left-color: #ffa94d; }
+.us[data-pri="ui"] { border-left-color: #ff5d5d; }
+/* same 18px marker: solid ring = scheduled, dashed ring = no time yet */
+.usDot { width: 18px; height: 18px; border-width: 2px; border-style: dashed; box-sizing: border-box; }
+.usName { font-weight: 500; color: var(--text); font-size: 14.5px; }
+.usGrip { width: 12px; opacity: .3; margin-left: -4px; }
+.usAct { display: flex; opacity: 0; transition: opacity .15s; }
+.us:hover .usAct, .us:focus-within .usAct { opacity: 1; }
+.us.floating::after { right: 6px; top: 6px; }
+@media (hover: none), (pointer: coarse) { .usAct, .ag .eventAction { opacity: 1; } }
+/* the unscheduled section: same caption style as Upcoming / Past, no separate tray */
+.unsched { margin-top: 10px; padding: 0; border: 0; background: none; border-radius: 12px; }
+.unsched.drop { background: color-mix(in srgb, var(--accent) 12%, transparent); box-shadow: 0 0 0 2px var(--accent); }
+.usHead { display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px; font-size: 10.5px; letter-spacing: .09em; font-weight: 700; }
+.usHead b { cursor: pointer; }
+.usHead::before { content: none; }
+.usCount { height: 16px; min-width: 16px; font-size: 10.5px; background: rgba(255,255,255,.08); }
+.usStress, .usAdd { height: 26px; margin-left: 0; }
+.usStress { margin-left: auto; padding: 0 10px; font-size: 11px; }
+.usAdd { width: 26px; font-size: 18px; }
+.usSub { padding: 8px 6px 2px; }
+.usEmpty { padding: 10px 12px; border: 1px dashed rgba(255,255,255,.12); border-radius: 12px; text-align: center; font-size: 12px; line-height: 1.45; }
+.usNew .txt { border-radius: 12px; }
+.tplQuickRow { gap: 8px; padding: 2px 4px 8px; }
+.tplQuickRow > span { font-size: 10.5px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; }
+
+/* ===== list header fills its row; scheduled and unscheduled share one header and one + ===== */
+.agOrder { margin-left: 0; }
+.agOrder .catBtn { flex: 1 1 auto; min-width: 0; justify-content: flex-start; }
+.agOrder .catBtn .catLbl { flex: 1; text-align: left; overflow: visible; max-width: none; }
+.agOrder select, .agOrder .ddBtn:not(.catBtn) { flex: none; }
+.schedHead { margin-top: 2px; }
+.schedHead b { cursor: default; }
+.agAdd { display: none; }
+
+/* ===== responsive fixes: nothing in the list squashes or overlaps; the card scrolls instead ===== */
+.agendaBody { max-height: calc(100vh - 190px); max-height: calc(100dvh - 190px); overflow-y: auto; overscroll-behavior: contain; }
+.agendaBody > *, #agList > *, .usList > * { flex-shrink: 0; }
+#agList { flex: none; overflow: visible; min-height: auto; }
+.unsched { flex: none; }
+.usList { flex: none; max-height: none; overflow: visible; }
+.side { width: min(300px, calc(100vw - 110px)); }
+.usHead { flex-wrap: wrap; row-gap: 4px; }
+.usHead b { white-space: nowrap; }
+.agOrder { flex-wrap: wrap; row-gap: 6px; }
+.agGroup.pastGroup { flex-wrap: wrap; }
+@media (max-height: 560px) { #rdTime { font-size: 28px; } .agendaBody { max-height: calc(100dvh - 150px); } }
+@media (max-width: 420px) { .agendaBody { padding: 6px; } .ag, .us { padding-right: 4px; } .ag .tm { font-size: 11.5px; } .agOrder .catBtn { min-width: 100px; } }
+
+/* ===== two separate cards: Scheduled and Unscheduled, each foldable ===== */
+.agendaBody { background: none; border: 0; box-shadow: none; backdrop-filter: none; padding: 0; gap: 10px; }
+.agCard {
+  margin: 0; padding: 6px 8px 8px; border-radius: 18px; display: flex; flex-direction: column; gap: 4px;
+  background: color-mix(in srgb, var(--panel) 82%, transparent); backdrop-filter: blur(14px);
+  border: 1px solid rgba(255,255,255,.08); box-shadow: 0 14px 36px -16px rgba(0,0,0,.85), inset 0 1px 0 rgba(255,255,255,.04);
+}
+.unsched.agCard { margin-top: 0; border: 1px solid rgba(255,255,255,.08); }
+.unsched.agCard.drop { box-shadow: 0 0 0 2px var(--accent); }
+.usHead b::before { content: none; }
+#schedTitle::before { content: "▾"; display: inline-block; width: 12px; font-size: 10px; color: var(--muted); transition: transform .15s; }
+.schedCard.folded #schedTitle::before { transform: rotate(-90deg); }
+.schedCard.folded > :not(.schedHead) { display: none !important; }
+.schedCard.folded, .unsched.folded { padding-bottom: 4px; }
+.schedHead, .usHead { padding-top: 4px; }
+
+/* ===== Scheduled / Unscheduled: timeline rows, tidy headers ===== */
+.agCard { padding: 8px 10px 10px; gap: 6px; }
+.schedHead, .usHead { padding: 2px 2px 4px; gap: 8px; min-height: 30px; }
+.schedHead b, .usHead b { font-size: 11px; letter-spacing: .1em; color: var(--text); opacity: .85; }
+.schedHead::after { content: none; }
+.usAdd { background: color-mix(in srgb, var(--accent) 16%, transparent); border-color: color-mix(in srgb, var(--accent) 45%, transparent); color: var(--accent); }
+.usAdd:hover, .usAdd:focus-visible { background: color-mix(in srgb, var(--accent) 30%, transparent); }
+.schedHead .usAdd { margin-left: auto; }
+.usStress { background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.1); }
+.tplQuickRow { padding: 4px 6px; border-radius: 12px; background: rgba(255,255,255,.04); margin-bottom: 2px; }
+.tplQuickRow:not([hidden]) { display: flex; }
+/* section captions inside the scheduled card */
+.agGroup { padding: 10px 2px 4px; font-size: 10px; opacity: .8; }
+.agGroup.sectionCategoryGroup { padding-left: 2px; text-transform: none; letter-spacing: .02em; font-size: 11.5px; font-weight: 600; color: var(--text); opacity: .6; }
+.agGroup.sectionCategoryGroup::after { background: rgba(255,255,255,.05); }
+/* rows: time | marker | name | actions — the same grid for scheduled and unscheduled */
+.ag, .us { display: grid; align-items: center; column-gap: 8px; min-height: 42px; padding: 5px 6px 5px 8px; }
+.ag { grid-template-columns: 56px 20px minmax(0, 1fr) 28px 28px; grid-template-areas: "time check name settings delete"; }
+.ag .tm { grid-area: time; justify-self: start; font-size: 12px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ag.next .tm, .ag.live .tm { color: var(--text); }
+.ag .nm { grid-area: name; }
+.ag .eventName { font-size: 14.5px; }
+.ag.past { opacity: .5; }
+.us { grid-template-columns: 56px 20px minmax(0, 1fr) auto; }
+.us::before { content: "no time"; font-size: 10.5px; font-weight: 600; letter-spacing: .02em; color: var(--muted); opacity: .6; white-space: nowrap; }
+.us .usGrip { display: none; }
+.us .usDot { margin: 0; }
+.us .usName { min-width: 0; }
+.us .usInk { grid-column: 3 / -1; }
+.usEmpty { margin-top: 2px; padding: 12px; font-size: 12px; background: rgba(255,255,255,.025); }
+.usEmpty::before { content: "＋  "; color: var(--accent); }
+.us.floating::after { right: 8px; top: 50%; margin-top: -3px; }
+@media (max-width: 420px) { .ag { grid-template-columns: 48px 20px minmax(0, 1fr) 28px 28px; } .us { grid-template-columns: 48px 20px minmax(0, 1fr) auto; } }
+
+/* ===== same width as the gauges; no bright scrollbar ===== */
+:root { --sideW: min(var(--leftW, 300px), calc(100vw - 110px)); }
+.side, .gauges { left: 14px; width: var(--sideW); box-sizing: border-box; }
+.agendaBody { color-scheme: dark; scrollbar-width: none; -ms-overflow-style: none; padding-right: 0; }
+.agendaBody::-webkit-scrollbar { display: none; width: 0; height: 0; }
+
+/* ===== menu: Scheduled | Unscheduled, one at a time ===== */
+.agTabs { display: flex; gap: 3px; padding: 3px; border-radius: 14px; background: color-mix(in srgb, var(--panel) 82%, transparent); border: 1px solid rgba(255,255,255,.08); backdrop-filter: blur(14px); }
+.agTabs button { flex: 1 1 0; min-width: 0; display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 36px; padding: 0 8px; border: 0; border-radius: 11px; background: transparent; color: var(--muted); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; transition: background .15s, color .15s; }
+.agTabs button:hover { color: var(--text); background: rgba(255,255,255,.05); }
+.agTabs button[aria-selected="true"] { color: var(--text); background: color-mix(in srgb, var(--accent) 22%, #1d2028); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent); }
+.agTabs em { font-style: normal; min-width: 18px; height: 18px; padding: 0 5px; display: inline-grid; place-items: center; border-radius: 9px; background: rgba(255,255,255,.09); font-size: 11px; font-weight: 600; }
+.agTabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.agendaBody[data-tab="sched"] #unsched, .agendaBody[data-tab="unsched"] #schedCard { display: none; }
+/* the tab names the list, so the card header only keeps its buttons */
+#schedTitle, #usTitle, #schedCount, #usCount { display: none !important; }
+.schedHead, .usHead { justify-content: flex-end; }
+.usStress { margin-left: 0; }
+
+/* the list grows when the gauges are folded or hidden, and shrinks to leave room when they are open */
+.agendaBody { max-height: max(180px, calc(100vh - 160px - var(--gaugesH, 0px))); max-height: max(180px, calc(100dvh - 160px - var(--gaugesH, 0px))); }
+@media (max-height: 560px) { .agendaBody { max-height: max(140px, calc(100dvh - 120px - var(--gaugesH, 0px))); } }
+
+/* Scheduled / Unscheduled tabs stay pinned while the lists scroll, like the sort and filter bar above */
+.agendaBody > .agTabs { position: sticky; top: 0; z-index: 3; background: color-mix(in srgb, var(--panel) 96%, #000); }
+/* the thin line under the header row (Inbox and +) in the unscheduled list; the scheduled list already has its own */
+.unsched > .usList, .unsched > .usEmpty { border-top: 1px solid rgba(255,255,255,.08); padding-top: 8px; }
+
+/* breathing room between the Scheduled / Unscheduled tabs and the first card; the shadow masks cards scrolling under the sticky tabs */
+.agendaBody > .agTabs { margin-bottom: 12px; box-shadow: 0 8px 0 0 color-mix(in srgb, var(--panel) 96%, #000); }
+
+/* Scheduled / Unscheduled tabs: a clear gap above and below while the list scrolls under them */
+.agendaBody > .agTabs { margin-bottom: 0; box-shadow: none; }
+.agendaBody > .agTabs::before, .agendaBody > .agTabs::after { content: ""; position: absolute; left: 0; right: 0; pointer-events: none; background: color-mix(in srgb, var(--panel) 96%, #000); }
+.agendaBody > .agTabs::before { bottom: 100%; height: 10px; }
+.agendaBody > .agTabs::after { top: 100%; height: 14px; -webkit-mask: linear-gradient(#000 70%, transparent); mask: linear-gradient(#000 70%, transparent); }
+.agendaBody > .agTabs { margin-top: 4px; }
+
+/* unscheduled rows: dot, name, then gear and × always on the same single row at the right, whatever is in the card */
+.us { grid-template-columns: 18px minmax(0, 1fr) auto; grid-auto-rows: auto; align-items: center; }
+.us > .usDot { grid-column: 1; grid-row: 1; }
+.us > .usName { grid-column: 2; grid-row: 1; }
+.us > .usAct { grid-column: 3; grid-row: 1; display: flex; flex-wrap: nowrap; flex-direction: row; align-items: center; gap: 2px; justify-self: end; align-self: start; margin-top: 1px; }
+.us > .usInk { grid-column: 2 / -1; grid-row: 2; justify-self: start; max-width: 100%; height: auto; margin-top: 4px; }
+.us .usAct .eventAction { flex: none; }
+@media (max-width: 420px) { .us .usAct .eventAction { width: 26px; height: 26px; } .us { column-gap: 8px; } }
+
+/* the same breathing room under the Scheduled / Unscheduled tabs as above them; the shadow hides cards scrolling under the pinned tabs */
+.agendaBody > .agTabs { margin-bottom: 12px; box-shadow: 0 12px 0 0 color-mix(in srgb, var(--panel) 96%, #000); }
+
+/* Scheduled | Unscheduled tabs: no extra rectangle behind them (the old sticky cover strips and shadows are gone) */
+.agendaBody > .agTabs::before, .agendaBody > .agTabs::after { content: none !important; display: none !important; }
+.agendaBody > .agTabs { box-shadow: none !important; margin-bottom: 8px; }
+
+/* idle (mouse still, wherever it rests): the whole side chrome fades back; any mouse move brings it right back */
+.readout, .agOrder, .agBar, .agTabs, .schedHead, .tplQuickRow, .ctlGroup .eye, .ctlGroup .gear, .ctlGroup .syncBtn, .dock > * { transition: opacity .6s ease; }
+.idle .readout,
+.idle .agenda :is(.agOrder, .agBar, .agTabs, .schedHead, .tplQuickRow),
+.idle .ctlGroup :is(.eye, .gear, .syncBtn),
+.idle .dock :is(.stopwatchToggle:not(.running), .addTimerBtn, .comp:not(.running)) { opacity: .3 !important; }
+.idle .ctlGroup .eye[aria-pressed="true"] { opacity: .5 !important; }
+
+/* floating events and the top Event / Place bar fade at idle too */
+.floaters > *, .addModeDock { transition: opacity .6s ease; }
+.idle .floaters > *:not(.dragging), .idle .addModeDock { opacity: .3 !important; }
+
+/* floating events: always dimmed; full strength only under the pointer or while dragged */
+.floaters > * { opacity: .45; }
+.floaters > *:hover, .floaters > *:focus-visible, .floaters > *.dragging { opacity: 1; }
+.idle .floaters > *:not(.dragging) { opacity: .3 !important; }
+
+/* peeking at the template: the clock never changes size */
+html body.peeking, html body.peeking:not(.simple) { --size: var(--peekSize) !important; }

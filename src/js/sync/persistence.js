@@ -35,6 +35,7 @@ function backupConfig() {   // the second copy (IndexedDB), so settings survive 
   try { idbOp("readwrite", (st) => st.put(JSON.stringify(state), "config")).catch(() => {}); } catch {}
 }
 export function commitConfig() {
+  if (peeking) return;
   clearTimeout(saveT); saveT = 0;
   lastCommit = Date.now();
   publish("config", KEY, JSON.stringify(state));
@@ -48,7 +49,10 @@ export function flushSave(force) {
   backupConfig();
 }
 export let onSaved = null; // the gauges re-draw themselves from here whenever anything is saved (a category may have changed)
+export let peeking = false;   // while the template is being held up for comparison nothing may be written
+export const setPeeking = (v) => { peeking = v; };
 export function save() {
+  if (peeking) return;
   state.labels.forEach(clampToDay);
   if (onSaved) onSaved();
   const wait = 40 - (Date.now() - lastCommit);      // at most ~25 writes a second while something is being dragged

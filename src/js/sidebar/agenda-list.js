@@ -14,8 +14,19 @@ import { agList, agRefs, setAgRefs, agEmpty, setText } from "./readout-and-panel
 import { openEventSettings, deleteEvent } from "../events/event-settings.js";
 import { catUiReady } from "../views/visibility-menu.js";
 import { refreshCatUI } from "../views/category-dropdown.js";
+import { refresh as refreshViewControls } from "../views/view-controls.js";
 import { state } from "../store/data.js";
+import { placeChips, placeParts, partTime, activePlaces } from "../places/places.js";
+import { PRI_GROUPS, priKey, priTags } from "../domain/priority.js";
 
+/* Where a part of an event (its stretch inside one place) stands right now, on the repeating day: "now", "upcoming" or "past".
+   A part after midnight belongs to the early hours of the same day (the event began the day before), so it is judged on its own. */
+function partSection(part, now) {
+  const m = now.getHours() * 60 + now.getMinutes(), a = ((part.from % 1440) + 1440) % 1440, b = a + (part.to - part.from);
+  if (b > 1440 ? (m >= a || m < b - 1440) : (m >= a && m < b)) return "now";
+  return b <= m ? "past" : "upcoming";
+}
+const secOf = (r, now) => (r.part ? partSection(r.part, now) : eventSection(r.l, now));
 export function buildAgenda() {
   agList.textContent = ""; setAgRefs([]);
   const now = clockNow();
@@ -23,12 +34,21 @@ export function buildAgenda() {
   const ordered = shownEventsForDate(now).sort((p, q) => {
     return Number(q.allDay) - Number(p.allDay) || toMin(p.time) - toMin(q.time);
   });
-  const happeningNow = ordered.filter((event) => eventSection(event, now) === "now");
-  const upcoming = ordered.filter((event) => eventSection(event, now) === "upcoming");
-  const past = ordered.filter((event) => eventSection(event, now) === "past")
-    .sort((a, b) => toMin(a.time) - toMin(b.time));
-  const addRow = (l, showCategory, isPast = false) => {
+  // an event that runs through several places is listed once per place (its arc on the dial stays whole), each row judged on its own
+  const entries = [];
+  ordered.forEach((l) => {
+    const parts = placeParts(l);
+    if (parts.length > 1) parts.forEach((part, idx) => entries.push({ l, part, idx, cat: l.cat, a: ((part.from % 1440) + 1440) % 1440 }));
+    else entries.push({ l, part: null, idx: 0, cat: l.cat, a: l.allDay ? -1 : toMin(l.time) });
+  });
+  entries.forEach((e) => { e.sec = secOf(e, now); });
+  const happeningNow = entries.filter((e) => e.sec === "now");
+  const upcoming = entries.filter((e) => e.sec === "upcoming");
+  const past = entries.filter((e) => e.sec === "past").sort((x, y) => x.a - y.a);
+  const addRow = (entry, showCategory, isPast = false) => addOneRow(entry.l, showCategory, isPast, entry.part, entry.idx, entry.sec);
+  const addOneRow = (l, showCategory, isPast, part, partIndex, sec) => {
     const li = document.createElement("li");
+    if (part) li.dataset.part = String(partIndex);
     li.className = "ag"; li.dataset.id = l.id; li.style.setProperty("--c", eventColor(l));
     li.innerHTML = `<button type="button" class="ck"></button><div class="nm"><span class="cat"></span><button type="button" class="eventName"></button><small class="st"></small></div><span class="tm"></span><button type="button" class="eventAction" data-event-settings>${GEAR_ICON}</button><button type="button" class="eventAction deleteEventAction" data-event-delete>×</button>`;
     const category = state.categories.find((c) => c.id === l.cat);
@@ -37,12 +57,15 @@ export function buildAgenda() {
     $(".eventName", li).setAttribute("aria-label", `${l.name || "event"}, press Enter to rename`); $(".eventName", li).title = "Double-click to rename, or press Enter";
     $("[data-event-settings]", li).setAttribute("aria-label", `Edit settings for ${l.name || "event"}`);
     $("[data-event-delete]", li).setAttribute("aria-label", `Delete ${l.name || "event"}`);
-    $(".tm", li).textContent = eventTimeText(l);
+    $(".tm", li).textContent = part ? partTime(part) : eventTimeText(l);
+    li.append(placeChips(l, part));
+    if (state.display.labelOrder !== "priority") { const pt = priTags(l); if (pt) $(".nm", li).append(pt); }   // the group says it when grouped by priority
+    li.dataset.pri = priKey(l);
     li.classList.toggle("allDay", l.allDay);
     li.classList.toggle("isAlarm", !!l.alarm);
     li.classList.toggle("past", isPast);
     agList.appendChild(li);
-    agRefs.push({ l, li, st: $(".st", li), ck: $(".ck", li), past: isPast, sec: eventSection(l, now) });
+    agRefs.push({ l, li, part, st: $(".st", li), ck: $(".ck", li), past: isPast, sec });
   };
   const addCategoryGroups = (events, isPast = false) => {
     const groups = new Map();
@@ -61,6 +84,42 @@ export function buildAgenda() {
       events.forEach((event) => addRow(event, false, isPast));
     });
   };
+  const addPriorityGroups = (events, isPast = false) => {
+    PRI_GROUPS.forEach((g) => {
+      const items = events.filter((event) => priKey(event.l) === g.key);
+      if (!items.length) return;
+      const heading = document.createElement("li");
+      heading.className = "agGroup sectionCategoryGroup priGroup";
+      heading.style.setProperty("--g", g.color);
+      heading.textContent = g.title;
+      agList.appendChild(heading);
+      items.forEach((event) => addRow(event, true, isPast));
+    });
+  };
+  const addPlaceGroups = (events, isPast = false) => {
+    const places = activePlaces(), groups = new Map();
+    events.forEach((entry) => {
+      const key = entry.part ? entry.part.p.id : (placeParts(entry.l)[0]?.p.id ?? "");
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(entry);
+    });
+    const rank = (id) => { const i = places.findIndex((p) => p.id === id); return i < 0 ? 1e6 : i; };
+    [...groups.entries()].sort(([a], [b]) => rank(a) - rank(b)).forEach(([id, items]) => {
+      const p = places.find((x) => x.id === id), heading = document.createElement("li");
+      heading.className = "agGroup sectionCategoryGroup priGroup";
+      heading.style.setProperty("--g", p ? p.color : "#6b7280");
+      heading.textContent = p ? p.name : "No place";
+      agList.appendChild(heading);
+      items.forEach((entry) => addRow(entry, true, isPast));
+    });
+  };
+  const addGrouped = (events, isPast = false) => {
+    const order = state.display.labelOrder;
+    if (order === "category") addCategoryGroups(events, isPast);
+    else if (order === "priority") addPriorityGroups(events, isPast);
+    else if (order === "place") addPlaceGroups(events, isPast);
+    else events.forEach((event) => addRow(event, true, isPast));
+  };
   const addSectionHeading = (cls, text) => {
     const heading = document.createElement("li");
     heading.className = `agGroup ${cls}`;
@@ -69,36 +128,26 @@ export function buildAgenda() {
   };
   if (happeningNow.length) {
     addSectionHeading("nowGroup", "Happening now");
-    if (state.display.labelOrder === "category") addCategoryGroups(happeningNow);
-    else happeningNow.forEach((event) => addRow(event, true));
+    addGrouped(happeningNow);
   }
   if (upcoming.length) {
     addSectionHeading("upcomingGroup", "Upcoming");
-    if (state.display.labelOrder === "category") addCategoryGroups(upcoming);
-    else upcoming.forEach((event) => addRow(event, true));
+    addGrouped(upcoming);
   }
   if (past.length) {
     const heading = document.createElement("li");
     heading.className = "agGroup pastGroup";
     const label = document.createElement("span");
     label.textContent = "Past";
-    const tog = document.createElement("button");
-    tog.type = "button"; tog.className = "pastToggle";
-    // bulk switch for the past events' checkboxes
-    const allShown = past.every((event) => isChecked(event));
-    tog.textContent = allShown ? "Hide all on clock" : "Show all on clock";
-    tog.addEventListener("click", () => {
-      setChecked(past, !allShown, { rebuild: true });
-    });
-    heading.append(label, tog);
+    heading.append(label);
     agList.appendChild(heading);
   }
-  if (state.display.labelOrder === "category") addCategoryGroups(past, true);
-  else past.forEach((event) => addRow(event, true, true));
+  addGrouped(past, true);
   agEmpty.hidden = agRefs.length > 0;
   applyDone();
   updateAgenda(clockNow());
   if (catUiReady) refreshCatUI();
+  refreshViewControls();
 }
 
 export function applyDone() {
@@ -114,26 +163,29 @@ export function applyDone() {
 }
 
 export function updateAgenda(now) {
-  // an event crossed from upcoming -> happening now -> past: rebuild so it moves to its new section
+  // an event (or one place-part of it) crossed from upcoming -> happening now -> past: rebuild so it moves to its new section
   // (skipped while a name is being edited inline, so the input isn't torn down)
-  if (!agList.querySelector(".ren") && agRefs.some((r) => r.sec !== eventSection(r.l, now))) { buildAgenda(); return; }
-  agRefs.forEach((r) => { r.past = eventIsPast(r.l, now); });
-  let nextId = null, best = Infinity;
+  if (!agList.querySelector(".ren") && agRefs.some((r) => r.sec !== secOf(r, now))) { buildAgenda(); return; }
+  const m = now.getHours() * 60 + now.getMinutes();
+  // minutes until a row starts: a part is judged on its own stretch, a whole event as before
+  const until = (r) => (r.part ? (r.sec === "now" ? 0 : (((r.part.from % 1440) + 1440) % 1440) - m) : minutesUntilEvent(r.l, now));
+  agRefs.forEach((r) => { r.past = r.part ? r.sec === "past" : eventIsPast(r.l, now); });
+  let next = null, best = Infinity;
   agRefs.forEach((r) => {
     if (r.past || r.l.allDay) return;
-    const dl = minutesUntilEvent(r.l, now);
-    if (dl >= 0 && dl < best) { best = dl; nextId = r.l.id; }
+    const dl = until(r);
+    if (dl >= 0 && dl < best) { best = dl; next = r; }
   });
   agRefs.forEach((r) => {
-    const d = isChecked(r.l, now), dl = r.l.allDay ? Infinity : minutesUntilEvent(r.l, now);
+    const d = isChecked(r.l, now), dl = r.l.allDay ? Infinity : until(r);
     r.li.classList.toggle("done", d);
-    r.li.classList.toggle("next", r.l.id === nextId);
+    r.li.classList.toggle("next", r === next);
     r.li.classList.toggle("past", r.past);
     setText(r.ck, d ? "✓" : "");
     r.ck.setAttribute("aria-label", `${d ? "Hide on clock" : "Show on clock"}: ${r.l.name || "event"}`);
     r.ck.setAttribute("aria-pressed", String(d));
-    const glowNow = !r.past && !r.l.allDay && state.display.liveList && liveWanted(r.l, now);
-    setText(r.st, glowNow ? "now" : (!r.past && r.l.id === nextId ? (dl === 0 ? "now" : `in ${fmtLeft(dl)}`) : ""));
+    const glowNow = !r.past && !r.l.allDay && state.display.liveList && (r.part ? r.sec === "now" : liveWanted(r.l, now));
+    setText(r.st, glowNow ? "now" : (!r.past && r === next ? (dl === 0 ? "now" : `in ${fmtLeft(dl)}`) : ""));
   });
   updatePastEventDim(now);
 }
@@ -152,6 +204,7 @@ function showChecks({ rebuild }) {
 /** Start-up work of this module. main.js calls it once, in load order. */
 export function init() {
   subscribe("done", showChecks);
+  document.addEventListener("agenda-rebuild", () => { if (!agList.querySelector(".ren")) buildAgenda(); });
   agList.addEventListener("click", (e) => {
     if (e.target.closest(".ren")) return;
     const li = e.target.closest(".ag");

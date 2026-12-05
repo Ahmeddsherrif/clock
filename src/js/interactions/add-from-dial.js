@@ -5,10 +5,14 @@ import { tailDrag } from "../dial/arc-handles.js";
 import { drag, cardDrag, lastTap, setLastTap } from "./drag-event.js";
 import { timeAt } from "../events/create-event.js";
 import { quick } from "../events/category-picker.js";
-import { openQuick } from "../events/quick-add.js";
+import { openQuick as openEvent } from "../events/quick-add.js";
+import { isPlaceMode } from "../ui/add-mode.js";
+import { addPlaceAt } from "../places/places.js";
 import { setText } from "../sidebar/readout-and-panel.js";
 import { state } from "../store/data.js";
 
+/** the dial adds whatever the shared header mode says: an event (quick form) or a place (a band starting at that time) */
+const openQuick = (time, x, y) => (isPlaceMode() ? addPlaceAt(toMin(time), x, y) : openEvent(time, x, y));
 let chipDot;
 const chips = {}, chipBtn = {}; // am: inside the ticks, pm: outside
 let chipAt = null; // { a: where on the ring (degrees), times: { am: "03:15", pm: "15:15" }, next }, stored 24 h, shown as 3:15 AM / 3:15 PM
@@ -91,7 +95,7 @@ export function init() {
   clockEl.appendChild(chipDot);
   for (const p of ["am", "pm"]) {
     const c = document.createElement("div");
-    c.className = "addChip"; c.dataset.p = p; c.setAttribute("role", "group"); c.setAttribute("aria-label", `Add an event, ${p === "am" ? "AM" : "PM"}`);
+    c.className = "addChip"; c.dataset.p = p; c.setAttribute("role", "group"); c.setAttribute("aria-label", `Add ${isPlaceMode() ? "a place" : "an event"}, ${p === "am" ? "AM" : "PM"}`);
     c.innerHTML = `<button type="button" data-p="${p}"></button>`;
     clockEl.appendChild(c);
     chips[p] = c; chipBtn[p] = c.firstChild;
@@ -114,7 +118,7 @@ export function init() {
       chips[p].classList.toggle("show", !!t12);
       if (!t12) continue;
       setText(b, fmt12(t12));
-      b.setAttribute("aria-label", `Add an event at ${fmt12(t12)}`);
+      b.setAttribute("aria-label", `Add ${isPlaceMode() ? "a place" : "an event"} at ${fmt12(t12)}`);
       b.classList.toggle("next", !dial24 && p === next);
     }
     // the "+" on the ring
@@ -136,7 +140,7 @@ export function init() {
   clockEl.addEventListener("click", (e) => {
     if (e.button > 0 || e.pointerType === "touch" || !chipAt || drag || tailDrag || !quick.hidden) return;
     if (state.simpleView || document.body.classList.contains("clockOnly") || !state.showLabels) return;
-    if (e.target.closest(".addChip") || e.target.closest(EVENT_PARTS)) return;
+    if (e.target.closest(".addChip") || e.target.closest(EVENT_PARTS) || document.body.classList.contains("placeDragging") || performance.now() - (window.__placeDragEnd || 0) < 350) return;
     const spot = edgeSpot(e, chipAt);   // look again: the pointer must still be on the ring
     if (!spot) return;
     const use = spot.r > TRACK_OUT ? chipAt : spot;   // just past the ticks it is the spot that is shown

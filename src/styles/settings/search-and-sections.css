@@ -42,20 +42,12 @@
 .panel details.sec[open] > summary > .ico { transform: scale(1.06); box-shadow: 0 0 0 1px color-mix(in srgb, var(--ic) 45%, transparent), 0 4px 14px color-mix(in srgb, var(--ic) 25%, transparent); }
 .panel details.sec[open] > summary { background: linear-gradient(90deg, color-mix(in srgb, var(--sec-c, #7b9cff) 9%, transparent), transparent 70%); }
 .panel details.sec[open] > summary::before { content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: 3px; border-radius: 0 3px 3px 0; background: var(--sec-c, var(--accent)); }
-#secDisplay { --sec-c: #ff8fb1; } #secEvents { --sec-c: #5fcf9f; } #secGlow { --sec-c: #ffb15e; }
-#secSound { --sec-c: #c58bff; } #secTimer { --sec-c: #4fd0e0; } #secData { --sec-c: #9aa4b8; }
+#secGeneral { --sec-c: #7b9cff; } #secLoose { --sec-c: #c58bff; } #secDisplay { --sec-c: #ff8fb1; } #secEvents { --sec-c: #5fcf9f; } #secGlow { --sec-c: #ffb15e; }
+#secSound { --sec-c: #ff8f7a; } #secTimer { --sec-c: #4fd0e0; } #secData { --sec-c: #9aa4b8; }
 .panel details.sec[open] > .body { animation: secIn .18s ease-out; }
 @keyframes secIn { from { opacity: 0; transform: translateY(-4px); } }
 @media (prefers-reduced-motion: reduce) { .panel details.sec[open] > .body { animation: none; } }
-/* chevron: a drawn arrow centred in its circle (a text glyph sits off-centre, and more so once turned) */
-.panel details.sec > summary::after, .panel details.adv > summary::after {
-  content: ""; width: 24px; height: 24px; flex: none; margin-left: auto; border-radius: 50%; background-color: rgba(255,255,255,.05);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239aa4b8' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9.5 6.5l5.5 5.5-5.5 5.5'/%3E%3C/svg%3E");
-  background-repeat: no-repeat; background-position: center; background-size: 16px 16px;
-}
-/* the keyboard focus ring stays inside the rounded card instead of being clipped square at its edges */
-.panel summary:focus-visible { outline: 0; box-shadow: inset 0 0 0 2px var(--accent); border-radius: 12px; }
-.panel details[open] > summary:focus-visible { border-radius: 12px 12px 0 0; }
+.panel details.sec > summary::after { width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; background: rgba(255,255,255,.05); font-size: 17px; line-height: 1; }
 
 /* groups inside a section */
 .panel .grp { display: flex; align-items: center; gap: 8px; padding: 16px 16px 7px; font-size: 11px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: #8b93a5; }
@@ -69,4 +61,57 @@
 .panel details.sec .body { background: #14161b; }
 .panel .body > .note { padding: 8px 18px 0; line-height: 1.4; }
 
+/* plan: four equal tiles, two by two */
+.panel .launch:not(.setHide) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.panel .launchBtn { flex-direction: column; align-items: flex-start; gap: 9px; padding: 12px; }
+.panel .launchBtn > span { flex: none; width: 100%; text-align: left; }
+.panel .launchBtn small { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.35; min-height: 2.7em; }
+.panel .launchBtn em { display: none; }
+
+/* each section says what is in it under its name */
+.panel details.sec > summary > span > small { display: block; margin-top: 1px; }
+
+/* the shortcut list: dimmed, still readable, while shortcuts are off */
+.panel .card > .keyRow { min-height: 34px; padding-block: 4px; }
+.panel .card > .keyRow > span:first-child { font-size: 13px; color: #b9c0ce; }
+.keys { display: inline-flex; gap: 5px; margin-left: auto; }
+.keys kbd { min-width: 26px; padding: 2px 7px 3px; text-align: center; font: 600 12px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--text); background: linear-gradient(180deg, #2c313c, #22262f); border: 1px solid #3a4150; border-bottom-width: 2px; border-radius: 7px; }
+.panel .card:has([data-k="display.shortcuts"]:not(:checked)) .keyRow { opacity: .35; }
+
 @media (max-width: 440px) { .panel .launchBtn b { font-size: 12.5px; } }
+
+/* ---- desktop: a section opens beside the list, in its own pane ---- */
+@media (min-width: 1200px) and (min-aspect-ratio: 1001/1000) {
+  .setFly { position: fixed; top: 14px; right: calc(78px + min(392px, 100vw - 92px) + 12px); width: min(470px, calc(100vw - 78px - 392px - 36px)); max-height: calc(100vh - 28px); overflow-y: auto; overscroll-behavior: contain;
+    border: 1px solid #2a303a; border-radius: 20px; padding: 0 0 14px; z-index: 10; box-shadow: 0 12px 40px rgba(0,0,0,.6);
+    background: radial-gradient(120% 50% at 50% -10%, color-mix(in srgb, var(--sec-c, #7b9cff) 12%, transparent), transparent 60%), linear-gradient(180deg, #181b21 0%, #121419 100%); }
+  .setFly.in { animation: flyIn .2s cubic-bezier(.2,.8,.2,1); }
+  /* the list never shows the body that lives in the pane: no flash while it moves over */
+  .panel #setMain:not(.searching) details.sec[open] > .body { display: none; }
+  /* windows opened from a launcher sit beside the list, like the pane */
+  body:has(#panel:not([hidden])) .lwin { right: calc(78px + min(392px, 100vw - 92px) + 12px); width: min(450px, calc(100vw - 78px - 392px - 36px)); }
+  .setFly[hidden] { display: none; }
+  @keyframes flyIn { from { opacity: 0; transform: translateX(14px); } }
+  .setFly .sfHead { display: flex; align-items: center; gap: 12px; padding: 16px 18px 12px; position: sticky; top: 0; z-index: 1; background: linear-gradient(180deg, #181b21 70%, transparent); }
+  .setFly .sfHead span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .setFly .sfHead b { font-size: 17px; letter-spacing: -.01em; }
+  .setFly .sfHead small { color: var(--muted); font-size: 12px; }
+  .setFly .secList { margin: 0 12px; border: 1px solid #2a303a; border-radius: 16px; background: #1a1d24; overflow: hidden; }
+  .setFly details.sec { margin: 0; border: 0; background: none; }
+  .setFly details.sec > summary { display: none; }
+  .setFly details.sec .body { padding: 10px 0 12px; background: #14161b; }
+  .setFly details.sec[open] > .body { animation: none; }
+  /* the section whose settings are showing stays lit in the list */
+  .panel details.sec.inFly > summary { background: color-mix(in srgb, var(--sec-c, #7b9cff) 14%, transparent); }
+  .panel details.sec.inFly > summary::after { transform: rotate(-90deg); }
+}
+
+/* ---- launchers: one tidy card per group, same look as the sections ---- */
+.panel .launch, .panel .launch:not(.setHide) { display: flex; flex-direction: column; grid-template-columns: none; gap: 0; margin: 0 12px; padding: 0; border: 1px solid #2a303a; border-radius: 16px; background: #1a1d24; overflow: hidden; box-shadow: 0 1px 0 rgba(255,255,255,.03) inset; }
+.panel .launch.setHide { display: none; }
+.panel .launchBtn { width: 100%; min-height: 56px; border: 0; border-radius: 0; background: none; padding: 8px 14px 8px 12px; gap: 12px; text-align: left; }
+.panel .launchBtn + .launchBtn { border-top: 1px solid #2a303a; }
+.panel .launchBtn:hover { background: rgba(255,255,255,.04); }
+.panel .launchBtn em { transition: transform .15s, color .15s; }
+.panel .launchBtn:hover em { transform: translateX(2px); color: var(--text); }
+.panel .launchBtn .ico, .panel summary .ico { flex: none; width: 36px; height: 36px; }

@@ -3,7 +3,7 @@
 /* ---------- today's list: plain rows ---------- */
 .agenda { pointer-events: auto; display: flex; flex-direction: column; min-height: 0; transition: opacity .4s; }
 /* when idle the list fades back, except the event that is happening now: its glow stays fully lit */
-.idle .agenda:not(:hover):not(:focus-within) :is(.agOrder, .agGroup, .ag:not(.live), .agAdd, .agEmpty, .gauges) { opacity: .5; }
+.idle .agenda :is(.agOrder, .agGroup, .ag:not(.live), .agAdd, .agEmpty, .gauges) { opacity: .5; }
 .agenda :is(.agOrder, .agGroup, .ag, .agAdd, .agEmpty, .gauges) { transition: opacity .4s; }
 .agOrder { display: flex; align-items: center; color: var(--muted); font-size: 12px; }
 .agOrder > span { flex: 1; }
@@ -73,3 +73,15 @@
 .ag [data-event-settings] { grid-area: settings; }
 .ag [data-event-delete] { grid-area: delete; }
 .ag .nm .st { white-space: nowrap; }
+
+/* single-row event: check | name (+category) | places | time | now | actions */
+.ag { grid-template-columns: 22px minmax(0, 1fr) auto 28px 28px; grid-template-areas: "check name time settings delete"; gap: 4px; }
+.ag .nm { flex-direction: row; flex-wrap: nowrap; align-items: center; gap: 6px; overflow: hidden; }
+.ag .eventName { width: auto; flex: 0 1 auto; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+.ag .cat { order: 1; flex: none; max-width: 70px; }
+.ag .nm .st { order: 2; flex: none; white-space: nowrap; }
+.ag .nm .evPlaces { order: 3; flex: none; display: flex; flex-wrap: nowrap; gap: 4px; }
+.ag .tm { white-space: nowrap; align-self: center; font-size: 12px; }
+
+/* idle dimming applies to every list row (upcoming included) even if the pointer or focus rests in the list; only the live event stays lit */
+.agenda :is(.agGroup, .ag, .agOrder, .agAdd, .agEmpty) { transition: opacity .6s ease; }

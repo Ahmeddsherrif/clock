@@ -1,9 +1,10 @@
-import { dropEvent, removeEvent, restoreEvent } from "../store/events.js";
+import { setAddMode } from "../ui/add-mode.js";
+import { dropEvent, eventsChanged, removeEvent, restoreEvent } from "../store/events.js";
 import { fmt12, toMin } from "../domain/time.js";
 import { $, MAX_NAME, uid } from "../core/constants.js";
 import { clamp } from "../core/utils.js";
 import { save, saveDone } from "../sync/persistence.js";
-import { clockEl } from "../dial/face.js";
+import { clockEl, labelNodes } from "../dial/face.js";
 import { dialMin } from "../dial/angles.js";
 import { editingTpl } from "../schedule/day-view.js";
 import { buildFace } from "../dial/build-face.js";
@@ -20,8 +21,7 @@ import { state, doneState } from "../store/data.js";
 export let floatersEl, wireSvg, wirePath, wireBack, wireDot, wireTip;
 export let usBox, usList, usEmpty, usCount, usAddBtn;
 const MAX_CARDS = 60;
-export const ZONE_OUT = 80;   // drop zone: releasing a card this near the dial (rim = 50) schedules it
-export const PARK_R = 74;     // where floating cards are parked, just outside the old zone // the drop zone around the dial, in dial units (the rim is 50): a little beyond the hour numbers
+export const ZONE_OUT = 66; // the drop zone around the dial, in dial units (the rim is 50): a little beyond the hour numbers
 export const CARD_ICON = {
   time: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
   dock: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg>',
@@ -39,6 +39,7 @@ export const typing = () => !!document.activeElement && !!document.activeElement
 
 /* ---- cards: create, change, remove ---- */
 export function addCard({ name, cat = "", pos = null }) {
+  setAddMode("event");   // an unscheduled item is never a place: places always have a time
   name = String(name || "").trim().slice(0, MAX_NAME);
   if (!name) return null;
   if (state.cards.length >= MAX_CARDS) { toast(`${MAX_CARDS} unscheduled events is the max`); return null; }
@@ -51,6 +52,7 @@ export function addCard({ name, cat = "", pos = null }) {
 export function removeCard(k, label = "Removed") {
   const i = state.cards.indexOf(k);
   if (i < 0) return;
+  if (eventSettingsId === k.id) closeEventSettings();
   state.cards.splice(i, 1);
   closeCardPops();
   renderCards(); save();
@@ -61,9 +63,9 @@ export function moveCard(k, pos) {   // pos = {x,y} floats it there, null parks 
   renderCards(); save();
 }
 /* wire a card to the dial: it becomes a real event for today and the card is gone (Undo brings it back) */
-export function scheduleCard(k, time) {
-  const ev = k.ev || { alarm: state.display.looseWire !== "event", durationMinutes: 30, reminder: false, windowMin: 60, chime: true, sound: "default" };
-  const l = createLabel({ time, name: k.name, cat: k.cat, alarm: ev.alarm, durationMinutes: ev.durationMinutes, reminder: ev.reminder, windowMin: ev.windowMin, chime: ev.chime, sound: ev.sound });
+export function scheduleCard(k, time, dropPos) {
+  const ev = k.ev || { alarm: !k.place && state.display.looseWire !== "event", durationMinutes: k.place ? (k.est || 30) : 30, reminder: false, windowMin: 60, chime: true, sound: "default" };
+  const l = createLabel({ time, name: k.name, cat: k.cat, urg: k.urg, imp: k.imp, place: k.place || "", alarm: ev.alarm, durationMinutes: ev.durationMinutes, reminder: ev.reminder, windowMin: ev.windowMin, chime: ev.chime, sound: ev.sound });
   if (!l) return false;   // the day is full: the card stays
   const i = state.cards.indexOf(k);
   if (i >= 0) state.cards.splice(i, 1);
@@ -73,36 +75,45 @@ export function scheduleCard(k, time) {
     state.cards.splice(Math.min(Math.max(i, 0), state.cards.length), 0, k);
     dropEvent(l); renderCards();
   });
-  return true;
+  return l;
 }
 /* the other way: take an event off the clock and keep it as a floating card, peeling off at the angle it had on the dial */
-export function detachEvent(id) {
+export function detachEvent(id, toList = false) {   // toList: park it in the list instead of floating it on the screen
   const i = state.labels.findIndex((x) => x.id === id);
   if (i < 0) return;
   if (state.cards.length >= MAX_CARDS) return toast(`${MAX_CARDS} unscheduled events is the max`);
   const l = state.labels[i];
-  const k = { id: uid(), name: l.name, cat: l.cat, tpl: l.tpl || "", pos: null, ev: { alarm: !!l.alarm, durationMinutes: l.durationMinutes, reminder: !!l.reminder, windowMin: l.windowMin, chime: !!l.chime, sound: l.sound } };
+  const k = { id: uid(), name: l.name, cat: l.cat, place: l.place || "", urg: !!l.urg, imp: !!l.imp, est: 0, tpl: l.tpl || "", pos: null, ev: { alarm: !!l.alarm, durationMinutes: l.durationMinutes, reminder: !!l.reminder, windowMin: l.windowMin, chime: !!l.chime, sound: l.sound } };
   const D = dialMin(), a = (((toMin(l.time) % D) + D) % D) / D * 360;
-  k.pos = spotNearAngle(a) || freeSpot();
+  k.pos = toList ? null : pillSpot(id) || spotNearAngle(a) || freeSpot();
+  if (toList) k.est = l.alarm ? 0 : l.durationMinutes || 0;
   if (eventSettingsId === id) closeEventSettings();
   state.cards.push(k);
   const removed = removeEvent(id);   // saves the new card with it
   renderCards();
-  if (!k.pos) toast("No room on the screen: it is in the Unscheduled list");
-  pushUndo(`Detached: ${l.name || "event"}`, () => {
+  if (!k.pos && !toList) toast("No room on the screen: it is in the Unscheduled list");
+  pushUndo(`Unscheduled: ${l.name || "event"}`, () => {
     state.cards = state.cards.filter((x) => x !== k);
     restoreEvent(removed);
     renderCards();
   });
+  return k;
+}
+// where an event's pill is on the screen now, as a card position
+function pillSpot(id) {
+  const n = labelNodes.find((x) => x.l.id === id), r = n && n.pill.getBoundingClientRect();
+  if (!r || !r.width || n.pill.style.visibility === "hidden") return null;
+  const frac = (v) => Math.round(clamp(v, 0.02, 0.98) * 10000) / 10000;
+  return { x: frac((r.left + r.width / 2) / innerWidth), y: frac((r.top + r.height / 2) / innerHeight) };
 }
 export const dialGeom = () => { const rc = clockEl.getBoundingClientRect(); return { cx: rc.left + rc.width / 2, cy: rc.top + rc.height / 2, W: rc.width }; };
-const outsideDial = (x, y) => { const g = dialGeom(); return Math.hypot(x - g.cx, y - g.cy) / g.W * 100 > PARK_R - 2; };
+const outsideDial = (x, y) => { const g = dialGeom(); return Math.hypot(x - g.cx, y - g.cy) / g.W * 100 > ZONE_OUT + 6; };
 const CARD_W = 190, CARD_H = 56;
 const roomAt = (x, y) => x >= CARD_W / 2 + 6 && x <= innerWidth - CARD_W / 2 - 6 && y >= CARD_H / 2 + 6 && y <= innerHeight - CARD_H / 2 - 6;
 const clearOfCards = (x, y, except) => modeCards().every((o) => o === except || !o.pos || Math.hypot(o.pos.x * innerWidth - x, o.pos.y * innerHeight - y) > 70);
 // the nearest spot to a direction on the dial that is on screen, off the dial and not on top of another card (as fractions)
 function spotNearAngle(a) {
-  const g = dialGeom(), R = g.W * PARK_R / 100;
+  const g = dialGeom(), R = g.W * (ZONE_OUT + 8) / 100;
   for (let d = 0; d <= 180; d += 12) for (const sgn of d ? [1, -1] : [1]) {
     const r = ((a + sgn * d) * Math.PI) / 180, x = g.cx + Math.sin(r) * R, y = g.cy - Math.cos(r) * R;
     if (roomAt(x, y) && clearOfCards(x, y)) return { x: x / innerWidth, y: y / innerHeight };

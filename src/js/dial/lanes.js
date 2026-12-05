@@ -7,13 +7,13 @@ import { HEAD_LEN, tailDrag, wrap1440 } from "./arc-handles.js";
 import { renderGeom } from "./arc-geometry.js";
 import { drag } from "../interactions/drag-event.js";
 import { state } from "../store/data.js";
+import { renderPlaces } from "../places/places.js";
 
 /* Lanes: the rings an event's arc and heads sit on.
    Everything still to come lives in the INNER band: the first ring is just inside the ticks and each further ring steps
    toward the centre. Events that are over move to the OUTER band, outside the ticks, and step outward. An event takes
    the first ring where it does not touch anything else: its notification arc + its length + room for its heads. Alarms
-   count too (a head has a width), so two alarms at the same time - or a few minutes apart - stack one behind the other
-   on a shared spoke instead of sitting on top of each other.
+   stack only when they are set to the very same minute; a minute apart or more, they share a ring.
    The gap between rings and the size of the heads follow how many rings are needed (laneGeom), so a full day stays
    readable: few rings = roomy rings and full-size heads, many rings = tighter rings and smaller heads, and it never
    runs into the centre. Both ease to their new values (`n.r` chases `n.rT`, `n.k` chases `n.kT`), so adding, moving or
@@ -21,7 +21,7 @@ import { state } from "../store/data.js";
    or an event is being dragged.
    Which of two stacked events sits outside is up to you: drag an arc outward (in front) or inward (behind).
    Higher number = placed first = nearest the rim. Kept for this session. */
-let OUTER_R = 52.8;
+export let OUTER_R = 52.8;
 export let pastRim;
 export let layerPri;
 export const priOf = (n) => layerPri.get(n.l.id) || 0;
@@ -68,7 +68,9 @@ function computeLanes() {
   });
   // Pieces that meet exactly (one ends the minute the next starts, midnight included) sit end to end on the same ring.
   const meets = (p, q) => p.len > 0 && q.len > 0 && !q.back && [-D, 0, D].some((k) => Math.abs(p.e0 - (q.s0 + k)) < 0.5);
-  const clash = (p, q) => !meets(p, q) && !meets(q, p) && [-D, 0, D].some((k) => p.from < q.to + k && q.from + k < p.to);
+  // two alarms only clash by their heads (only at the very same minute); a reminder arc reaching back never pushes a neighbouring alarm to another ring
+  const clash = (p, q) => (p.len === 0 && q.len === 0) ? [-D, 0, D].some((k) => Math.abs(p.s0 - (q.s0 + k)) < 0.5)
+    : !meets(p, q) && !meets(q, p) && [-D, 0, D].some((k) => p.from < q.to + k && q.from + k < p.to);
   const arrange = (group, outward) => {
     if (!group.length) return;
     const rings = [];
@@ -95,6 +97,7 @@ function computeLanes() {
   labelNodes.forEach((n) => { n.kT = kAll; });
   pastRim = Math.max(OUTER_R, ...spans.filter((sp) => sp.pm !== insidePM).map((sp) => sp.rT)) + 1.8;
   reorderLayers();
+  renderPlaces();
 }
 let laneRaf = 0, laneLast = 0;
 function laneTick(now) {

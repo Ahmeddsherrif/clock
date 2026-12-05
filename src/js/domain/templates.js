@@ -7,16 +7,15 @@ export const weekStartKey = (date) => {
   d.setDate(d.getDate() - ((d.getDay() - WEEK_START + 7) % 7));
   return dayKey(d);
 };
-export const templateForDate = ({ plan: p, templates, weekPlans }, date, ignorePick) => {
-  const known = (id) => !!id && templates.some((t) => t.id === id);
-  if (!ignorePick) {
-    const v = p.dates[dayKey(date)];
-    if (v === "none") return "";
-    if (known(v)) return v;
-  }
-  const wk = p.weeks[weekStartKey(date)];
-  const wp = wk === "none" ? null : weekPlans.find((w) => w.id === (wk || p.defaultWeek));
-  if (wp) return known(wp.days[date.getDay()]) ? wp.days[date.getDay()] : "";
-  if (known(p.weekdays[date.getDay()])) return p.weekdays[date.getDay()];
-  return known(p.fallback) ? p.fallback : "";
+export const templateForDate = ({ plan: p, templates }, date) => {
+  /* a day's own pick (calendar header dropdown) wins; else the first template set to repeat on this weekday (template management) */
+  const v = p.dates[dayKey(date)];
+  if (v === "none") return "";
+  if (v && templates.some((t) => t.id === v)) return v;
+  const r = templates.find((t) => Array.isArray(t.repeatDays) && t.repeatDays.includes(date.getDay()));
+  return r ? r.id : "";
 };
+
+/* each template has a colour (its own pick, else one from the palette by position) */
+export const TPL_COLORS = ["#7b9cff", "#5fcf9f", "#ffb454", "#ff7a90", "#c08bff", "#4fd1e0", "#e6d36a", "#9aa6b8"];
+export const tplColorOf = (templates, id) => { const i = templates.findIndex((t) => t.id === id); return i < 0 ? "" : templates[i].color || TPL_COLORS[i % TPL_COLORS.length]; };

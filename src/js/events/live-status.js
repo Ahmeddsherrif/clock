@@ -6,6 +6,42 @@ import { eventOccursOn } from "../schedule/day-view.js";
 import { relaneLive } from "../dial/lanes.js";
 import { agRefs } from "../sidebar/readout-and-panel.js";
 import { state } from "../store/data.js";
+import { placeParts } from "../places/places.js";
+import { setArcPath } from "../dial/face.js";
+import { svgEl } from "../core/utils.js";
+import { dialAngle, dialMin } from "../dial/angles.js";
+
+/* glow only the stretch of the event arc that lies in the place happening now (an event crossing several places is one arc, but only its current part is lit) */
+function updateLiveSeg(n, live, now) {
+  (n.liveSegs || []).forEach((p) => { p.style.display = "none"; });
+  if (!live || !n.segs || n.l.alarm) return;
+  const m = now.getHours() * 60 + now.getMinutes() + now.getSeconds() / 60, D = dialMin();
+  const parts = placeParts(n.l);
+  let part = null;
+  parts.forEach((pt) => { [-1440, 0, 1440].forEach((k) => { if (m + k >= pt.from && m + k < pt.to) part = { lo: pt.from - k, hi: pt.to - k }; }); });
+  n.liveSegs = n.liveSegs || [];
+  let i = 0;
+  n.segs.forEach((sg) => {
+    const len = sg.o1 - sg.o0;
+    if (!(len > 0.001) || sg.r === undefined) return;
+    let lo = sg.m0, hi = sg.m0 + len;
+    if (part) {
+      let best = null;
+      [-1440, 0, 1440, 2880].forEach((k) => {
+        const a = Math.max(sg.m0, part.lo + k), b = Math.min(sg.m0 + len, part.hi + k);
+        if (b - a > 0.05 && (!best || b - a > best.b - best.a)) best = { a, b };
+      });
+      if (!best) return;
+      lo = best.a; hi = best.b;
+    }
+    let el = n.liveSegs[i];
+    if (!el) { el = svgEl("path", { class: "liveSeg" }); n.g.append(el); n.liveSegs[i] = el; }
+    el.setAttribute("stroke", n.color);
+    el.style.display = "";
+    setArcPath(el, sg.r, dialAngle(((lo % 1440) + 1440) % 1440), Math.max(((hi - lo) / D) * 360, 0.4));
+    i++;
+  });
+}
 
 export function minutesUntilEvent(event, now) {
   if (event.allDay || !eventOccursOn(event, now)) return -1;
@@ -66,13 +102,14 @@ export function updatePastEventDim(now) {
     const dd = state.display;
     n.pill.classList.toggle("live", live && dd.liveArc);
     n.g.classList.toggle("live", live && dd.liveArc);
+    updateLiveSeg(n, live && dd.liveArc, now);
     n.c.classList.toggle("live", live && dd.livePillars);
   });
   if (turned) relaneLive();   // an event that just ended glides out to the outer band
   agRefs.forEach((r) => {
     const dim = r.past;
     r.li.classList.toggle("dimmed", dim);
-    const live = !r.past && !dim && state.display.liveList && liveWanted(r.l, now);
+    const live = !r.past && !dim && state.display.liveList && (!r.part || r.sec === "now") && liveWanted(r.l, now);
     r.li.classList.toggle("live", live);
   });
 }

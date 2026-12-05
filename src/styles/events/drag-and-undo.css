@@ -13,7 +13,7 @@
 }
 .dragTip[hidden], .undo[hidden] { display: none; }
 .undo {
-  position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%);
+  position: fixed; left: auto; right: calc(16px + env(safe-area-inset-right, 0px)); top: auto; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); transform: none;   /* the bottom-right corner: clear of the event settings, which open beside the event */
   z-index: 30;
   display: flex; align-items: center; gap: 14px;
   padding: 8px 8px 8px 16px;
@@ -40,3 +40,6 @@
 .nolabels .eye .on { display: none; }
 .nolabels .eye .off { display: block; }
 .simple .eye { display: none; }
+
+/* while dragging, pills follow at once (no easing) */
+body.dragging .marks .mark, body.dragging .marks .mark.drag { transition: none !important; }

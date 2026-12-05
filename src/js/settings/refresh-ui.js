@@ -33,6 +33,7 @@ export const applyView = () => {
   layoutLabels();
 };
 
+import { renderPlaces } from "../places/places.js";
 export function refreshUI() {
   if (typeof ensureDay === "function" && ensureDay()) save();
   renderGauges(); applyGaugesCollapsed();
@@ -90,6 +91,7 @@ export function init() {
     if (el.dataset.k === "display.vis.floaters") applyVis();
     if (el.dataset.k === "display.fillArcs") layoutLabels();
     if (el.dataset.k === "display.pillsOnHover") applyView();
+    if (el.dataset.k.startsWith("display.place") || el.dataset.k === "display.showPlaces") renderPlaces();
     if (el.dataset.k.startsWith("display.live")) { applyLiveFx(); updatePastEventDim(clockNow()); }
     if (["display.numbers12", "display.numbers24", "display.ampm24"].includes(el.dataset.k)) applyDial();
     if (el.dataset.k === "display.stopwatchColor") applyStopwatchColor();

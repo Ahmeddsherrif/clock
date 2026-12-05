@@ -7,6 +7,7 @@ import { syncNowBtn, setSyncStatus, syncLastTimeEl } from "./sync-controls.js";
 import { handleLive } from "./incoming-changes.js";
 import { state, running, doneState } from "../store/data.js";
 import { todayStr } from "../domain/time.js";
+import { notesJson, notesReady } from "../unscheduled/notebook.js";
 
 /* ------------------------------------------------------------------ *
  *  Cloud sync through Apps Script (Code.gs)
@@ -23,7 +24,7 @@ import { todayStr } from "../domain/time.js";
  * ------------------------------------------------------------------ */
 const CLOUD_KEY = "analogClock.cloud.v2";
 const CLOUD_BASE = "analogClock.cloudBase.v2.";
-const CLOUD_KINDS = ["config", "running", "done"];
+const CLOUD_KINDS = ["config", "running", "done", "notes"];
 const CLOUD_POLL_MS = 1200, CLOUD_POLL_HIDDEN_MS = 20000, CLOUD_CHECK_MS = 15000;
 export let cloud;
 const gs = (fn, ...args) => isAppsScriptRuntime ? new Promise((resolve, reject) => {
@@ -49,7 +50,7 @@ async function remoteCall(fn, args) {
     throw new Error(error && error.name === "AbortError" ? "The web app took too long to answer" : error.message || String(error));
   } finally { clearTimeout(timer); }
 }
-const curJson = (k) => JSON.stringify(k === "config" ? state : k === "running" ? running : doneState);
+const curJson = (k) => (k === "notes" ? notesJson() : JSON.stringify(k === "config" ? state : k === "running" ? running : doneState));
 const checking = (k) => { const t = cloud.check.get(k); return !!t && Date.now() - t < CLOUD_CHECK_MS; };
 
 export function cloudSend(m) {   // newest copy of each kind only
@@ -144,8 +145,9 @@ function cloudPersistBase() {
 }
 export async function cloudStart(hadLocalData) {
   if (!cloud.on) return;
+  try { await notesReady(); } catch {}   // the notebook must be loaded before we compare it with the cloud
   let res;
-  try { res = await gs("exchange", [], { config: 0, running: 0, done: 0 }); }
+  try { res = await gs("exchange", [], { config: 0, running: 0, done: 0, notes: 0 }); }
   catch (error) { cloud.fails++; cloudPaint(error); setTimeout(() => cloudStart(hadLocalData), Math.min(30000, 2000 * cloud.fails)); return; }
   if (!res || !res.revs) { setSyncStatus("The Apps Script returned an unexpected answer."); return; }
   const have = CLOUD_KINDS.filter((k) => res.data && typeof res.data[k] === "string");
@@ -207,7 +209,7 @@ function cloudPaint(error) {
 export function init() {
   cloud = {
     on: isAppsScriptRuntime || isRemote, ready: false, linked: false,
-    revs: { config: 0, running: 0, done: 0 },   // the server revision each kind of ours is based on
+    revs: { config: 0, running: 0, done: 0, notes: 0 },   // the server revision each kind of ours is based on
     server: {},                                  // kind -> the last json the cloud is known to hold
     check: new Map(),                            // kind -> time: news from the cloud is waiting to be merged in
     dirty: new Set(), q: new Map(),              // kinds whose bookmark must be stored / changes waiting to be sent

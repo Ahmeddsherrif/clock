@@ -1,32 +1,41 @@
 import { dayKey, toMin } from "../domain/time.js";
+import { tplColorOf } from "../domain/templates.js";
 import { $ } from "../core/constants.js";
 import { mkEl } from "../core/utils.js";
 import { save } from "../sync/persistence.js";
 import { tplForDate, editingTpl } from "../schedule/day-view.js";
 import { setText } from "../sidebar/readout-and-panel.js";
 import { twin, wwin } from "../windows/window-state.js";
-import { dayModified, tplToday, tplName, fillSelect, tplQuick, tplQuickRow, wkName, tplListEl, tplBar, tplBarPick } from "./day-instances.js";
+import { ensureDay, redrawToday, DAY_SHORT, dayIsCustom, dayMisaligned, tplToday, tplName, fillSelect, tplQuick, tplQuickRow, wkName, tplListEl, tplBar, tplBarPick } from "./day-instances.js";
 import { renderWeekPlans, renderPlanner } from "./week-planner.js";
 import { startEditTpl, copyTpl, deleteTpl } from "./actions.js";
 import { syncScrubUI } from "./time-travel.js";
 import { state } from "../store/data.js";
+import { subscribe } from "../store/bus.js";
 
 export let tplDeleting = "", wkDeleting = "";
 export let plannerOpen;
 export function dayStatus() {
   const key = dayKey(new Date()), rec = state.plan.days[key], want = tplForDate(new Date());
-  const modified = dayModified(key), drift = !!rec && rec.tpl !== want;
+  const modified = dayMisaligned(key, new Date()), drift = !!rec && rec.tpl !== want;
   return { key, rec, want, modified, drift, used: rec ? rec.tpl : want };
 }
 export function renderTemplates() {
   if (!tplToday) return;
+  const mode = editingTpl ? "design" : "normal";
+  document.querySelectorAll("#modeDock .modeBtn").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mode === mode)));
+  document.body.dataset.mode = mode;
   const list = state.templates.map((t) => [t.id, t.name]);
   const key = dayKey(new Date()), picked = state.plan.dates[key] || "";
   const auto = tplForDate(new Date(), true);
-  const todayOpts = [["", `Automatic${auto ? ` (${tplName(auto)})` : ""}`], ["none", "No template"], ...list];
-  fillSelect(tplToday, todayOpts, picked);
-  fillSelect(tplQuick, todayOpts, picked);
-  tplQuickRow.hidden = !state.templates.length || !!editingTpl;
+  const cs = dayStatus(), tag = cs.modified ? "*" : "";
+  const shown = picked || auto || "none";   // no "Automatic" entry: an unpicked day simply shows the template it uses (or Blank)
+  const todayOpts = [["none", `Blank${shown === "none" ? tag : ""}`], ...state.templates.map((t) => [t.id, t.name + (shown === t.id ? tag : "")])];
+  for (const s of [tplToday, tplQuick]) { s.classList.toggle("custom", cs.modified); s.classList.toggle("picked", !cs.modified && shown !== "none"); }   // same rule as the calendar header: yellow once the day is custom
+  fillSelect(tplToday, todayOpts, shown);
+  fillSelect(tplQuick, todayOpts, shown);
+  tplQuickRow.hidden = !state.templates.length;
+  tplQuickRow.toggleAttribute("inert", !!editingTpl); tplQuickRow.classList.toggle("locked", !!editingTpl);   // template mode: the day picker is shown but dimmed and locked
   const st = dayStatus();
   const used = st.used ? `Today is based on "${tplName(st.used) || "a deleted template"}"` : "Today uses no template";
   $("#tplTodayHint").textContent = used + (st.modified ? " · edited today" : "");
@@ -34,7 +43,8 @@ export function renderTemplates() {
   qh.textContent = st.modified ? "Edited today. The template itself is unchanged." : st.drift ? `Plan says "${tplName(st.want) || "no template"}"; today keeps its edits.` : "";
   qh.hidden = !qh.textContent;
   const needsReset = st.modified || st.drift;
-  $("#tplReset").hidden = !needsReset; $("#tplResetBtn").disabled = !needsReset;
+  $("#tplReset").hidden = false; $("#tplReset").disabled = false; $("#tplReset").classList.toggle("same", !needsReset);   // dimmed when the day matches its template, still clickable
+   $("#tplResetBtn").disabled = !needsReset;
   $("#tplQuickEdit").hidden = !st.used || !state.templates.some((t) => t.id === st.used);
   $("#tplUpdateBtn").disabled = !st.used || !state.templates.some((t) => t.id === st.used);
   $("#tplUpdateBtn").textContent = st.used && tplName(st.used) ? `Update "${tplName(st.used)}" from today` : "Update template from today";
@@ -54,6 +64,9 @@ export function renderTemplates() {
       const row = mkEl("div", "tplRow" + (editingTpl === t.id ? " editing" : ""));
       const name = mkEl("input", "txt"); name.type = "text"; name.value = t.name; name.maxLength = 40; name.setAttribute("aria-label", "Template name");
       name.addEventListener("change", () => { t.name = name.value.trim() || "Template"; save(); renderTemplates(); });
+      const sw = mkEl("input", "tplSwatch"); sw.type = "color"; sw.value = tplColorOf(state.templates, t.id); sw.title = "Template colour"; sw.setAttribute("aria-label", "Template colour");
+      sw.addEventListener("input", () => { t.color = sw.value; });
+      sw.addEventListener("change", () => { t.color = sw.value; save(); renderTemplates(); });
       const info = mkEl("small", "", `${n} event${n === 1 ? "" : "s"}${usedBy.length ? " · in " + usedBy.join(", ") : " · not in a week plan yet"}`);
       const prev = mkEl("div", "tplPrev"); prev.setAttribute("aria-hidden", "true");   // the day at a glance, midnight to midnight
       state.labels.filter((l) => l.tpl === t.id && !l.allDay).forEach((l) => {
@@ -75,12 +88,23 @@ export function renderTemplates() {
           if (tplDeleting !== t.id) { tplDeleting = t.id; renderTemplates(); setTimeout(() => { if (tplDeleting === t.id) { tplDeleting = ""; renderTemplates(); } }, 3000); }
           else deleteTpl(t.id);
         }, tplDeleting === t.id ? "danger" : ""));
-      row.append(name, prev, info, acts);
+      const rep = mkEl("div", "tplRepeat"); rep.setAttribute("role", "group"); rep.setAttribute("aria-label", "Repeat on");
+      rep.append(mkEl("small", "", "Repeat"));
+      [1, 2, 3, 4, 5, 6, 0].forEach((dw) => {
+        const on = (t.repeatDays || []).includes(dw), b = mkEl("button", "tplDow" + (on ? " on" : ""), DAY_SHORT[dw]); b.type = "button"; b.setAttribute("aria-pressed", String(on));
+        b.addEventListener("click", () => {
+          const set = new Set(t.repeatDays || []); if (set.has(dw)) set.delete(dw); else set.add(dw);
+          t.repeatDays = [...set].sort();
+          save(); ensureDay(); redrawToday(); renderTemplates();
+        });
+        rep.append(b);
+      });
+      row.append(name, sw, prev, info, rep, acts);
       tplListEl.appendChild(row);
     });
     if (!state.templates.length) tplListEl.appendChild(mkEl("p", "twEmpty", "No templates yet. Name one below and press Create & design."));
   }
-  if (!wwin.hidden) { renderWeekPlans(); renderPlanner(); }
+  if (!wwin.hidden) renderWeekdayPlanner();
   tplBar.hidden = !editingTpl;
   document.body.classList.toggle("tplEdit", !!editingTpl);
   syncScrubUI();
@@ -92,4 +116,24 @@ export function setWkDeleting(value) { return (wkDeleting = value); }
 /** Start-up work of this module. main.js calls it once, in load order. */
 export function init() {
   plannerOpen = new Set();
+  subscribe("events", () => renderTemplates());   // adding or editing an event can turn today custom
+}
+
+/* the planner: one template per weekday (stored as each template's repeat days) */
+function renderWeekdayPlanner() {
+  const box = $("#wwDays"); if (!box || box.querySelector("select:focus")) return;
+  box.textContent = "";
+  const opts = [["", "Blank"], ...state.templates.map((t) => [t.id, t.name])];
+  [1, 2, 3, 4, 5, 6, 0].forEach((dw) => {
+    const cur = state.templates.find((t) => (t.repeatDays || []).includes(dw)), row = mkEl("label", "wwDay" + (cur ? " on" : "") + (dw === 0 || dw === 6 ? " wk" : "") + (dw === new Date().getDay() ? " today" : ""));
+    const sel = mkEl("select"); sel.setAttribute("aria-label", "Template for " + DAY_SHORT[dw]);
+    opts.forEach(([v, n]) => sel.append(new Option(n, v))); sel.value = cur ? cur.id : "";
+    sel.addEventListener("change", () => {
+      state.templates.forEach((t) => { t.repeatDays = (t.repeatDays || []).filter((x) => x !== dw); });
+      const t = state.templates.find((x) => x.id === sel.value); if (t) t.repeatDays = [...t.repeatDays, dw].sort();
+      save(); ensureDay(); redrawToday(); renderTemplates();
+    });
+    const nm = mkEl("span", "wwName"); if (cur) nm.style.setProperty("--tc", tplColorOf(state.templates, cur.id)); nm.append(mkEl("i", "", DAY_SHORT[dw].slice(0, 2)), mkEl("b", "", ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][dw]), mkEl("small", "", dw === new Date().getDay() ? "Today" : cur ? "Repeats weekly" : "No template"));
+    row.append(nm, sel); box.append(row);
+  });
 }

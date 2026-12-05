@@ -25,18 +25,19 @@ export const timeAt = (deg) => {
 export const ctxCount = () => state.labels.filter((l) => (l.tpl || "") === editingTpl).length;
 export function createLabel({
   time, name = "Event", cat = "", alarm = true, durationMinutes = 30,
-  reminder = false, windowMin = 60, chime = true, sound = "default",
+  reminder = false, windowMin = 60, chime = true, sound = "default", urg = false, imp = false,
+  place = "",
 }) {
   if (ctxCount() >= 24) { toast("24 events is the max"); return null; }
   const eventTime = tm(time, nextFive());
   const k = state.categories.find((x) => x.id === cat);
   const l = {
-    id: uid(), name, time: eventTime, date: dayKey(), repeat: "once", allDay: false,   // a plain event belongs to today; repeating is what templates are for
+    id: uid(), name, time: eventTime, date: dayKey(), allDay: false,   // an event belongs to its one day; days repeat through templates
     alarm: !!alarm,
     durationMinutes: Math.max(1, Math.min(10080, Math.round(Number(durationMinutes) || 30))),
     durationDays: 1,
     color: k ? k.color : state.uncategorizedColor,
-    cat: k ? k.id : "", sound: pickSound(sound, "default"), reminder: !!reminder, windowMin: Math.max(5, Math.min(719, Math.round(Number(windowMin) || 60))), chime: !!chime, tpl: editingTpl,
+    cat: k ? k.id : "", sound: pickSound(sound, "default"), reminder: !!reminder, windowMin: Math.max(5, Math.min(719, Math.round(Number(windowMin) || 60))), chime: !!chime, urg: !!urg, imp: !!imp, tpl: editingTpl, place: String(place || "").trim().slice(0, 24),   // alarms ignore it: a place is at least 5 minutes
   };
   clampToDay(l);
   addEvent(l);

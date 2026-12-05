@@ -4,7 +4,7 @@ import { ARC_SCALE_THRESHOLD_MIN } from "../core/constants.js";
 import { WALLPAPER } from "../platform/wallpaper-mode.js";
 import { labelNodes, setArcPath, pt, f2, secondEl, minuteEl, hourEl } from "../dial/face.js";
 import { dialAngle, dialMin, minuteAngle, hourAngle } from "../dial/angles.js";
-import { scrubDirty, setScrubDirty, editingTpl, scrubMin, clockNow } from "../schedule/day-view.js";
+import { scrubDirty, setScrubDirty, editingTpl, scrubMin, clockNow, previewing } from "../schedule/day-view.js";
 import { updatePastEventDim } from "../events/live-status.js";
 import { segEls, tailDrag, showTail } from "../dial/arc-handles.js";
 import { timerNodes, fmtLeft, updateComps } from "../timers/timers.js";
@@ -91,11 +91,11 @@ function renderOverlays(now, nowFrac) {
     n.endLine.setAttribute("x2", f2(x1)); n.endLine.setAttribute("y2", f2(y1));
   }
 
-  const rdDue = scrubDirty || (editingTpl ? Date.now() - lastRdReal > 250 : now - lastRd > 250);
+  const rdDue = scrubDirty || (previewing() ? Date.now() - lastRdReal > 250 : now - lastRd > 250);
   setScrubDirty(false);
   if (rdDue) {
     setLastRd(+now); setLastRdReal(Date.now());
-    setText(rdTime, state.display.digital ? fmt12(editingTpl ? scrubMin : now.getHours() * 60 + now.getMinutes()) : "");
+    setText(rdTime, state.display.digital ? fmt12(previewing() ? scrubMin : now.getHours() * 60 + now.getMinutes()) : "");
     setText(rdNext, state.display.countdown && next ? `${next.name || "Event"} in ${fmtLeft(next.delta)}` : "");
     updateComps();
     updateAgenda(now);

@@ -12,10 +12,12 @@ import { replaceDone } from "../store/done.js";
 import { tailDrag } from "../dial/arc-handles.js";
 import { drag, cardDrag } from "../interactions/drag-event.js";
 import { gDrag } from "../gauges/gestures.js";
+import { placeBusy } from "../places/places.js";
 import { fileBuffer, playChime } from "../audio/chime-player.js";
 import { loadStoredFile } from "../audio/sound-file-store.js";
 import { audible, claim } from "../scheduler/minute-events.js";
 import { refreshUI } from "../settings/refresh-ui.js";
+import { applyNotes, pushNotes } from "../unscheduled/notebook.js";
 
 /* ------------------------------------------------------------------ *
  *  live sync: taking in what the other tabs / windows of this browser did
@@ -23,7 +25,7 @@ import { refreshUI } from "../settings/refresh-ui.js";
  * ------------------------------------------------------------------ */
 let liveT = 0, pointerDownAt = 0, lastInputAt = 0;
 // mid-gesture: dragging a pill or handle or gauge, holding a slider, typing. Incoming changes wait for a calm moment.
-const editingBusy = () => !!(drag || tailDrag || gDrag || cardDrag) || (pointerDownAt && Date.now() - pointerDownAt < 10000) || Date.now() - lastInputAt < 1200;
+const editingBusy = () => !!(drag || tailDrag || gDrag || cardDrag || placeBusy()) || (pointerDownAt && Date.now() - pointerDownAt < 10000) || Date.now() - lastInputAt < 1200;
 
 function receive(kind, json) {
   if (typeof json !== "string" || json === liveSeen[kind]) return;
@@ -81,10 +83,17 @@ const LIVE_APPLY = {
     if (!same(merged, theirs) && echoOk("done")) saveDone();
     queueCloudSync("done");
   },
+  notes(json) {   // the notebook: merged page by page and stroke by stroke (see notebook.js)
+    applyNotes(json).then((differs) => {
+      liveSeen.notes = json;
+      if (differs && echoOk("notes")) pushNotes();   // we had notes the other side lacked: share them
+      queueCloudSync("notes");
+    }).catch((error) => { console.error("Notebook sync failed", error); queueCloudSync("notes"); });
+  },
 };
 export function handleLive(m) {
   if (!m || m.from === live.id) return;
-  if (m.k === "config" || m.k === "running" || m.k === "done") receive(m.k, m.json);
+  if (m.k === "config" || m.k === "running" || m.k === "done" || m.k === "notes") receive(m.k, m.json);
   else if (m.k === "sound") loadStoredFile().then(refreshUI);
   else if (m.k === "ring" && audible() && typeof m.key === "string") claim(m.key).then((won) => { if (won) playChime(m.opts || {}); });
 }

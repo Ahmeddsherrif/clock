@@ -85,8 +85,10 @@ export function init() {
     else return;
     e.preventDefault();
     const before = n.l.time;
-    const m = (((toMin(before) + dir * (e.shiftKey ? 1 : 5)) % 1440) + 1440) % 1440;
-    nudgeEvent(n.l.id, fmtHM(m));
+    const step = e.shiftKey ? 1 : 5, m = (((toMin(before) + dir * step) % 1440) + 1440) % 1440;
+    const reached = fmtHM(m);
+    if (reached === before) return;
+    nudgeEvent(n.l.id, reached);
     syncTimeInput(n.l);
   });
 }

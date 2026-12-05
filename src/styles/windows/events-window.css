@@ -71,7 +71,7 @@
 .eventSettingsDialog { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 12px; }
 .eventSettingsDialog[hidden] { display: none; }
 .eventSettingsBackdrop { position: absolute; inset: 0; background: rgba(0,0,0,.68); }
-.eventSettingsPanel { position: relative; display: flex; flex-direction: column; width: min(460px, calc(100vw - 24px)); max-height: calc(100vh - 24px); overflow: hidden; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); box-shadow: 0 16px 48px rgba(0,0,0,.7); }
+.eventSettingsPanel { position: relative; display: flex; flex-direction: column; width: min(var(--evPopW, 400px), calc(100vw - 24px)); max-height: calc(100vh - 24px); overflow: hidden; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); box-shadow: 0 16px 48px rgba(0,0,0,.7); }
 .eventSettingsHead { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px 10px; border-bottom: 1px solid var(--line); }
 .eventSettingsHead > div { display: flex; flex-direction: column; gap: 2px; }
 .eventSettingsHead b { overflow: hidden; font-size: 17px; text-overflow: ellipsis; }

@@ -19,6 +19,7 @@ function syncButton(sel) {
   btn.firstElementChild.textContent = o ? optText(o) : "";
   btn.disabled = sel.disabled;
   btn.classList.toggle("empty", !o);
+  const w = btn.parentNode; if (w && w.classList) for (const c of ["custom", "picked"]) w.classList.toggle("dd-" + c, sel.classList.contains(c));   // state classes follow the select
 }
 
 function enhance(sel) {
@@ -48,13 +49,14 @@ function enhance(sel) {
     set(v) { valueDesc.set.call(this, v); syncButton(this); if (active && active.sel === this) renderList(); },
   });
   sel.addEventListener("change", () => syncButton(sel));
-  new MutationObserver(() => { syncButton(sel); if (active && active.sel === sel) renderList(); })
-    .observe(sel, { childList: true, subtree: true, attributes: true, attributeFilter: ["disabled", "label"] });
+  new MutationObserver(() => { wrap.hidden = sel.hidden; syncButton(sel); if (active && active.sel === sel) renderList(); })
+    .observe(sel, { childList: true, subtree: true, attributes: true, attributeFilter: ["disabled", "label", "hidden"] });
   btn.addEventListener("click", () => (active && active.sel === sel ? closeMenu() : openMenu(sel)));
   btn.addEventListener("keydown", (e) => {
     if (["ArrowDown", "ArrowUp", "Enter", " "].includes(e.key)) { e.preventDefault(); openMenu(sel); }
     else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) { typeahead(sel, e.key, true); }
   });
+  wrap.hidden = sel.hidden;
   syncButton(sel);
 }
 

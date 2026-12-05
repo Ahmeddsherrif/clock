@@ -1,14 +1,14 @@
 import { fmt12 } from "../domain/time.js";
 import { hourEl, clockEl } from "../dial/face.js";
 import { dialMin } from "../dial/angles.js";
-import { editingTpl, setEditingTpl, scrubMin, setScrubMin, scrubDrag, setScrubDrag, setScrubDirty } from "../schedule/day-view.js";
+import { editingTpl, previewing, setEditingTpl, scrubMin, setScrubMin, scrubDrag, setScrubDrag, setScrubDirty } from "../schedule/day-view.js";
 import { refreshUI } from "../settings/refresh-ui.js";
 import { scrubTimeEl, scrubResetBtn, tplBarPick } from "./day-instances.js";
 import { state } from "../store/data.js";
 
 /* ---- time travel while designing: drag the hour hand ---- */
 export function syncScrubUI() {
-  const on = !!editingTpl, txt = fmt12(scrubMin);
+  const on = previewing(), txt = fmt12(scrubMin);
   if (scrubTimeEl) scrubTimeEl.textContent = txt;
   if (scrubResetBtn) scrubResetBtn.disabled = scrubMin === 0;
   if (on) {
@@ -39,7 +39,7 @@ const endScrub = (e) => {
 /** Start-up work of this module. main.js calls it once, in load order. */
 export function init() {
   hourEl.addEventListener("pointerdown", (e) => {
-    if (!editingTpl || e.button > 0) return;
+    if (!previewing() || e.button > 0) return;
     e.preventDefault(); e.stopPropagation();
     const rc = clockEl.getBoundingClientRect();
     const cx = rc.left + rc.width / 2, cy = rc.top + rc.height / 2;
@@ -60,7 +60,7 @@ export function init() {
   hourEl.addEventListener("pointerup", endScrub);
   hourEl.addEventListener("pointercancel", endScrub);
   hourEl.addEventListener("keydown", (e) => {
-    if (!editingTpl) return;
+    if (!previewing()) return;
     const step = e.shiftKey ? 1 : 5;
     const to = { ArrowRight: scrubMin + step, ArrowUp: scrubMin + step, ArrowLeft: scrubMin - step, ArrowDown: scrubMin - step,
       PageUp: scrubMin + 60, PageDown: scrubMin - 60, Home: 0, End: 1439 }[e.key];

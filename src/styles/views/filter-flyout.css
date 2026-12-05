@@ -1,0 +1,52 @@
+/* Filter flyout: collapsible sections with a checkbox per item (works with long lists of categories and places) */
+.catPop#filterPop { width: min(344px, calc(100vw - 16px)); }
+#filterPop .fBody { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 6px 10px 8px; display: flex; flex-direction: column; gap: 6px; scrollbar-width: thin; }
+.fSec { border: 1px solid rgba(255,255,255,.07); border-radius: 14px; background: rgba(255,255,255,.025); overflow: hidden; }
+.fSec.open { background: rgba(255,255,255,.04); }
+.fSecHead { width: 100%; display: flex; align-items: center; gap: 8px; min-height: 42px; padding: 0 12px; border: 0; background: none; color: var(--text); font: inherit; cursor: pointer; text-align: left; }
+.fSecHead:hover { background: rgba(255,255,255,.04); }
+.fSecHead:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.fSecHead b { flex: 1; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #b4bccb; }
+.fSecHead em { font-style: normal; font-size: 12px; color: var(--muted); }
+.fSecHead.some em { color: var(--accent); font-weight: 600; }
+.fSecHead svg { flex: none; color: var(--muted); transition: transform .18s; }
+.fSec.open .fSecHead svg { transform: rotate(180deg); }
+.fList[hidden] { display: none; }
+.fBar { display: flex; align-items: center; gap: 6px; padding: 0 10px 6px; }
+.fBar small { flex: 1; color: var(--muted); font-size: 11.5px; }
+.fAll { padding: 3px 10px; border-radius: 999px; border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.04); color: var(--text); font: inherit; font-size: 12px; cursor: pointer; }
+.fAll:hover { background: rgba(255,255,255,.1); }
+.fRows { display: flex; flex-direction: column; max-height: min(34vh, 260px); overflow-y: auto; overscroll-behavior: contain; padding: 0 6px 8px; scrollbar-width: thin; }
+#filterPop .fRow { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 38px; padding: 0 8px; border: 0; border-radius: 9px; background: none; color: var(--text); font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
+#filterPop .fRow:hover { background: rgba(255,255,255,.06); }
+#filterPop .fRow:active { transform: none; background: rgba(255,255,255,.1); }
+#filterPop .fRow span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-decoration: none !important; }
+#filterPop .fRow em { font-style: normal; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+#filterPop .fRow .fBox { flex: none; width: 20px; height: 20px; border-radius: 6px; display: grid; place-items: center; background: transparent; border: 2px solid var(--c, var(--muted)); box-shadow: none; color: transparent; transition: background .12s; }
+#filterPop .fRow[aria-pressed="true"] { background: none; border: 0; }
+#filterPop .fRow[aria-pressed="true"] .fBox { background: var(--c, var(--accent)); color: #0d0f13; }
+#filterPop .fRow[aria-pressed="false"] span { opacity: .6; }
+.fEmpty { padding: 4px 14px 12px; color: var(--muted); font-size: 12.5px; }
+@media (max-width: 600px) {
+  #filterPop .fRows { max-height: 30vh; }
+  #filterPop .fRow { min-height: 46px; font-size: 15px; }
+  .fSecHead { min-height: 50px; }
+  .fAll { padding: 7px 14px; }
+}
+@media (prefers-reduced-motion: reduce) { .fSecHead svg { transition: none; } }
+
+/* coloured icon tiles, like the settings sections */
+.fIco { flex: none; width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; color: var(--ic, var(--accent)); background: color-mix(in srgb, var(--ic, var(--accent)) 16%, #161920); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ic, var(--accent)) 38%, transparent); transition: box-shadow .18s, transform .18s; }
+.fSec.open .fIco { transform: scale(1.06); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ic) 55%, transparent), 0 4px 14px color-mix(in srgb, var(--ic) 28%, transparent); }
+.fSecHead { min-height: 52px; gap: 12px; }
+.fSecHead b { font-size: 13px; letter-spacing: .06em; color: var(--text); }
+.fSecHead em { padding: 2px 9px; border-radius: 999px; background: rgba(255,255,255,.06); font-size: 11.5px; }
+.fSecHead.some em { background: color-mix(in srgb, var(--ic) 22%, transparent); color: var(--text); }
+.fSec.open { border-color: color-mix(in srgb, var(--ic, var(--accent)) 35%, rgba(255,255,255,.07)); }
+/* the tint sits on the whole section and fades out below the All / None bar, so there is no hard edge under the header */
+.fSec.open { background: linear-gradient(180deg, color-mix(in srgb, var(--ic) 11%, transparent) 0, color-mix(in srgb, var(--ic) 6%, transparent) 52px, transparent 128px), rgba(255,255,255,.025); }
+.fSec.open > .fSecHead:hover { background: linear-gradient(180deg, rgba(255,255,255,.04), transparent); }
+#filterPop .catHead { align-items: center; gap: 12px; }
+#filterPop .catHead > span { flex: 1; min-width: 0; }
+.fHeadIco { width: 38px; height: 38px; border-radius: 12px; }
+@media (max-width: 600px) { .fSecHead { min-height: 58px; } }

@@ -38,7 +38,7 @@ function addLabelHere(cat) {
   if (name) { name.scrollIntoView({ block: "nearest" }); inlineRename(name, l.id); }
 }
 function setLabelOrder(order) {
-  if (!["category", "time"].includes(order)) return;
+  if (!["category", "time", "priority", "place"].includes(order)) return;
   state.display.labelOrder = order;
   $("#labelOrder").value = order;
   $("#lwOrder").value = order;

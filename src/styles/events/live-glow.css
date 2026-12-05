@@ -10,7 +10,8 @@
 .arcs .ctlSet.live .ctl .gripGlow { opacity: calc(.75 * var(--live-k)); transform-box: fill-box; transform-origin: center; animation: livePulse calc(2.2s / var(--live-speed)) ease-in-out infinite; filter: blur(.35px); }
 .arcs .ctlSet.live .ctl .gripBody { stroke: var(--c); stroke-width: .26; animation: liveBreath calc(2.2s / var(--live-speed)) ease-in-out infinite; }
 .arcs .ctlSet.live .ctl .gripCore { filter: drop-shadow(0 0 calc(.6px * var(--live-k)) var(--c)); }
-.arcs g.live .dur { stroke-width: 1.7; animation: liveArc calc(2.2s / var(--live-speed)) ease-in-out infinite; filter: drop-shadow(0 0 calc(1.2px * var(--live-k)) var(--c)) drop-shadow(0 0 calc(3px * var(--live-k)) var(--c)); }
+.arcs .liveSeg { display: none; fill: none; stroke-width: 1.7; pointer-events: none; }
+.arcs g.live .liveSeg { animation: liveArc calc(2.2s / var(--live-speed)) ease-in-out infinite; filter: drop-shadow(0 0 calc(1.2px * var(--live-k)) var(--c)) drop-shadow(0 0 calc(3px * var(--live-k)) var(--c)); }
 .arcs g.live .durEnd, .arcs g.live .node { filter: drop-shadow(0 0 1px var(--c)); }
 
 .mark.live { border-color: var(--c); background: color-mix(in srgb, var(--c) 30%, #0e1014); animation: liveRing calc(2.4s / var(--live-speed)) ease-out infinite; }
@@ -42,7 +43,7 @@
   50%     { opacity: 1;   text-shadow: 0 0 calc(5px * var(--live-k)) var(--c), 0 0 calc(12px * var(--live-k)) var(--c); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .arcs .ctlSet.live .ctl .gripGlow, .arcs .ctlSet.live .ctl .gripBody, .arcs g.live .dur, .mark.live, .ag.live, .ag.live .nm .st { animation: none; }
+  .arcs .ctlSet.live .ctl .gripGlow, .arcs .ctlSet.live .ctl .gripBody, .arcs g.live .liveSeg, .mark.live, .ag.live, .ag.live .nm .st { animation: none; }
   .arcs .ctlSet.live .ctl .gripGlow { opacity: .6; }
 }
 

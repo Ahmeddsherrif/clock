@@ -1,0 +1,77 @@
+/* ---------- one collapsible controls card: Now / Next, Filter, group-by and the Scheduled | Unscheduled tabs ---------- */
+.ctlCard {
+  position: relative; display: flex; flex-direction: column; gap: 8px; box-sizing: border-box;
+  padding: 10px; margin: 0 0 10px;
+  border-radius: var(--mx-card-r, 18px); border: 1px solid var(--mx-edge, rgba(255,255,255,.1));
+  background: linear-gradient(180deg, rgba(255,255,255,.035), rgba(255,255,255,0) 70px), var(--mx-glass, var(--panel));
+  box-shadow: 0 10px 30px rgba(0,0,0,.4);
+  pointer-events: auto;   /* no backdrop-filter here: it would turn this card into the anchor of the fixed menu button inside it */
+}
+.ctlNow { min-width: 0; }
+.ctlNow:empty, .ctlNow:not(:has(.nowNext:not([hidden]))) { display: none; }
+.ctlNow .nowNext { margin: 0; align-self: stretch; width: auto; flex-basis: auto; }
+.ctlBody { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+/* inside the card the parts lose their own boxes: the card is the only frame */
+.ctlCard .agOrder { margin: 0; padding: 0; min-height: 0; flex-wrap: nowrap; }
+.ctlCard .agBar { margin: 0; }
+.ctlCard .agOrder .catBtn { flex: 1 1 auto; width: 100%; }
+.ctlTabsRow { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.ctlTabsRow > .agTabs { flex: 1 1 auto; min-width: 0; margin: 0; position: relative; top: auto; box-shadow: none; }
+.ctlTabsRow > .agTabs::before, .ctlTabsRow > .agTabs::after { content: none; }
+.ctlFold {
+  flex: none; width: 38px; height: 38px; padding: 0; display: grid; place-items: center; cursor: pointer;
+  border-radius: 50%; color: var(--muted); background: rgba(255,255,255,.05); border: 1px solid var(--mx-edge, rgba(255,255,255,.1));
+  transition: background .2s, color .2s, border-color .2s;
+}
+.ctlFold:hover, .ctlFold:focus-visible { color: var(--text); background: rgba(255,255,255,.1); border-color: var(--mx-edge-strong, rgba(255,255,255,.22)); }
+.ctlFold:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ctlFold svg { transition: transform .2s; }
+.ctlCard.folded .ctlFold svg { transform: rotate(180deg); }
+/* folded: only the Now / Next rows and the tabs stay (the menu button on the left stays put: it is fixed) */
+.ctlCard.folded .agBar, .ctlCard.folded .agOrder > :not(.agendaToggle) { display: none !important; }
+.ctlCard.folded .agOrder { height: 0; min-height: 0; padding: 0; margin: 0; overflow: visible; }
+.ctlCard.folded .ctlBody { gap: 0; }
+
+/* sidebar folded away or labels off: no empty card is left behind */
+.agenda.collapsed .ctlCard :is(.agBar, .ctlTabsRow), body.nolabels .ctlCard :is(.agBar, .ctlTabsRow), body.hide-eventList .ctlCard :is(.agBar, .ctlTabsRow) { display: none !important; }
+.agenda.collapsed .ctlCard:not(:has(.nowNext:not([hidden]))) { padding: 0; border: 0; background: none; box-shadow: none; margin: 0; }
+
+/* + in Scheduled and in Unscheduled: one button, same size, same place (top right of the card) */
+#agendaBody .usAdd {
+  flex: none; width: 38px; height: 38px; min-width: 38px; padding: 0 0 2px; margin: 0 0 0 auto; border-radius: 50%; font-size: 22px; line-height: 1;
+  display: grid; place-items: center;
+}
+#agendaBody .usStress { height: 38px; margin: 0 0 0 auto; padding: 0 14px; font-size: 12px; }
+#agendaBody .usStress + .usAdd { margin-left: 0; }
+#agendaBody > #unsched.agCard { padding: 10px; }
+#agendaBody > #unsched > .usHead { min-height: 38px; margin: 0; padding: 0; gap: 8px; flex-wrap: nowrap; }
+
+/* ---------- Scheduled header: one frame only, equal space above and below ---------- */
+#agendaBody > #schedCard > .tplQuickRow { background: none !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; padding: 0 !important; margin: 10px 0 10px 10px !important; }
+#agendaBody > #schedCard > .tplQuickRow .tplQuickActs { margin: 0; }
+#agendaBody > #schedCard > .schedHead { margin: 10px 10px 10px 0; }
+#agendaBody { padding-top: 0; gap: 10px; }
+.ctlCard { margin-bottom: 10px; }
+
+/* ---------- Unscheduled: same isolation as Scheduled (header card on top, list card below, 10px between) ---------- */
+#agendaBody > #unsched.agCard { padding: 0; gap: 10px; border: 0; border-radius: 0; background: none; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+#agendaBody[data-tab="sched"] > #unsched { display: none; }
+#agendaBody[data-tab="unsched"] > #unsched { display: flex; flex-direction: column; }
+#agendaBody > #unsched > .usHead,
+#agendaBody > #unsched > .usList,
+#agendaBody > #unsched > .usEmpty {
+  box-sizing: border-box; border: 1px solid rgba(255,255,255,.1); border-radius: 18px; background: color-mix(in srgb, var(--panel) 86%, transparent);
+}
+#agendaBody > #unsched > .usHead { min-height: 60px; padding: 10px; margin: 0; align-items: center; }
+#agendaBody > #unsched > .usList { padding: 8px; -webkit-mask: none; mask: none; }
+#agendaBody > #unsched > .usList:empty { display: none; }
+#agendaBody > #unsched > .usEmpty { margin: 0; padding: 18px 12px; text-align: center; border-style: solid; }
+#agendaBody > #unsched > .usEmpty[hidden] { display: none; }
+#agendaBody > #unsched.drop > .usHead, #agendaBody > #unsched.drop > .usList, #agendaBody > #unsched.drop > .usEmpty { border-color: var(--accent); }
+#agendaBody > #unsched.drop { box-shadow: none; background: none; }
+
+/* every gap between stacked cards in the sidebar is the same 10px */
+.agenda { gap: 10px; }
+.ctlCard { margin-bottom: 0; }
+#agendaBody > #schedCard { row-gap: 0; }
+#agendaBody > #schedCard > #agList:not(:empty), #agendaBody > #schedCard > .agEmpty:not([hidden]) { margin-top: 10px; }

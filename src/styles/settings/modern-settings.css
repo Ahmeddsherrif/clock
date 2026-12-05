@@ -1,0 +1,54 @@
+/* ======================================================================
+   Settings v2: calmer cards, clear categories, one consistent arrow, responsive from phone to desktop
+   (loaded last, so it refines the earlier settings sheets)
+   ====================================================================== */
+
+/* the arrow: always a right-pointing chevron in a round button. It turns down only when the section opens in place (phones / narrow screens), never up. */
+.panel details.sec > summary::after { content: "›"; width: 26px; height: 26px; padding-bottom: 2px; box-sizing: border-box; display: grid; place-items: center; border-radius: 50%; background: rgba(255,255,255,.06); color: #aeb6c6; font-size: 18px; line-height: 1; transform: none; transition: transform .2s, background .15s, color .15s; }
+.panel details.sec:not(.inFly)[open] > summary::after { transform: rotate(90deg); }
+.panel details.sec > summary:hover::after { background: rgba(255,255,255,.12); color: var(--text); }
+.panel details.sec.inFly > summary::after, .panel details.sec.inFly[open] > summary::after { transform: none; background: color-mix(in srgb, var(--sec-c, #7b9cff) 30%, transparent); color: var(--text); }
+.panel .launchBtn em { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: rgba(255,255,255,.06); font-style: normal; }
+
+/* panel shell: a little more air, a pinned header with the search */
+.panel { width: min(420px, calc(100vw - 92px)); }
+.panel .drawerHead { padding: 16px 16px 12px; background: linear-gradient(180deg, #181b21 82%, rgba(24,27,33,0)); }
+.panel #setMain { padding-bottom: 28px; }
+
+/* category headings: a coloured pip, bigger and clearer, so the groups read at a glance */
+.panel .pLabel { padding: 24px 18px 10px; font-size: 11.5px; color: #98a1b3; }
+.panel .pLabel::before { content: ""; width: 8px; height: 8px; border-radius: 3px; background: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent); }
+.panel .pLabel:nth-of-type(2)::before { background: #5fcf9f; box-shadow: 0 0 0 3px rgba(95,207,159,.18); }
+.panel .pLabel:nth-of-type(3)::before { background: #ff8fb1; box-shadow: 0 0 0 3px rgba(255,143,177,.18); }
+.panel .pLabel:nth-of-type(4)::before { background: #ffb15e; box-shadow: 0 0 0 3px rgba(255,177,94,.18); }
+.panel .pLabel:nth-of-type(5)::before { background: #9aa4b8; box-shadow: 0 0 0 3px rgba(154,164,184,.18); }
+
+/* groups: the same modern card for sections and launchers */
+.panel .secList, .panel .launch, .panel .launch:not(.setHide) { margin: 0 14px; border-radius: 18px; border: 1px solid rgba(255,255,255,.08); background: linear-gradient(180deg, rgba(255,255,255,.035), rgba(255,255,255,.015)), #171a20; box-shadow: 0 6px 18px rgba(0,0,0,.28); }
+.panel details.sec > summary, .panel .launchBtn { min-height: 62px; padding: 10px 14px 10px 12px; gap: 13px; }
+.panel details.sec > summary > .ico, .panel .launchBtn .ico, .panel summary .ico { width: 40px; height: 40px; border-radius: 12px; }
+.panel details.sec > summary b, .panel .launchBtn b { font-size: 14.5px; letter-spacing: -.005em; }
+.panel details.sec > summary small, .panel .launchBtn small { font-size: 12px; color: #8d96a8; }
+.panel details.sec + details.sec, .panel .launchBtn + .launchBtn { border-top: 1px solid rgba(255,255,255,.07); }
+.panel > #setMain > .row.top, .panel #setMain > .row.top, .panel #setMain > .sizeRow { margin-inline: 14px; }
+
+/* inside a section: group titles and rows */
+.panel details.sec .body { background: rgba(0,0,0,.22); padding-bottom: 14px; }
+.panel .card { margin: 0 12px; border: 1px solid rgba(255,255,255,.06); border-radius: 14px; background: #1b1e25; }
+.panel .card > .row { min-height: 46px; }
+.panel .grp { padding: 18px 18px 8px; }
+
+/* search results and focus feel */
+.panel summary:focus-visible, .panel .launchBtn:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; border-radius: 14px; }
+
+/* responsive: phones get the whole width, tight spacing, and bigger touch targets */
+@media (max-width: 600px) {
+  .panel { width: 100vw; max-width: 100vw; border-radius: 0; }
+  .panel .secList, .panel .launch, .panel .launch:not(.setHide), .panel .card, .panel > #setMain > .row.top, .panel #setMain > .row.top, .panel #setMain > .sizeRow { margin-inline: 10px; }
+  .panel .pLabel { padding: 20px 16px 8px; }
+  .panel details.sec > summary, .panel .launchBtn { min-height: 64px; }
+  .panel .card > .row { min-height: 50px; }
+}
+/* wide screens with room: the plan tiles sit two by two */
+@media (min-width: 1200px) { .panel { width: min(420px, calc(100vw - 92px)); } }
+@media (prefers-reduced-motion: reduce) { .panel details.sec > summary::after { transition: none; } }

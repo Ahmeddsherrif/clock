@@ -1,39 +1,69 @@
 import { dayKey } from "../domain/time.js";
 import { uid, $ } from "../core/constants.js";
 import { save } from "../sync/persistence.js";
+import { peekStart as peekStartDay, peekEnd, isPeeking } from "./day-instances.js";
 import { tplForDate, editingTpl, setEditingTpl, setScrubMin, setScrubDirty } from "../schedule/day-view.js";
 import { pushUndo } from "../components/undo-bar.js";
 import { panel, gear } from "../settings/panel-elements.js";
 import { refreshUI } from "../settings/refresh-ui.js";
 import { twin, closeToolWins, openTplWin, openWeekWin, closeTplWin, closeWeekWin, setWeekTab } from "../windows/window-state.js";
 import { toast } from "../components/toast.js";
+import { confirmDialog } from "../components/confirm-dialog.js";
 import {
-  todaySnap, instantiateDay, redrawToday, tplName, restoreSnap, sigOf, dayCopies, tplToday, tplQuick, wkDefault,
+  todaySnap, dayIsCustom, instantiateDay, redrawToday, tplName, restoreSnap, sigOf, dayCopies, tplToday, tplQuick, wkDefault,
   wkNewName, ensureDay, tplNewName,
 } from "./day-instances.js";
 import { dayStatus, renderTemplates, setTplDeleting } from "./manager-views.js";
 import { planChanged, newWeekPlan } from "./week-planner.js";
 import { state } from "../store/data.js";
+import { clockEl } from "../dial/face.js";
 
+// what was added to a day by hand: its own events and its own places (the template's stay in the template)
+function wipeOwn(key) {
+  state.labels = state.labels.filter((l) => !(!l.tpl && !l.from && l.date === key));
+  if (state.places) state.places = state.places.filter((x) => x.date !== key);
+}
 // Pick today's template: today's copy is rebuilt from it (events you added yourself stay). Undo brings the old day back.
-export function pickToday(value) {
+function peekStart() {
+  if (isPeeking()) return;
+  document.documentElement.style.setProperty("--peekSize", clockEl.getBoundingClientRect().width + "px");   // the clock keeps today's size while the template is shown
+  const st = dayStatus(); peekStartDay(st.key, new Date());
+}
+export async function pickToday(value) {
+  if (dayIsCustom(dayKey(new Date()))) {
+    const go = await confirmDialog({
+      title: "Apply this template?",
+      body: "Today has custom changes. Applying a template replaces today's edited events with the template's. A template becomes custom as soon as you change anything in it. You can undo this right after.",
+      ok: "Apply template",
+    });
+    if (!go) { renderTemplates(); return; }
+  }
   const snap = todaySnap(), key = dayKey(new Date());
+  wipeOwn(key);   // the day takes the template as it is: its own events and places go, the template's places show through
   if (value) state.plan.dates[key] = value; else delete state.plan.dates[key];
   const want = tplForDate(new Date());
   instantiateDay(key, want);
-  redrawToday();
-  pushUndo(want ? `Today now uses ${tplName(want)}` : "Today now uses no template", () => restoreSnap(snap));
+  save(); refreshUI(); redrawToday();
+  pushUndo(want ? `Today now uses ${tplName(want)}` : "Today now uses no template", () => { restoreSnap(snap); save(); refreshUI(); });
 }
-function resetToday() {
+async function resetToday() {
+  const go = await confirmDialog({
+    title: "Reset today?",
+    body: "Today goes back exactly to its template. Your custom changes are cleared: edited events, events you added, and today's places. A template becomes custom as soon as you change anything in it. You can undo this right after.",
+    ok: "Reset today",
+  });
+  if (!go) return;
   const snap = todaySnap(), key = dayKey(new Date()), want = tplForDate(new Date());
+  // back to exactly the template: also drop what was added to today by hand (undo brings it back)
+  wipeOwn(key);
   instantiateDay(key, want);
-  redrawToday();
-  pushUndo(want ? `Today reset to ${tplName(want)}` : "Today reset", () => restoreSnap(snap));
+  save(); refreshUI(); redrawToday();
+  pushUndo(want ? `Today reset to ${tplName(want)}` : "Today reset", () => { restoreSnap(snap); save(); refreshUI(); });
 }
 // what a day holds beyond the template: its copy, plus one-off events dated today
-const dayAsEvents = () => state.labels.filter((l) => !l.tpl && l.date === dayKey() && (l.from || l.repeat === "once"));
+const dayAsEvents = () => state.labels.filter((l) => !l.tpl && l.date === dayKey() && true);
 function templateFrom(events, t) {
-  const copies = events.slice(0, 24).map((l) => Object.assign({}, l, { id: uid(), tpl: t.id, from: "", repeat: "once", date: dayKey() }));
+  const copies = events.slice(0, 24).map((l) => Object.assign({}, l, { id: uid(), tpl: t.id, from: "", date: dayKey() }));
   state.labels.push(...copies);
 }
 function saveTodayAsTemplate() {
@@ -57,9 +87,22 @@ function updateTemplateFromToday() {
 }
 
 let tplReturn = false; // designing was started from the Manage templates window: come back to it afterwards
+/* before a template is edited, every custom day that uses it keeps its own copy of the template's places, so the edit cannot reach it */
+function freezeCustomDays(id) {
+  const tp = (state.places || []).filter((p) => p.tpl === id);
+  if (!tp.length) return;
+  const keys = new Set([...Object.keys(state.plan.days), dayKey(new Date())]);
+  keys.forEach((key) => {
+    const [y, m, d] = key.split("-").map(Number);
+    if (tplForDate(new Date(y, m - 1, d)) !== id || !dayIsCustom(key)) return;
+    tp.forEach((p) => state.places.push({ id: uid(), name: p.name, icon: p.icon || "", color: p.color, enabled: p.enabled !== false, tpl: "", date: key, start: p.start, end: p.end }));
+    state.plan.dates[key] = "none";   // the day now owns its places; the template no longer shows through
+  });
+}
 export function startEditTpl(id) {
   if (!state.templates.some((t) => t.id === id)) return;
   tplReturn = !twin.hidden;
+  freezeCustomDays(id);
   setEditingTpl(id);
   setScrubMin(0); setScrubDirty(true);   // the clock waits on midnight to be moved
   closeToolWins();
@@ -67,7 +110,7 @@ export function startEditTpl(id) {
   refreshUI();
   toast(`Designing "${tplName(id)}": add and move events as usual`);
 }
-function stopEditTpl() {
+export function stopEditTpl() {
   if (!editingTpl) return;
   setEditingTpl("");
   ensureDay();   // an untouched today picks up what was just designed
@@ -125,6 +168,12 @@ export function init() {
   tplQuick.addEventListener("change", () => pickToday(tplQuick.value));
   $("#tplResetBtn").addEventListener("click", resetToday);
   $("#tplReset").addEventListener("click", resetToday);
+  { const eye = $("#tplPeek");
+    eye.addEventListener("pointerdown", (e) => { e.preventDefault(); try { eye.setPointerCapture(e.pointerId); } catch {} peekStart(); });
+    ["pointerup", "pointercancel", "lostpointercapture"].forEach((t) => eye.addEventListener(t, peekEnd));
+    eye.addEventListener("blur", peekEnd); addEventListener("blur", peekEnd);
+    eye.addEventListener("keydown", (e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); peekStart(); } });
+    eye.addEventListener("keyup", (e) => { if (e.key === " " || e.key === "Enter") peekEnd(); }); }
   $("#tplSaveBtn").addEventListener("click", saveTodayAsTemplate);
   $("#tplUpdateBtn").addEventListener("click", updateTemplateFromToday);
   $("#tplQuickEdit").addEventListener("click", () => { const st = dayStatus(); if (st.used) startEditTpl(st.used); });
@@ -136,6 +185,7 @@ export function init() {
   $("#tplDone").addEventListener("click", stopEditTpl);
   $("#manageTemplates").addEventListener("click", openTplWin);
   $("#openWeekPlanner").addEventListener("click", openWeekWin);
+  $("#plannerBtn").addEventListener("click", openWeekWin);
   $("#twClose").addEventListener("click", closeTplWin);
   $("#wwClose").addEventListener("click", closeWeekWin);
   $("#wwTabPlanner").addEventListener("click", () => { setWeekTab("planner"); renderTemplates(); });

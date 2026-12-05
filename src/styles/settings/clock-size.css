@@ -13,16 +13,17 @@ body.sizing .scrim { opacity: 0 !important; animation: none; }
 
 
 /* gear shown on the right of a pill while it is being renamed */
-.mark .renGear {
+:is(.mark, .fc) .renGear {
   order: 4; flex: none; width: 30px; height: 30px; margin: -.4em -.45em -.4em 0; padding: 0;
   display: grid; place-items: center; border: 0; border-radius: 50%;
   background: rgba(255,255,255,.12); color: var(--text); cursor: pointer;
 }
-.mark .renGear:hover { background: rgba(255,255,255,.24); }
-.mark .renGear:focus-visible { outline: 2px solid var(--accent); }
-.mark .renGear svg { width: 17px; height: 17px; }
+:is(.mark, .fc) .renGear:hover { background: rgba(255,255,255,.24); }
+:is(.mark, .fc) .renGear:focus-visible { outline: 2px solid var(--accent); }
+:is(.mark, .fc) .renGear svg { width: 17px; height: 17px; }
 .mark.stack .renGear { grid-area: 1 / 3; align-self: center; margin-block: -.4em; }
 @media (pointer: coarse) {
-  .mark .renGear { width: 38px; height: 38px; }
-  .mark .renGear svg { width: 20px; height: 20px; }
+  :is(.mark, .fc) .renGear { width: 38px; height: 38px; }
+  :is(.mark, .fc) .renGear svg { width: 20px; height: 20px; }
 }
+.fc .renGear { align-self: center; margin-block: -.4em; }

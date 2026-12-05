@@ -8,12 +8,16 @@ import { initT12 } from "../components/time-picker.js";
 import { mountCatPicker } from "./category-picker.js";
 import { playChime } from "../audio/chime-player.js";
 import { lwCollapsed, lwEdit } from "../windows/window-state.js";
+import { toast } from "../components/toast.js";
 import { state } from "../store/data.js";
+import { editingTpl } from "../schedule/day-view.js";
+import { dayKey } from "../domain/time.js";
+import { mountPlacePicker } from "../places/place-picker.js";
 
 /* The one event form: the add pop-up and the event settings are both built from it, so they cannot drift apart.
    `model` is the event itself (settings) or a draft (add); onChange(field) runs after the model has been updated. */
 const LENGTHS = [["Alarm", 0], ["15m", 15], ["30m", 30], ["1h", 60], ["2h", 120]];
-export function eventForm(model, { isNew = false, onChange = () => {} } = {}) {
+export function eventForm(model, { isNew = false, unscheduled = false, onChange = () => {} } = {}) {
   const d = mkEl("div", "evForm", `
     <label class="evField"><span>Name</span><input type="text" class="txt" data-f="name" maxlength="${MAX_NAME}" placeholder="Event name" autocomplete="off" aria-label="Event name" /></label>
     <div class="evGrid">
@@ -22,6 +26,8 @@ export function eventForm(model, { isNew = false, onChange = () => {} } = {}) {
     </div>
     <div class="evPresets" role="group" aria-label="Length"></div>
     <div class="qCats" data-catpicker role="group" aria-label="Category"></div>
+    <div class="evPlaceRow" title="Where it happens. A timed event puts its place on the clock if none is there. Alarms have no place."><span>Place</span><div class="qCats evPlace" role="group" aria-label="Place"></div></div>
+    <div class="evPri" role="group" aria-label="Priority"><span>Priority</span><button type="button" class="evPriBtn u" data-pri="urg" aria-pressed="false" title="Has a deadline soon">Urgent</button><button type="button" class="evPriBtn i" data-pri="imp" aria-pressed="false" title="Matters for your goals">Important</button></div>
     <details class="evMore"${isNew ? "" : " open"}>
       <summary>More options</summary>
       <div class="evNotify">
@@ -45,12 +51,17 @@ export function eventForm(model, { isNew = false, onChange = () => {} } = {}) {
     presets.appendChild(b);
   });
   const view = () => {   // what depends on the model: which length is lit, and which fields apply
-    $(".eventDuration", d).hidden = !!model.alarm;
+    { const du = $(".eventDuration", d); du.hidden = false; du.style.opacity = model.alarm ? ".4" : ""; du.style.pointerEvents = model.alarm ? "none" : ""; const di = q("durationMinutes"); if (di) di.disabled = !!model.alarm; du.title = model.alarm ? "An alarm is a single moment: pick a length to give it one" : ""; }   // dimmed, not hidden, for an alarm
     $$(".qc", presets).forEach((b) => b.setAttribute("aria-pressed", String(model.alarm ? b.dataset.v === "0" : Number(b.dataset.v) === model.durationMinutes)));
     $("[data-win]", d).style.display = model.reminder ? "" : "none";
     $("[data-snd]", d).style.display = model.chime ? "" : "none";
   };
   view();
+  // an unscheduled event has no time: whatever depends on one stays in sight, dimmed and out of reach
+  if (unscheduled) [".evGrid", ".evPresets", ".evNotify"].forEach((s) => { const el = $(s, d); el.inert = true; el.classList.add("evOff"); });
+  const priBtns = $$(".evPriBtn", d), paintPri = () => priBtns.forEach((b) => b.setAttribute("aria-pressed", String(!!model[b.dataset.pri])));
+  paintPri();
+  $(".evPri", d).addEventListener("click", (e) => { const b = e.target.closest(".evPriBtn"); if (!b) return; model[b.dataset.pri] = !model[b.dataset.pri]; paintPri(); onChange("pri"); });
   presets.addEventListener("click", (e) => {
     const b = e.target.closest(".qc");
     if (!b) return;
@@ -79,6 +90,9 @@ export function eventForm(model, { isNew = false, onChange = () => {} } = {}) {
   d.addEventListener("change", (e) => {   // an emptied name goes back to the saved one
     if (e.target.dataset.f === "name" && !isNew) e.target.value = model.name;
   });
+  const placeOff = () => (unscheduled ? !!model.placeOff : !!model.alarm);   // an alarm is a moment, and a place is at least 5 minutes
+  const pp = mountPlacePicker($(".evPlace", d), { get: () => model.place || "", set: (v) => { model.place = v; if (v && !unscheduled && model.alarm) { model.alarm = false; model.durationMinutes = model.durationMinutes > 0 ? model.durationMinutes : 30; q("durationMinutes").value = String(model.durationMinutes); view(); } pp.render(); onChange(v && !unscheduled ? "length" : "place"); }, off: placeOff });
+  d.addEventListener("input", (e) => { if (!e.target.closest(".evPlace")) pp.render(); }); presets.addEventListener("click", () => pp.render());
   mountCatPicker($("[data-catpicker]", d), {
     get: () => model.cat,
     set: (id) => { model.cat = id; onChange("cat"); },

@@ -6,6 +6,7 @@ import { save } from "../sync/persistence.js";
 import { tailDrag } from "../dial/arc-handles.js";
 import { cardDrag, setCardDrag, drag } from "../interactions/drag-event.js";
 import { hideEventMenu } from "../events/context-menu.js";
+import { openSettingsBeside, openEventSettings } from "../events/event-settings.js";
 import { toast } from "../components/toast.js";
 import {
   dialGeom, ZONE_OUT, wirePath, wireBack, wireDot, wireSvg, wireTip, usBox, scheduleCard, moveCard, floatersEl,
@@ -62,8 +63,6 @@ function cardMove(e) {
   const x = e.clientX - d.ox, y = e.clientY - d.oy;
   d.mv.style.left = `${x}px`; d.mv.style.top = `${y}px`;
   d.spot = dialSpotAt(e.clientX, e.clientY);
-  // a card parked just beside the dial does not schedule itself until it is really pulled toward the clock
-  if (d.spot) { if (d.startsNear === undefined) d.startsNear = !!dialSpotAt(d.x0, d.y0); if (d.startsNear && Math.hypot(e.clientX - d.x0, e.clientY - d.y0) < 70) d.spot = null; }
   const c = eventColor(d.k);
   if (d.spot) {
     const s = d.spot, sag = Math.min(70, Math.hypot(s.ex - x, s.ey - y) * 0.2);
@@ -103,7 +102,12 @@ function cardEnd(e, cancelled) {
   if (!d.started) { if (d.from === "float" && e.type === "pointerup") d.el.focus({ preventScroll: true }); return; }
   lastCardDrag = performance.now();
   if (cancelled === true || e.type === "pointercancel") { renderCards(); return; }
-  if (d.spot) { if (!scheduleCard(d.k, d.spot.time)) renderCards(); return; }
+  if (d.spot) {
+    const dx = e.clientX - d.ox, dy = e.clientY - d.oy;   // where the card was let go: the pill stays right there
+    const drop = { x: Math.round(clamp(dx / innerWidth, 0.02, 0.98) * 10000) / 10000, y: Math.round(clamp(dy / innerHeight, 0.03, 0.97) * 10000) / 10000 };
+    if (!scheduleCard(d.k, d.spot.time, drop)) renderCards();
+    return;
+  }
   if (d.dock) { moveCard(d.k, null); return; }
   const x = e.clientX - d.ox, y = e.clientY - d.oy;
   moveCard(d.k, { x: x / innerWidth, y: y / innerHeight });
@@ -113,7 +117,8 @@ function cardEnd(e, cancelled) {
 function cardAction(a, k, anchor) {
   if (a === "del") removeCard(k);
   else if (a === "dock") moveCard(k, null);
-  else if (a === "float") { const p = freeSpot(); if (p) moveCard(k, p); else toast("No room on the screen"); }
+  else if (a === "float") { if (k.pos) moveCard(k, null); else { const p = freeSpot(); if (p) moveCard(k, p); else toast("No room on the screen"); } }
+  else if (a === "settings") openEventSettings(k.id, anchor);
   else if (a === "time") openTimePop(k, anchor);
   else if (a === "cat") openCatPop(k, anchor);
 }
@@ -124,7 +129,13 @@ export function init() {
   usList.addEventListener("pointerdown", (e) => { const el = e.target.closest(".us"), k = el && cardOf(el.dataset.id); if (k) startCardPress(e, k, el, "list"); });
   floatersEl.addEventListener("click", (e) => { const b = e.target.closest("[data-a]"), el = e.target.closest(".fc"), k = el && cardOf(el.dataset.id); if (b && k) cardAction(b.dataset.a, k, el); });
   usList.addEventListener("click", (e) => { const b = e.target.closest("[data-a]"), el = e.target.closest(".us"), k = el && cardOf(el.dataset.id); if (b && k) cardAction(b.dataset.a, k, b); });
-  floatersEl.addEventListener("dblclick", (e) => { const el = e.target.closest(".fc"), k = el && cardOf(el.dataset.id); if (k && !e.target.closest("button")) renameCard($(".fcName", el), k); });
+  // as on an event's pill: double-click the name to rename, anywhere else for the settings
+  floatersEl.addEventListener("dblclick", (e) => {
+    const el = e.target.closest(".fc"), k = el && cardOf(el.dataset.id);
+    if (!k || e.target.closest("button, input")) return;
+    if (e.target.closest(".fcName")) renameCard($(".fcName", el), k, () => openSettingsBeside(k.id));
+    else openSettingsBeside(k.id);
+  });
   usList.addEventListener("dblclick", (e) => { const nm = e.target.closest(".usName"), li = e.target.closest(".us"), k = li && cardOf(li.dataset.id); if (nm && k) renameCard(nm, k); });
   floatersEl.addEventListener("keydown", (e) => {
     const el = e.target.closest(".fc"), k = el && cardOf(el.dataset.id);
@@ -132,7 +143,7 @@ export function init() {
     const step = (e.shiftKey ? 40 : 10), mv = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key];
     if (mv) { e.preventDefault(); k.pos = { x: clamp(k.pos.x + mv[0] / innerWidth, 0.02, 0.98), y: clamp(k.pos.y + mv[1] / innerHeight, 0.03, 0.97) }; placeCard(el, k); save(); }
     else if (e.key === "Enter") { e.preventDefault(); openTimePop(k, el); }
-    else if (e.key === "F2") { e.preventDefault(); renameCard($(".fcName", el), k); }
+    else if (e.key === "F2") { e.preventDefault(); renameCard($(".fcName", el), k, () => openSettingsBeside(k.id)); }
     else if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); removeCard(k); }
   });
   usList.addEventListener("keydown", (e) => {

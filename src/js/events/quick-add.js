@@ -8,17 +8,20 @@ import { eventForm } from "./event-form.js";
 import { toast } from "../components/toast.js";
 import { tplBar } from "../templates/day-instances.js";
 import { state } from "../store/data.js";
+import { isPlaceMode } from "../ui/add-mode.js";
+import { addPlaceAt } from "../places/places.js";
+import { toMin } from "../domain/time.js";
 
 export function openQuick(time, x, y) {
   if (ctxCount() >= 24) return toast("24 events is the max");
   if (qCat === null || (qCat && !state.categories.some((c) => c.id === qCat))) setQCat(state.categories.some((c) => c.id === "c-work") ? "c-work" : state.categories.length ? state.categories[0].id : "");
-  setQModel({ name: "", time, alarm: true, durationMinutes: 30, cat: qCat, reminder: false, windowMin: 60, chime: true, sound: "default" });
+  setQModel({ name: "", time, alarm: true, durationMinutes: 30, cat: qCat, reminder: false, windowMin: 60, chime: true, sound: "default", urg: false, imp: false, place: "" });
   qForm.textContent = "";
   qForm.appendChild(eventForm(qModel, { isNew: true, onChange: (f) => { if (f === "cat") setQCat(qModel.cat); } }));
   quick.hidden = false;
   const w = quick.offsetWidth, h = quick.offsetHeight;
   quick.style.left = Math.max(8, x + 12 + w > innerWidth - 8 ? x - 12 - w : x + 12) + "px";   // beside the pointer, never under it
-  const topMin = editingTpl && !tplBar.hidden ? tplBar.offsetHeight + 24 : 8;   // keep clear of the design bar
+  const topMin = !tplBar.hidden ? tplBar.offsetHeight + 24 : 8;   // keep clear of the design bar
   quick.style.top = Math.min(Math.max(topMin, y - h / 2), Math.max(topMin, innerHeight - h - 8)) + "px";
   $("[data-f=name]", qForm).focus();
 }
@@ -29,7 +32,7 @@ function commitQuick() {
   if (!m.alarm && !(m.durationMinutes >= 1 && m.durationMinutes <= 10080)) { toast("Duration must be 1–10,080 minutes"); return; }
   const created = createLabel({
     time: m.time || nextFive(), name: m.name.trim() || "Event", cat: m.cat || "", alarm: m.alarm, durationMinutes: m.durationMinutes,
-    reminder: m.reminder, windowMin: m.windowMin, chime: m.chime, sound: m.sound,
+    reminder: m.reminder, windowMin: m.windowMin, chime: m.chime, sound: m.sound, urg: m.urg, imp: m.imp, place: m.place || "",
   });
   if (created) closeQuick();
 }
@@ -45,6 +48,7 @@ export function init() {
   closeOnOutside(quick, closeQuick, { keep: [".addChip, #agAdd"] });
   $("#agAdd").addEventListener("click", (e) => {
     const r = e.currentTarget.getBoundingClientRect();
+    if (isPlaceMode()) { addPlaceAt(toMin(nextFive()), r.right, r.top); return; }
     openQuick(nextFive(), r.right, r.top);
   });
 }

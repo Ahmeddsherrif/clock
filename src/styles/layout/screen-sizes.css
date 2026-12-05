@@ -62,7 +62,7 @@ body {
   .controls .dock > *, .controls .dock .comp, .controls .dock .cbtn { margin-inline: 0; }
   .readout { max-width: calc(100vw - 76px); }
   #rdNext { margin-top: 16px; }                 /* clears the buttons in the top bar */
-  .hint, .undo { bottom: calc(76px + var(--safe-b)); }
+  .hint { bottom: calc(76px + var(--safe-b)); }
 }
 @media (max-aspect-ratio: 1/1) and (max-width: 420px) {
   .controls .gear, .controls .eye, .controls .syncBtn { width: 36px; height: 36px; }

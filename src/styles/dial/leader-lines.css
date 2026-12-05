@@ -42,13 +42,8 @@
 .arcs .lg > g.focus .conn.ls-dotted { stroke-width: .74; }
 .arcs .lg line.ls-dashed:not(.conn) { stroke-width: .42; stroke-dasharray: 1.3 1; }
 .arcs .lg line.ls-dotted:not(.conn) { stroke-width: .55; stroke-dasharray: 0 1.5; stroke-linecap: round; }
-.arcs .lg line.atOut:not(.conn) { opacity: .5; }
-/* an inner leader crosses the arcs and ticks: a thin dark edge keeps it crisp over them */
-.arcs .lg .conn.atIn { filter: drop-shadow(0 0 .35px #000) drop-shadow(0 0 .35px #000); }
 .arcs .node { opacity: .95; }
-/* where a line begins: a hollow ring inside the clock, a solid dot outside it */
-.arcs .node:not(.atIn) { stroke: none; }
-.arcs .node.atIn { fill: none; stroke-width: .38; }
+.arcs .node { stroke: none; }
 .moreMarks {
   position: absolute; left: 50%; transform: translateX(-50%); white-space: nowrap;
   color: var(--muted); font-size: 12px; pointer-events: auto; cursor: help;   /* hoverable: its tooltip names the events that did not fit */
@@ -72,13 +67,3 @@ body.pillsHover .arcs .lg > g.focus .conn, body.pillsHover .arcs .lg > g.peek .c
 /* make room beside the clock while pills are showing */
 /* the dial always stays in the exact centre of the screen: pills never push it sideways */
 .stage, body.hasPills .stage { padding: 0; }
-
-/* scheduled pills share the look and actions of unscheduled cards */
-.marks .mark { border-radius: 14px; border-color: color-mix(in srgb, var(--c) 50%, var(--line)); box-shadow: 0 8px 24px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.05); }
-.marks .mark.ls-solid { background: color-mix(in srgb, var(--c) 13%, var(--panel)); }
-.marks .mark i { width: 4px; height: auto; align-self: stretch; border-radius: 3px; box-shadow: none; }
-.marks .mark.stack i { grid-row: 1 / span 2; }
-.mark .fcAct { position: absolute; right: -6px; top: -31px; display: none; gap: 1px; padding: 3px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); box-shadow: 0 4px 14px rgba(0,0,0,.5); z-index: 4; }
-.mark:hover .fcAct, .mark:focus-within .fcAct { display: flex; }
-.mark.drag .fcAct, .mark:has(> .ren) .fcAct { display: none; }
-@media (hover: none) { .mark .fcAct { top: -44px; } .mark .fcBtn { width: 36px; height: 36px; } }

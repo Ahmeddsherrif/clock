@@ -44,7 +44,15 @@ export function init() {
   renderSnaps();
 
   // happening-now glow: segmented switches and chips (saved and synced like every other display setting)
+  const PRESETS = {
+    minimal: { showPlaces: false, placeChip: false, placeNames: false, placeGlow: false, livePillars: false, liveArc: false, liveList: false, pillsOnHover: true },
+    standard: { showPlaces: true, placeChip: true, placeNames: true, placeGlow: true, livePillars: true, liveArc: true, liveList: true, pillsOnHover: false, hidePast: false },
+    detailed: { showPlaces: true, placeChip: true, placeNames: true, placeGlow: true, placeHatch: true, placeStrength: "vivid", livePillars: true, liveArc: true, liveList: true, pillsOnHover: false, showPast: true },
+    focus: { hidePast: true, showPlaces: false, placeChip: false, placeGlow: false, pillsOnHover: true },
+  };
   panel.addEventListener("click", (e) => {
+    const pre = e.target.closest("[data-preset]");
+    if (pre && PRESETS[pre.dataset.preset]) { Object.assign(state.display, PRESETS[pre.dataset.preset]); buildFace(); save(); refreshUI(); toast(`${pre.textContent} preset applied`); return; }
     const more = e.target.closest("#liveMoreBtn");
     if (more) { const open = more.getAttribute("aria-expanded") !== "true"; more.setAttribute("aria-expanded", String(open)); $("#liveMoreBody").hidden = !open; return; }
     const pick = e.target.closest("[data-pick] button");

@@ -32,3 +32,18 @@
   pointer-events: none;
 }
 .hint[hidden] { display: none; }
+
+/* messages sit bottom-right with Undo: Undo is green, a message that something failed is red (above Undo when both show) */
+.hint[data-toast] { left: auto; right: calc(16px + env(safe-area-inset-right, 0px)); top: auto; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); transform: none; z-index: 85; padding: .6em 1em; border-radius: 12px; box-shadow: 0 8px 30px rgba(0,0,0,.6); max-width: min(420px, calc(100vw - 32px)); }
+.hint[data-kind="error"] { background: #c0392b; color: #fff; font-weight: 600; }
+body:has(.undo:not([hidden])) .hint[data-toast] { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
+body .undo { background: #1f8a58; border-color: #2fae73; color: #fff; }
+body .undo button { background: #fff; color: #0b3d27; }
+
+/* every pop-up message shares one look: soft translucent green (done), red (error), blue (info) */
+.hint[data-toast], body .undo { background: rgba(16,20,28,.9); backdrop-filter: blur(8px); color: #eef2f8; border: 1px solid transparent; font-weight: 600; box-shadow: 0 8px 30px rgba(0,0,0,.5); }
+.hint[data-kind="success"], body .undo { background: linear-gradient(rgba(70,200,130,.22), rgba(70,200,130,.22)), rgba(16,20,28,.92); border-color: rgba(90,215,150,.5); color: #d6f7e4; }
+.hint[data-kind="error"] { background: linear-gradient(rgba(235,75,75,.26), rgba(235,75,75,.26)), rgba(16,20,28,.92); border-color: rgba(245,100,100,.55); color: #ffdcdc; }
+.hint[data-kind="info"] { background: linear-gradient(rgba(90,140,255,.24), rgba(90,140,255,.24)), rgba(16,20,28,.92); border-color: rgba(120,160,255,.5); color: #dbe6ff; }
+body .undo button { background: rgba(255,255,255,.14); color: inherit; border: 1px solid rgba(255,255,255,.28); }
+body .undo button:hover { background: rgba(255,255,255,.24); }

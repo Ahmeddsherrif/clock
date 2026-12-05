@@ -7,7 +7,6 @@ import { buildAgenda } from "../sidebar/agenda-list.js";
 import { lwCollapsed } from "../windows/window-state.js";
 import { renderLabelList } from "../windows/events-list.js";
 import { toast } from "../components/toast.js";
-import { subscribe, emit } from "../store/bus.js";
 import { state } from "../store/data.js";
 
 export let quick, qForm;
@@ -18,7 +17,7 @@ const catPickers = [];
 const nextCatColor = () => CAT_COLORS[Math.max(0, state.categories.filter((x) => !isCore(x.id)).length) % CAT_COLORS.length];
 export function mountCatPicker(host, { get, set, done = () => {} }) {
   let draft = null;   // { color } while the new-category field is open
-  const picker = { host, get, set, render, drafting: () => !!draft };
+  const picker = { host, get, set, render };
   function render() {
     host.textContent = "";
     const cur = get();
@@ -65,13 +64,12 @@ export function mountCatPicker(host, { get, set, done = () => {} }) {
       k = { id: uid(), name: nm, color: draft ? draft.color : nextCatColor() };
       state.categories.push(k);
       lwCollapsed.add(k.id);
-      emit("categories");
       pushUndo(`Added category: ${k.name}`, () => {
         state.categories = state.categories.filter((x) => x !== k);
         state.display.hiddenCats = state.display.hiddenCats.filter((x) => x !== k.id);
         state.labels.forEach((l) => { if (l.cat === k.id) { l.cat = ""; l.color = state.uncategorizedColor; } });
         catPickers.forEach((x) => { if (x.host.isConnected) { if (x.get() === k.id) x.set(""); x.render(); } });
-        renderLabelList(); buildFace(); buildAgenda(); save(); emit("categories");
+        renderLabelList(); buildFace(); buildAgenda(); save();
       });
     }
     state.display.hiddenCats = state.display.hiddenCats.filter((x) => x !== k.id);   // a category you just made or picked must show
@@ -92,16 +90,11 @@ export function mountCatPicker(host, { get, set, done = () => {} }) {
   render();
   return picker;
 }
-/* Every picker (new-event pop-up, event settings, unscheduled cards) shows the same categories: whenever they change
-   anywhere, each visible picker redraws, except one whose new-category field is open (that would eat what is typed). */
-export function refreshCategoryPickers() { catPickers.forEach((x) => { if (x.host.isConnected && !x.drafting()) x.render(); }); }
 export function setQCat(value) { return (qCat = value); }
 export function setQModel(value) { return (qModel = value); }
 
 /** Start-up work of this module. main.js calls it once, in load order. */
 export function init() {
-  subscribe("events", refreshCategoryPickers);       // categories added, removed, renamed or recoloured in the Events window
-  subscribe("categories", refreshCategoryPickers);   // a category made from any picker
   quick = $("#quick");
   qForm = $("#qForm");
 }

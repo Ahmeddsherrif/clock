@@ -60,12 +60,13 @@ export function init() {
     categories: CORE_CATEGORIES.map(({ id, name, color }) => ({ id, name, color })),
     gaugesSeeded: true,   // false only for older saved data: it gets the four default gauges once
     gauges: CORE_CATEGORIES.map((k) => blankGauge(k.id, k.domain)), // life gauges {cat,value,target,domain,note,tackle,actionable,checked,history}: one per category, 0-100
+    places: [],   // place arcs {id,name,icon,color,start,end}: start/end in minutes since midnight, every day
     templates: [],   // day templates: {id,name}; their events are labels with tpl = the template's id
     weekPlans: [],   // week plans {id,name,days:[7 template ids, index = Date.getDay()]}: which template each weekday uses
     plan: { fallback: "", weekdays: ["", "", "", "", "", "", ""], dates: {}, defaultWeek: "", weeks: {}, days: {} },
     // plan.dates: one day's own pick (id or "none"); plan.weeks: week start day -> week plan id (or "none"); plan.defaultWeek: used when a week has none;
     // plan.days: the day's editable copy was made from {tpl, sig} (sig = what the copy looked like, to tell whether it was edited)
-    labels: [], // {id,name,time,date,repeat,allDay,alarm,durationMinutes,durationDays,color,cat,...}
+    labels: [], // {id,name,time,date,allDay,alarm,durationMinutes,durationDays,color,cat,...}
     cards: [],  // unscheduled events {id,name,cat,pos,ev}: pos = {x,y} (0..1 of the window) while floating, null while parked in the sidebar list; ev = what it becomes once wired to the dial
     timers: [
       { id: "t5", minutes: 5, color: TIMER_COLORS[0] },
@@ -74,8 +75,8 @@ export function init() {
     ],
     stopwatch: { elapsedMs: 0, startedAt: 0, originAt: 0 },
     display: {
-      digital: true, countdown: true, smoothSeconds: true, keepAwake: false,
-      labelOrder: "category", hiddenCats: [], agendaCollapsed: false, gaugesCollapsed: true, vis: { alarms: true, reminders: true, eventList: true, nextEvent: true, timers: true, stopwatch: true, gauges: true, floaters: true }, looseTap: true, looseNew: "float", looseWire: "alarm", timerElapsedArc: true, fillArcs: false, insideHalf: "am", amLine: "dashed", pmLine: "solid", liveMode: "duration", liveSecs: 10, liveSpeed: 1, liveStrength: "medium", livePillars: true, liveArc: true, liveList: true, showPast: false, hidePast: false, dial24: false, numbers12: false, numbers24: true, ampm24: false, pillsOnHover: false, shortcutsOff: false, pillPos: {}, clockSize: 0, stopwatchColor: "#7b9cff",
+      digital: true, countdown: true, smoothSeconds: true, keepAwake: false, shortcuts: true,
+      labelOrder: "category", hiddenCats: [], hiddenPlaces: [], priOnly: [], hiddenTimes: [], agendaCollapsed: false, gaugesCollapsed: true, vis: { alarms: true, reminders: true, eventList: true, nextEvent: true, timers: true, stopwatch: true, gauges: true, floaters: true }, looseTap: true, looseNew: "float", looseWire: "alarm", timerElapsedArc: true, fillArcs: false, insideHalf: "am", showPlaces: true, placeChip: true, placeNames: true, placeGlow: true, plannedDay: "keep", weekStart: "1", placeHatch: true, placeStrength: "medium", placeSnap: "5", amLine: "dashed", pmLine: "solid", liveMode: "duration", liveSecs: 10, liveSpeed: 1, liveStrength: "medium", livePillars: true, liveArc: true, liveList: true, showPast: false, hidePast: false, dial24: false, numbers12: false, numbers24: true, ampm24: false, pillsOnHover: false, clockSize: 0, stopwatchColor: "#7b9cff",
     },
   };
   SOUND_IDS = SOUNDS.map((x) => x[0]);

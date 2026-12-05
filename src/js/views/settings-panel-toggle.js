@@ -10,6 +10,7 @@ import { state } from "../store/data.js";
  *  open / close, idle fade, shortcuts, toast
  * ------------------------------------------------------------------ */
 export function setPanel(open) {
+  if (!open && panel.dataset.keep === "1") return;   // desktop: a window opened beside the settings leaves them open (see settings/flyout.js)
   panel.hidden = !open;
   if (open) { closeLabelsWin(true); closeToolWins(); }
   gear.setAttribute("aria-expanded", String(open));

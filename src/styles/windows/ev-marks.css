@@ -1,0 +1,63 @@
+/* dot, alarm icon and AM / PM chip on calendar and inbox events, matching the home clock */
+.calEv .evDot, .stEv .evDot { flex: none; align-self: center; display: inline-block; width: 8px; height: 8px; margin-right: 5px; border-radius: 50%; background: rgba(10,12,18,.5); box-shadow: 0 0 0 1.5px rgba(255,255,255,.35); }
+.calEv:not(.calAlarm) .evDot { position: absolute; top: 6px; right: 6px; margin: 0; }
+.calEv .evTime, .stEv .evTime { display: inline-flex; align-items: center; gap: 4px; }
+.evAp { display: inline-flex; align-items: center; gap: 3px; padding: 0 6px 0 4px; border-radius: 999px; font-style: normal; font-size: 10px; font-weight: 700; letter-spacing: .03em; line-height: 1.4; background: rgba(10,12,18,.22); border: 1px solid rgba(10,12,18,.18); }
+.evAp::before { content: ""; width: 10px; height: 10px; background: currentColor; -webkit-mask: var(--ap-icon) center / contain no-repeat; mask: var(--ap-icon) center / contain no-repeat; }
+.evAp.am { --ap-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='4.6'/%3E%3Cpath d='M12 2.2v2.6M12 19.2v2.6M2.2 12h2.6M19.2 12h2.6M5.1 5.1l1.8 1.8M17.1 17.1l1.8 1.8M5.1 18.9l1.8-1.8M17.1 6.9l1.8-1.8' stroke='black' stroke-width='2.1' stroke-linecap='round'/%3E%3C/svg%3E"); }
+.evAp.pm { --ap-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M20.5 14.6A8.6 8.6 0 1 1 9.4 3.5a7 7 0 0 0 11.1 11.1z'/%3E%3C/svg%3E"); }
+/* alarms: the dot becomes the alarm clock, in the event's colour, like on the clock face */
+.calAlarm::before { display: none !important; }
+.calAlarm .evDot { position: relative; width: 14px; height: 14px; margin-right: 0; border-radius: 0; background: var(--c); box-shadow: none; -webkit-mask: var(--alarmIcon) center / contain no-repeat; mask: var(--alarmIcon) center / contain no-repeat; filter: drop-shadow(0 0 3px var(--c)); }
+.calAlarm .evAp { color: color-mix(in srgb, var(--c) 22%, #e6e8ee); background: color-mix(in srgb, var(--c) 28%, rgba(200,204,214,.30)); border-color: color-mix(in srgb, var(--c) 30%, rgba(200,204,214,.45)); }
+@media (max-width: 700px) { .calEv .evAp { display: none; } }
+/* the Filter button at the top of the calendar sidebar: same look as in the home list */
+.calSide .calSideFilter { display: flex; align-items: center; gap: 8px; width: calc(100% - 24px); margin: 12px; min-height: 38px; padding: 0 12px; border-radius: 12px; border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.04); color: var(--text); font: inherit; cursor: pointer; }
+.calSide .calSideFilter .catLbl { flex: 1; text-align: left; }
+.calSide .calSideFilter.some { border-color: var(--accent); }
+.calSide .calSideFilter .fltN { font-style: normal; min-width: 18px; height: 18px; padding: 0 5px; display: inline-grid; place-items: center; border-radius: 9px; background: var(--accent); color: #0d0f13; font-size: 11px; font-weight: 700; }
+.calSide .calSideFilter .fltN[hidden] { display: none; }
+
+/* ---- calendar events and alarms wear the clock's pill: tinted body, category outline, solid or hashed by the AM / PM line style ---- */
+#calWin .calEv, #calWin .calChip { color: #f4f6fb; border: 1px solid color-mix(in srgb, var(--c) 72%, transparent); background: color-mix(in srgb, var(--c) 22%, #111419); box-shadow: 0 4px 14px rgba(0,0,0,.45); }
+#calWin :is(.calEv, .calChip):is(.ls-dashed, .ls-dotted) { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--c) 26%, #111419) 0 4px, color-mix(in srgb, var(--c) 14%, #111419) 4px 8px); }
+#calWin .calEv:hover, #calWin .calChip:hover { border-color: var(--c); filter: brightness(1.12); }
+#calWin .calEv.dragging, #calWin .calChip.dragging { box-shadow: 0 0 0 2px var(--c), 0 8px 24px rgba(0,0,0,.6); }
+#calWin .calEv b, #calWin .calChip b { color: #f4f6fb; font-weight: 600; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#calWin .calEv small, #calWin .calChip small { color: #d3d8e4; opacity: 1; font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#calWin .evAp { color: color-mix(in srgb, var(--c) 22%, #e6e8ee); background: color-mix(in srgb, var(--c) 28%, rgba(200,204,214,.30)); border-color: color-mix(in srgb, var(--c) 30%, rgba(200,204,214,.45)); }
+#calWin .calEv { container-type: inline-size; box-sizing: border-box; border-radius: 12px; }
+/* tall block: dot and name, time underneath */
+#calWin .calEv:not(.calAlarm) { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-auto-rows: max-content; align-content: start; align-items: center; column-gap: 7px; row-gap: 2px; padding: 5px 9px; }
+#calWin .calEv:not(.calAlarm) .evDot { position: static; grid-area: 1 / 1; width: 8px; height: 8px; margin: 0; background: var(--c); box-shadow: 0 0 7px var(--c); }
+#calWin .calEv:not(.calAlarm) b { grid-area: 1 / 2; }
+#calWin .calEv:not(.calAlarm) small { grid-area: 2 / 2; display: flex; min-width: 0; overflow: hidden; }
+/* short block and alarm: one rounded line, the name gives way first */
+#calWin .calEv.short:not(.calAlarm), #calWin .calEv.calAlarm { display: flex; flex-direction: row; align-items: center; gap: 7px; padding: 0 4px 0 9px; border-radius: 999px; overflow: hidden; }
+#calWin .calEv.short b, #calWin .calEv.calAlarm b { flex: 1 1 0; font-size: 12px; line-height: 1.3; }
+#calWin .calEv.short small, #calWin .calEv.calAlarm small { flex: none; display: inline-flex; line-height: 1.2; }
+#calWin .calEv.short .evAp, #calWin .calEv.calAlarm .evAp { line-height: 1.3; }
+#calWin .calEv .calResize::after { background: var(--c); opacity: 0; }
+#calWin .calEv:hover .calResize::after { opacity: .9; }
+#calWin .calEv.short .calResize { height: 5px; }
+#calWin .calEv.short .calResize::after { bottom: 0; }
+/* narrow columns (week view, overlaps, phones): drop the AM / PM chip, then the time, then tighten */
+@container (max-width: 150px) { .calEv .evAp { display: none !important; } }
+@container (max-width: 100px) { .calEv.short small, .calEv.calAlarm small { display: none !important; } .calEv small { font-size: 10px !important; } }
+@container (max-width: 60px) { .calEv .evDot { display: none !important; } .calEv b { grid-column: 1 / -1 !important; font-size: 10.5px !important; } .calEv small { grid-column: 1 / -1 !important; } }
+
+/* the AM / PM chip never wraps or shrinks: the icon and the letters stay on one line next to the time.
+   When the block gets too narrow it is hidden whole (container queries above), never broken in two. */
+.evAp { flex: none; white-space: nowrap; word-break: keep-all; overflow-wrap: normal; flex-wrap: nowrap; width: max-content; }
+.evAp::before { flex: none; }
+.calEv .evTime, .stEv .evTime, .calChip .evTime, #calWin small.evTime { flex-wrap: nowrap; white-space: nowrap; min-width: 0; }
+#calWin .calEv:not(.calAlarm) small { flex-wrap: nowrap; white-space: nowrap; }
+@container (max-width: 190px) { .calEv .evAp { padding: 0 5px 0 3px; font-size: 9px; } .calEv .evAp::before { width: 8px; height: 8px; } }
+
+/* time and AM / PM chip: one line, never clipped or wrapped, same pill as the clock's pillars */
+#calWin .calEv .evTime, #calWin .calChip .evTime { display: inline-flex; align-items: center; flex-wrap: nowrap; white-space: nowrap; overflow: visible; gap: 5px; line-height: 1.3; padding: 1px 0; }
+#calWin .calEv:not(.calAlarm) small { overflow: visible; }
+#calWin .evAp { flex: none; width: max-content; white-space: nowrap; padding: 1px 7px 1px 5px; line-height: 1.3; border-radius: 999px; }
+#calWin .calEv:not(.calAlarm) { min-width: 0; }
+@container (max-width: 150px) { #calWin .calEv .evAp { display: inline-flex !important; } #calWin .calEv .evAp::before { display: none; } }
+@container (max-width: 100px) { #calWin .calEv:not(.calAlarm) .evAp { display: none !important; } }

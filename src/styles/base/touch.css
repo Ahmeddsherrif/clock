@@ -5,3 +5,14 @@ html, body { touch-action: pan-x pan-y; }   /* no browser pinch-zoom: two finger
 .panel .snapRow b { display: block; font-size: 13.5px; font-weight: 600; }
 .panel .snapRow small { display: block; color: var(--muted); font-size: 12px; }
 .panel .snapRow .btn { flex: none; }
+
+/* phones and tablets: smooth inertial scrolling, no rubber-banding of the page behind a window, text that keeps its size when rotated */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+.calScroll, .stWrap, .calMonthGrid, .lwBody, .eventSettingsBody, .panel, .agenda, #agList, .stList, .stTl { -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+.calScroll { touch-action: pan-y; }
+@media (pointer: coarse) {
+  input[type="text"], input[type="search"], input[type="number"], input[type="date"], input:not([type]), select, textarea { font-size: max(16px, 1em); }   /* iOS zooms the page into smaller fields */
+  .calBar button, .calNav, .calToday { min-height: 40px; }
+  .calZoom button { width: 40px; height: 40px; }
+  .calWin { padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); box-sizing: border-box; }
+}

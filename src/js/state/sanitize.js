@@ -51,6 +51,8 @@ export function sanitize(c) {
   out.templates = (Array.isArray(c.templates) ? c.templates : []).slice(0, 12).map((t) => ({
     id: str(t && t.id, uid(), 20) || uid(),
     name: str(t && t.name, "Template", 40) || "Template",
+    color: /^#[0-9a-f]{6}$/i.test(t && t.color) ? t.color : "",
+    repeatDays: [...new Set((Array.isArray(t && t.repeatDays) ? t.repeatDays : []).filter((x) => Number.isInteger(x) && x >= 0 && x <= 6))].sort(),   // weekdays this template repeats on
   }));
   const tplOk = (v) => (out.templates.some((t) => t.id === v) ? v : "");
   out.weekPlans = (Array.isArray(c.weekPlans) ? c.weekPlans : []).slice(0, 12).map((w) => ({
@@ -85,7 +87,6 @@ export function sanitize(c) {
     name: str(l && l.name, "Event", MAX_NAME),
     time: tm(l && l.time, "22:30"),
     date: validDayKey(l && l.date) ? l.date : dayKey(),
-    repeat: ["once", "daily", "weekly", "monthly", "yearly"].includes(l && l.repeat) ? l.repeat : "daily",
     allDay: false,   // the all-day option was removed: such an event is now an ordinary timed one
     alarm: bool(l && l.alarm, false),
     durationMinutes: Math.round(num(l && l.durationMinutes, 1, 10080, 30)),
@@ -96,6 +97,8 @@ export function sanitize(c) {
     reminder: bool(l && l.reminder, true),
     windowMin: Math.round(num(l && l.windowMin, 5, 719, 90)),
     chime: bool(l && l.chime, true),
+    place: str(l && l.place, "", 24).trim(),   // the place this event is in (a name); an alarm ignores it
+    urg: bool(l && l.urg, false), imp: bool(l && l.imp, false),   // priority: every event can be urgent and / or important
   }));
   out.labels.forEach(clampToDay);
   const seenCard = new Set();
@@ -108,7 +111,9 @@ export function sanitize(c) {
       id,
       name: str(k.name, "Event", MAX_NAME) || "Event",
       cat: out.categories.some((x) => x.id === k.cat) ? k.cat : "",
+      place: str(k.place, "", 24).trim(),
       tpl: out.templates.some((t) => t.id === k.tpl) ? k.tpl : "",   // "" = an ordinary day's unscheduled event; else it belongs to that template only
+      urg: bool(k.urg, false), imp: bool(k.imp, false), est: [0, 5, 15, 30, 60, 120].includes(k.est) ? k.est : 0,   // stressor handling: urgent / important flags and a time estimate (0 = none)
       pos: p ? { x: Math.round(num(p.x, 0, 1, 0.5) * 10000) / 10000, y: Math.round(num(p.y, 0, 1, 0.5) * 10000) / 10000 } : null,
       // null for a card jotted down fresh; set when it came from an event (Detach), so wiring it back restores that event's options
       ev: isRec(k.ev) ? {
@@ -144,9 +149,13 @@ export function sanitize(c) {
     countdown: bool(d.countdown, true),
     smoothSeconds: bool(d.smoothSeconds, true),
     keepAwake: bool(d.keepAwake, false),
-    labelOrder: ["category", "time"].includes(d.labelOrder) ? d.labelOrder : D.display.labelOrder,
+    shortcuts: bool(d.shortcuts, true),   // single-key shortcuts; Esc, Enter and the arrows always work
+    labelOrder: ["category", "time", "priority", "place"].includes(d.labelOrder) ? d.labelOrder : D.display.labelOrder,
     // categories switched off with the eye in the Events window (""= events without a category): hidden on the dial and in the day list
     hiddenCats: Array.isArray(d.hiddenCats) ? [...new Set(d.hiddenCats.filter((x) => typeof x === "string" && (x === "" || out.categories.some((k) => k.id === x))))] : [],
+    hiddenPlaces: Array.isArray(d.hiddenPlaces) ? [...new Set(d.hiddenPlaces.filter((x) => typeof x === "string").slice(0, 200))] : [],   // places switched off in the sidebar filter ("" = events in no place)
+    hiddenTimes: Array.isArray(d.hiddenTimes) ? [...new Set(d.hiddenTimes.filter((x) => x === "now" || x === "upcoming" || x === "past"))] : [],   // time filter: parts of the day switched off
+    priOnly: Array.isArray(d.priOnly) ? [...new Set(d.priOnly.filter((x) => x === "u" || x === "i" || x === "n"))] : [],   // priority filter: only events flagged urgent and / or important
     agendaCollapsed: bool(d.agendaCollapsed, D.display.agendaCollapsed),
     gaugesCollapsed: bool(d.gaugesCollapsed, D.display.gaugesCollapsed),
     timerElapsedArc: bool(d.timerElapsedArc, D.display.timerElapsedArc),
@@ -158,10 +167,6 @@ export function sanitize(c) {
     numbers24: bool(d.numbers24, D.display.numbers24),
     ampm24: bool(d.ampm24, D.display.ampm24),
     pillsOnHover: bool(d.pillsOnHover, D.display.pillsOnHover),
-    shortcutsOff: bool(d.shortcutsOff, D.display.shortcutsOff),
-    // where the user dragged scheduled pills to (percent of the clock width, by event id)
-    pillPos: Object.fromEntries(Object.entries(d.pillPos && typeof d.pillPos === "object" ? d.pillPos : {}).slice(0, 500)
-      .filter(([, v]) => v && isFinite(v.x) && isFinite(v.y)).map(([id, v]) => [String(id).slice(0, 64), { x: Math.round(v.x * 100) / 100, y: Math.round(v.y * 100) / 100 }])),
     looseTap: bool(d.looseTap, D.display.looseTap),
     looseNew: ["float", "list"].includes(d.looseNew) ? d.looseNew : D.display.looseNew,
     looseWire: ["alarm", "event"].includes(d.looseWire) ? d.looseWire : D.display.looseWire,
@@ -175,6 +180,15 @@ export function sanitize(c) {
     liveArc: bool(d.liveArc, D.display.liveArc),
     liveList: bool(d.liveList, D.display.liveList),
     fillArcs: bool(d.fillArcs, bool(d.arcToCenter, D.display.fillArcs) || bool(d.arcFill, D.display.fillArcs)),
+    showPlaces: bool(d.showPlaces, D.display.showPlaces),
+    placeChip: bool(d.placeChip, D.display.placeChip),
+    placeNames: bool(d.placeNames, D.display.placeNames),
+    placeGlow: bool(d.placeGlow, D.display.placeGlow),
+    weekStart: ["0", "1", "2", "3", "4", "5", "6"].includes(String(d.weekStart)) ? String(d.weekStart) : D.display.weekStart,
+    plannedDay: d.plannedDay === "replace" ? "replace" : "keep",
+    placeHatch: bool(d.placeHatch, D.display.placeHatch),
+    placeStrength: ["soft", "medium", "vivid"].includes(d.placeStrength) ? d.placeStrength : D.display.placeStrength,
+    placeSnap: ["1", "5", "10", "15", "30"].includes(String(d.placeSnap)) ? String(d.placeSnap) : D.display.placeSnap,   // a string, like the other segmented picks
     insideHalf: ["am", "pm"].includes(d.insideHalf) ? d.insideHalf : D.display.insideHalf,
     // line styles; settings saved with the earlier "dotted half" choice keep that half as the patterned one
     amLine: LINE_STYLES.includes(d.amLine) ? d.amLine : d.dottedHalf === "pm" ? "solid" : D.display.amLine,
@@ -196,6 +210,18 @@ export function sanitize(c) {
     actionable: g.actionable === "yes" || g.actionable === "no" ? g.actionable : "",
     checked: timestamp(g.checked),
     history: (Array.isArray(g.history) ? g.history : []).filter((h) => h && timestamp(h.t)).slice(-12).map((h) => ({ t: h.t, v: Math.round(num(h.v, 0, 100, 50)) })),
+  }));
+  const seenPl = new Set();
+  out.places = (Array.isArray(c.places) ? c.places : []).filter((p) => p && typeof p.id === "string" && !seenPl.has(p.id) && seenPl.add(p.id)).slice(0, 60).map((p) => ({
+    id: p.id,
+    name: str(p.name, "Place", 24),
+    icon: str(p.icon, "", 4),
+    enabled: bool(p.enabled, true),
+    tpl: typeof p.tpl === "string" && (out.templates || []).some((t) => t.id === p.tpl) ? p.tpl : "",   // a place of a template that no longer exists applies every day
+    date: /^\d{4}-\d{2}-\d{2}$/.test(p.date) && !p.tpl ? p.date : "",   // a place made for one planned date only
+    color: /^#[0-9a-f]{6}$/i.test(p.color) ? p.color : "#7b9cff",
+    start: Math.round(num(p.start, 0, 1439, 0)),
+    end: Math.round(num(p.end, 0, 1439, 0)),
   }));
   // older saved data: give it the four default gauges once (if you remove one later, it stays removed)
   out.gaugesSeeded = bool(c.gaugesSeeded, false);

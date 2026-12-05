@@ -39,4 +39,65 @@
 .agGroup.pastGroup { display: flex; justify-content: space-between; gap: 8px; }
 .pastToggle { font: inherit; cursor: pointer; }
 .pastToggle[aria-pressed="true"] { color: var(--text); border-color: var(--muted); }
-.eye[hidden] { display: none; }
+
+/* ---- clock controls: three tidy groups ---- */
+.controlIcons { gap: 8px; }
+.ctlGroup { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 3px; border-radius: 26px; background: rgba(255,255,255,.035); border: 1px solid rgba(255,255,255,.06); transition: background .2s, border-color .2s; }
+.ctlGroup:hover { background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.1); }
+.idle .ctlGroup:not(:hover) { background: transparent; border-color: transparent; }
+
+
+/* ---- modes: switcher menu and plan bar ---- */
+.modeMenu { position: fixed; z-index: 70; width: 290px; padding: 6px; display: flex; flex-direction: column; gap: 2px; background: linear-gradient(180deg, #1d2128, #16191f); border: 1px solid #2f3541; border-radius: 16px; box-shadow: 0 20px 50px -10px rgba(0,0,0,.8); animation: flyIn .16s ease-out; }
+.modeMenu[hidden] { display: none; }
+.modeMenu button { display: flex; align-items: center; gap: 12px; padding: 9px 10px; border: 0; border-radius: 11px; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.modeMenu button:hover { background: rgba(255,255,255,.06); }
+.modeMenu i { flex: none; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 10px; background: #262b34; color: var(--muted); }
+.modeMenu button[data-mode="design"] i { color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, transparent); }
+.modeMenu span { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.modeMenu b { font-size: 14px; } .modeMenu small { color: var(--muted); font-size: 11.5px; line-height: 1.35; }
+.modeMenu em { font-style: normal; opacity: 0; color: var(--accent); font-weight: 700; }
+.modeMenu button[aria-checked="true"] { background: rgba(255,255,255,.05); } .modeMenu button[aria-checked="true"] em { opacity: 1; }
+.tplMode[data-mode="design"] { color: #fff; background: var(--accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 25%, transparent); opacity: 1; }
+
+/* ---- the three mode buttons: their own group, movable anywhere ---- */
+.modeBtn[aria-pressed="true"] { color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, transparent); }
+
+/* ---- toolbar polish: four tidy capsules (settings, mode, overview, display) ---- */
+.controlIcons { gap: 10px; }
+.ctlGroup { gap: 3px; padding: 4px; border-radius: 28px; background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.025)); border: 1px solid rgba(255,255,255,.08); box-shadow: 0 6px 18px -10px rgba(0,0,0,.9), inset 0 1px 0 rgba(255,255,255,.04); }
+.ctlGroup .eye, .ctlGroup .gear, .ctlGroup .syncBtn { width: 42px; height: 42px; border-radius: 50%; transition: background .18s, color .18s, transform .12s, box-shadow .18s; }
+.ctlGroup .eye:hover, .ctlGroup .gear:hover, .ctlGroup .syncBtn:hover { background: rgba(255,255,255,.09); transform: scale(1.06); }
+.ctlGroup .eye:active, .ctlGroup .gear:active { transform: scale(.94); }
+.ctlGroup .eye[aria-pressed="true"], .ctlGroup .syncBtn[aria-pressed="true"] { box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 40%, transparent); }
+.modeDock { background: linear-gradient(180deg, rgba(123,156,255,.10), rgba(123,156,255,.03)); border-color: rgba(123,156,255,.22); }
+.modeBtn { color: var(--muted); }
+.modeBtn[aria-pressed="true"] { color: var(--accent); background: color-mix(in srgb, var(--accent) 20%, transparent); box-shadow: 0 0 14px -2px color-mix(in srgb, var(--accent) 55%, transparent), inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent); }
+.ctlGroup + .ctlGroup { position: relative; }
+
+/* mode buttons carry a tiny label; the whole screen is tinted while you are not on today's live clock */
+.ctlGroup .modeBtn { width: 50px; height: 50px; border-radius: 18px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 0; }
+.modeBtn svg { width: 20px; height: 20px; }
+.mlbl { font-style: normal; font-size: 9.5px; font-weight: 600; letter-spacing: .03em; line-height: 1; }
+body[data-mode="design"]::after { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent) 55%, transparent), inset 0 0 90px -30px color-mix(in srgb, var(--accent) 45%, transparent); }
+.presetSeg { margin: 2px 0 10px; width: 100%; } .presetSeg button { flex: 1; }
+
+/* ---- labelled page buttons in the sidebar ---- */
+.controls { width: 72px; }
+.ctlGroup .eye.labeled, .ctlGroup { width: 58px; height: auto; min-height: 52px; padding: 6px 0 4px; border-radius: 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; }
+.ctlLbl { font-size: 10px; line-height: 1; letter-spacing: .02em; color: var(--muted); font-weight: 600; }
+.labeled:hover .ctlLbl, .labeled[aria-pressed="true"] .ctlLbl, .labeled[aria-expanded="true"] .ctlLbl { color: var(--text); }
+.labeled[aria-pressed="true"] { color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, transparent); }
+.pagesGroup { border-radius: 22px; }
+/* no sidebar while designing or planning: the bar at the top has what you need */
+/* bottom bar: clock modes | notes and draft */
+.railSep { flex: none; width: 1px; height: 24px; margin: 0 6px; background: rgba(255,255,255,.14); }
+@media (max-width: 700px) { .railSep { display: none; } .controls { width: 62px; } .ctlGroup .eye.labeled, .ctlGroup { width: 52px; } }
+
+/* the sidebar in order: Settings · Design / Plan · Pages · Clock tools · Timers. Each capsule has its own tint and a hairline between them */
+.controlIcons { gap: 12px; }
+.ctlGroup.modesGroup { background: linear-gradient(180deg, rgba(123,156,255,.12), rgba(255,180,84,.05)); border-color: rgba(123,156,255,.24); }
+.ctlGroup.modesGroup .modeBtn.labeled { width: 50px; height: auto; min-height: 50px; padding: 5px 0 4px; border-radius: 14px; gap: 3px; }
+.ctlGroup.pagesGroup { border-color: rgba(255,255,255,.1); }
+.ctlGroup .ctlLbl { text-align: center; }
+.dock { margin-top: 4px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,.08); }

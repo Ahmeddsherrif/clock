@@ -3,9 +3,9 @@ import { MAX_DUR, splitSegs } from "../domain/events.js";
 import { f2, setArcPath, setLine, pt } from "./face.js";
 import { dialAngle, dialMin } from "./angles.js";
 import { tailDrag, wrap1440, ringOf, gripDeg, setTail, setCtl, showTail, segEls } from "./arc-handles.js";
-import { pastRim } from "./lanes.js";
 import { drawLead } from "./leader-lines.js";
 import { state } from "../store/data.js";
+import { queueGlow } from "../places/places.js";
 
 export function renderGeom(n) {
   const l = n.l, dg = tailDrag && tailDrag.id === l.id ? tailDrag.cur : null;
@@ -47,10 +47,6 @@ export function renderGeom(n) {
     setTail(n.durTail, last.r, endH, n.k);   // the end head sits on the last piece
     setCtl(n.durTail, last.r, endH, ["toalarm"]);
   }
-  setLine(n.endLine, a, Math.min(n.r - 2.2, 40), 43.6);
-  if (n.rT > 50) { setLine(n.endLine, a, n.r + 1.3, pastRim - 0.3); n.endLine.style.display = ""; }   // a thin tie from the arc out to its leader
-  else n.endLine.style.display = "";
-  n.endLine.classList.toggle("deep", n.lane > 0);   // the spoke of a deeper ring is quiet until it is pointed at (see .spoke)
   const hideX = (from) => (n.xs || []).forEach((x, i) => { if (x && i >= from) x.dur.style.display = x.past.style.display = x.far.style.display = x.hit.style.display = "none"; });
   if (alarm) {
     n.dur.style.display = n.durPast.style.display = n.durFar.style.display = n.durEnd.style.display = n.durHit.style.display = "none";
@@ -82,5 +78,6 @@ export function renderGeom(n) {
     n.join.setAttribute("d", jd);
   }
   drawLead(n);
+  queueGlow();
   return a;
 }

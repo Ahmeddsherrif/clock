@@ -1,4 +1,5 @@
 import { eventStartsOn } from "../domain/events.js";
+import { dayKey } from "../domain/time.js";
 import { templateForDate } from "../domain/templates.js";
 import { state } from "../store/data.js";
 
@@ -11,6 +12,7 @@ export let editingTpl = "";
    to see how every event looks at that time (past, happening now, upcoming). It rests on midnight until it is moved,
    turns freely round the day (past midnight it simply carries on), and exists only while designing: a real day always follows the real time. */
 export let scrubMin = 0, scrubDirty = false, scrubDrag = null;
+export const previewing = () => !!editingTpl;
 export const clockNow = () => {
   if (!editingTpl) return new Date();
   const d = new Date();
@@ -18,12 +20,25 @@ export const clockNow = () => {
   return d;
 };
 export const tplForDate = (date, ignorePick) => templateForDate(state, date, ignorePick);
-export const eventOccursOn = (event, date) => (event.tpl ? event.tpl === editingTpl : !editingTpl && eventStartsOn(event, date));
+/* A day is planned when it has (or follows) a template. Setting display.plannedDay: "keep" shows the normal events next to the template's,
+   "replace" hides the normal (recurring) events on planned days. Events made for that one date, and the template's copies, always stay. */
+export const dayIsPlanned = (key) => { const r = state.plan.days[key]; return !!(r && r.tpl); };
+export const eventOccursOn = (event, date) => {
+  if (event.tpl) return event.tpl === editingTpl;
+  if (editingTpl || !eventStartsOn(event, date)) return false;
+  if (state.display.plannedDay === "replace" && !event.from) {
+    const key = dayKey(date);
+    if (dayIsPlanned(key) && event.date !== key) return false;
+  }
+  return true;
+};
 export const eventsForDate = (date = new Date()) =>
   state.labels.filter((event) => eventOccursOn(event, date));
 export const catHidden = (cat) => state.display.hiddenCats.includes(cat || "");
 // what the dial and the day list show: events of categories that were switched off are left out
-export const shownEventsForDate = (date = new Date()) => eventsForDate(date).filter((event) => !catHidden(event.cat));
+export let placeFilter = () => false;   // set by the Places filter: true = leave this event out
+export const setPlaceFilter = (fn) => (placeFilter = fn);
+export const shownEventsForDate = (date = new Date()) => eventsForDate(date).filter((event) => !catHidden(event.cat) && !placeFilter(event));
 export function setEditingTpl(value) { return (editingTpl = value); }
 export function setScrubMin(value) { return (scrubMin = value); }
 export function setScrubDirty(value) { return (scrubDirty = value); }

@@ -1,4 +1,4 @@
-import { eventsChanged, updateEvent } from "../store/events.js";
+import { eventsChanged, updateEvent, ensureEventPlace } from "../store/events.js";
 import { fmtHM, fmt12, toMin } from "../domain/time.js";
 import { MAX_DUR, eventTimeText } from "../domain/events.js";
 import { clamp } from "../core/utils.js";
@@ -20,6 +20,7 @@ import { pushUndo } from "../components/undo-bar.js";
 import { fmtLeft } from "../timers/timers.js";
 import { renderLabelList } from "../windows/events-list.js";
 import { state } from "../store/data.js";
+import { isPlaceMode } from "../ui/add-mode.js";
 
 /* ---- drag the handles of an arc ----
    start         the event's start. Drag it back (anticlockwise) to make the event longer: the end stays where it is.
@@ -46,7 +47,7 @@ function tailMove(e) {
   t.prev = a;
   t.acc += d;
   t.x = e.clientX; t.y = e.clientY;
-  const snap = e.shiftKey ? 1 : 5, dm = (t.acc / 360) * dialMin(), g = t.goal, end0 = t.start0 + t.dur0;
+  const snap = e.shiftKey ? 1 : 5, dm = (t.acc / 360) * dialMin(), g = t.goal, end0 = t.start0 + t.dur0, prev = { ...g };
   let changed = false;
   if (t.kind === "dur") {
     const v = clamp(Math.round((t.dur0 + dm) / snap) * snap, 0, MAX_DUR);
@@ -120,7 +121,7 @@ function tailEnd(e) {
     if (n) { renderGeom(n); if (e && e.pointerType && e.pointerType !== "mouse") revealCtl(t.el && t.el.closest(".ctl")); }
     return;
   }
-  eventsChanged(); syncTimeInput(l); syncNotifInput(l);
+  ensureEventPlace(l); eventsChanged(); syncTimeInput(l); syncNotifInput(l);
   const what = t.kind === "rem" ? (l.reminder ? `notification ${fmtLeft(l.windowMin)}` : "no notification") : l.alarm ? "alarm" : `${fmtLeft(l.durationMinutes)} long`;
   pushUndo(`${l.name || "Event"}: ${what}`, () => {
     const c = state.labels.find((x) => x.id === t.id);
@@ -134,7 +135,7 @@ function tailEnd(e) {
 export function init() {
   onLayers("pointerdown", (e) => {
     const hit = e.target.closest && e.target.closest("[data-tail]");
-    if (!hit || e.button > 0 || tailDrag || drag) return;
+    if (!hit || e.button > 0 || tailDrag || drag || isPlaceMode()) return;   // events can only be moved in Event mode
     const n = nodeOf(hit);
     if (!n) return;
     const l = n.l, kind = hit.dataset.tail;

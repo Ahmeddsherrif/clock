@@ -8,8 +8,8 @@ import { updatePastEventDim } from "../events/live-status.js";
 import { hitW, BTN_TIPS, BTN_ICONS, BTN_ICON_OF, showTail } from "./arc-handles.js";
 import { LANE_TOP, relaneLive } from "./lanes.js";
 import { layoutLabels } from "./leader-lines.js";
-import { actionBar } from "../components/action-bar.js";
 import { buildAgenda } from "../sidebar/agenda-list.js";
+import { renderPlaces } from "../places/places.js";
 import { setLastVisibleEventIds } from "../scheduler/minute-events.js";
 
 /* Timed events live on the dial; all-day events appear only in today's list. */
@@ -62,10 +62,9 @@ export function buildFace() {
     }
     n.join = svgEl("path", { class: "join", stroke: color });   // the short bridge between the AM part and the PM part of one event
     n.g.append(n.join);
-    n.endLine = svgEl("line", { class: "spoke", stroke: color, "stroke-width": 0.45, opacity: 0.58 });
     n.conn = svgEl("path", { class: "conn", stroke: color });
     n.node = svgEl("circle", { class: "node", r: 0.65, fill: color, stroke: color });
-    n.g.append(n.endLine, n.conn, n.node);
+    n.g.append(n.conn, n.node);
     // heads: event start, event end, notification start, and the lone alarm slicer. Each one owns its hover buttons.
     n.c = svgEl("g", { class: "ctlSet" });
     const mkTail = (kind, tip, buttons = []) => {
@@ -116,7 +115,6 @@ export function buildFace() {
     el.innerHTML = '<i></i><small></small><span dir="auto"></span>';
     el.lastChild.textContent = `${l.name || "Event"}`;
     { const x = document.createElement("button"); x.type = "button"; x.className = "chipX"; x.setAttribute("aria-label", `Delete ${l.name || "event"}`); x.title = "Delete"; x.innerHTML = '<svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>'; x.dataset.id = l.id; el.appendChild(x); }
-    el.insertAdjacentHTML("beforeend", actionBar("fcAct", ["time", "cat", "dock"], l.id));
     marksEl.appendChild(el);
     n.pill = el;
     if (n.fresh && !firstBuild) for (const x of [n.g, n.c, el]) x.classList.add("enter");   // newcomers fade in (not the whole dial on page load)
@@ -127,6 +125,7 @@ export function buildFace() {
   layoutLabels();
   buildAgenda();
   updatePastEventDim(clockNow());
+  renderPlaces();
 }
 
 /** Start-up work of this module. main.js calls it once, in load order. */

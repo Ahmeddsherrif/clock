@@ -38,3 +38,17 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
   .tplScrub b { min-width: 4.6em; }
 }
 @media (max-width: 440px) { #tplApply { display: none; } }
+
+/* plan bar: compact switch, never runs under the right-hand tools */
+.tplBar { max-width: calc(100vw - 190px); }
+.tplBar .tplScrub { gap: 5px; }
+@media (max-width: 1100px) { .tplScrubLbl { display: none; } }
+@media (max-width: 900px) { .tplBar .tplScrub { display: none; } }
+
+/* phone / narrow: the design bar is a full-width strip on top, and the drawer / panel start below it instead of sitting under it */
+@media (max-width: 1199px), (max-aspect-ratio: 1/1) {
+  .tplBar { left: 6px; right: 6px; top: calc(6px + var(--safe-t, 0px)); transform: none; width: auto; max-width: none; z-index: 200; padding-left: 10px; }
+  .tplBar select { max-width: 130px; }
+  body:has(#tplBar:not([hidden])) .agenda, body:has(#tplBar:not([hidden])) .panel { padding-top: 58px; box-sizing: border-box; }
+  body:has(#tplBar:not([hidden])) .agenda .drawerHead { top: 0; }
+}

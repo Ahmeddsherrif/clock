@@ -4,9 +4,6 @@
 .arcs .lg > g, .arcs .cg > .ctlSet { transition: opacity .22s ease; }
 .arcs.focusing .lg > g:not(.focus), .arcs.focusing .cg > .ctlSet:not(.focus) { opacity: .14; }
 .arcs .lg > g.focus .conn { opacity: 1; stroke-width: .42; }
-.arcs .spoke { opacity: .58; transition: opacity .2s ease; }
-.arcs .spoke.deep { opacity: .16; }
-.arcs .lg > g.focus .spoke { opacity: .85; }
 .marks.focusing .mark:not(.focus) { opacity: .3; }
 .mark.focus { border-color: var(--c); box-shadow: 0 0 0 1px var(--c), 0 6px 18px rgba(0,0,0,.55); z-index: 1; }
 .ag.focus { background: rgba(255,255,255,.06); }

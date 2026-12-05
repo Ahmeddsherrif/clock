@@ -42,17 +42,14 @@ export function pillBounds() {
 }
 
 // leader from its start to the pill: radius and angle are interpolated, so it can never cut across the dial.
-// An outer leader starts beyond the ticks (past its outer ring). An inner leader starts at the edge of its event nearest the
-// centre, turns and runs back out across the ticks to the pill, so where a line begins tells which side of the dial it belongs to.
-const IN_RIM = 43.6;
-export const rimOf = (n) => (n.rT > 50 ? pastRim : IN_RIM);
-function leaderD(a, px, py, rim = 51.4) {
+// AM and PM alike, every leader starts at a dot beyond the ticks (past the outermost ring) and curves to its pill.
+function leaderD(a, px, py, rim) {
   const r0 = rim, r1 = Math.max(r0, Math.hypot(px - 50, py - 50));
   const end = (Math.atan2(px - 50, 50 - py) * 180) / Math.PI;
   const turn = ((((end - a) % 360) + 540) % 360) - 180;
   let d = "";
-  for (let i = 0; i <= 20; i++) {
-    const t = i / 20, ease = t * t * (3 - 2 * t);
+  for (let i = 0; i <= 60; i++) {
+    const t = i / 60, ease = t * t * (3 - 2 * t);
     const [x, y] = pt(r0 + (r1 - r0) * t, a + turn * ease);
     d += `${i ? "L" : "M"}${f2(x)} ${f2(y)}`;
   }
@@ -73,31 +70,27 @@ function bendTo(a, rim, px, py) {
   }
   return `Q${f2(bx)} ${f2(by)} ${f2(px)} ${f2(py)}`;
 }
-// an inner line's ring sits just inside the inner end of the event's start head
-const RING_R = 0.85;
-const ringAt = (r, k) => r - (HEAD_LEN / 2) * k - RING_R;
-// The inner leader leaves the inner side of its ring, sweeps once round the head and bends to the pill. It turns anticlockwise,
-// away from the event's own arc; deeper rings turn wider, so events that share a start time keep separate lines.
-function leaderIn(a, px, py, r, k, lane, off0) {
-  const r0 = ringAt(r, k) - RING_R, rad = (a * Math.PI) / 180, sn = Math.sin(rad), cs = Math.cos(rad);
-  return `M${f2(50 + r0 * sn + off0 * cs)} ${f2(50 - r0 * cs + off0 * sn)}L${f2(px)} ${f2(py)}`;   // a plain straight line to the pill
-}
-// Events starting together on a deeper ring: their head is where this ring would go, so the ring steps aside (dial units)
-const ringOff = (n, a) => labelNodes.some((o) => o !== n && o.rT <= 50 && o.rT < n.rT && n.rT - o.rT < 7
-  && Math.abs(((dialAngle(o.gStart ?? toMin(o.l.time)) - a + 540) % 360) - 180) < 4) ? -1.9 : 0;
-const leaderOut = (a, px, py) => { const [x, y] = pt(pastRim, a); return `M${f2(x)} ${f2(y)}${bendTo(a, pastRim, px, py)}`; };
-// draw an event's leader to its pill (`n.lead`), again whenever its ring or its time moves
+// draw an event's leader to its pill (`n.lead`), again whenever its ring or its time moves.
+// It touches the start head itself, AM and PM alike: on the head's outer end for a pill further out than the head,
+// on its inner end for a pill placed closer to the centre. Going outward it runs straight past the ticks, then curves.
 export function drawLead(n) {
   if (!n.lead || n.conn.style.display === "none") return;
-  const a = dialAngle(n.gStart ?? toMin(n.l.time)), inner = n.rT <= 50, k = n.k || 1;
-  const { px, py } = n.lead;
-  const off = inner ? ringOff(n, a) : 0;
-  n.conn.setAttribute("d", inner ? leaderIn(a, px, py, n.r, k, n.lane, off) : leaderOut(a, px, py));
-  const s = inner ? ringAt(n.r, k) : pastRim;
-  const [x, y] = pt(Math.hypot(s, off), a + (Math.atan2(off, s) * 180) / Math.PI);
+  const a = dialAngle(n.gStart ?? toMin(n.l.time)), { px, py } = n.lead;
+  const half = (HEAD_LEN / 2) * (n.k || 1) - 0.4;
+  const inward = Math.hypot(px - 50, py - 50) < n.r;
+  const tip = inward ? n.r - half : n.r + half;
+  const [x, y] = pt(tip, a);
+  let d = `M${f2(x)} ${f2(y)}`;
+  if (inward) {
+    const [bx, by] = pt(Math.max(0, tip - 0.5 * Math.hypot(px - x, py - y)), a);
+    d += `Q${f2(bx)} ${f2(by)} ${f2(px)} ${f2(py)}`;
+  } else {
+    // one smooth arc from the point of contact itself: it leaves the head straight out, then sweeps round to the pill
+    d += bendTo(a, tip, px, py);
+  }
+  n.conn.setAttribute("d", d);
   n.node.setAttribute("cx", f2(x)); n.node.setAttribute("cy", f2(y));
-  n.node.setAttribute("r", inner ? RING_R : 0.65);
-  if (inner) n.endLine.style.display = "none";   // the leader itself ties the event to its pill
+  n.node.setAttribute("r", 0.65);
 }
 
 export function applyHitW() {

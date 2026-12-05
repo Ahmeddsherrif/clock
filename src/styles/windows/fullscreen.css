@@ -1,0 +1,8 @@
+/* Calendar (and Statistics), Inbox and Notebook open full screen, over the bottom bar. Each has its own close button. */
+body .calWin, body .stWin, body .nbWin { top: 0 !important; left: 0 !important; right: 0 !important; bottom: 0 !important; width: auto; max-width: none; height: auto; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; z-index: 45; box-sizing: border-box; padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }
+body.calOpen .calScroll, body.calOpen .sxWrap, body.calOpen .stWrap { padding-bottom: 16px; }
+body .stWin .stCols { min-height: 0; }
+/* toasts and the undo bar stay above the full-screen windows */
+.undo { z-index: 80; }
+/* the current-place card in the sidebar is removed */
+#placeChip { display: none !important; }

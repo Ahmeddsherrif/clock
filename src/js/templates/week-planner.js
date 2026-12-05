@@ -95,7 +95,7 @@ export function renderPlanner() {
       const lab = mkEl("label", "wkDay"); lab.appendChild(mkEl("span", "", `${DAY_SHORT[wd]} ${d.getDate()}`));
       const sel = mkEl("select"); sel.setAttribute("aria-label", `Template for ${DAY_SHORT[wd]} ${fmtD.format(d)}`);
       const a = tplForDate(d, true);
-      fillSelect(sel, [["", `Follow plan${a ? ` (${tplName(a)})` : ""}`], ["none", "No template"], ...state.templates.map((t) => [t.id, t.name])], state.plan.dates[k] || "");
+      fillSelect(sel, [["", `Follow plan${a ? ` (${tplName(a)})` : ""}`], ["none", "Blank day"], ...state.templates.map((t) => [t.id, t.name])], state.plan.dates[k] || "");
       sel.disabled = k < dayKey(today);
       sel.addEventListener("change", () => { if (k === dayKey(new Date())) { pickToday(sel.value); return; } if (sel.value) state.plan.dates[k] = sel.value; else delete state.plan.dates[k]; plannerOpen.add(wkey); planChanged(); });
       lab.appendChild(sel); body.appendChild(lab);

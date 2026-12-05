@@ -1,0 +1,14 @@
+/* hover info cards */
+.tip { position: fixed; z-index: 200; max-width: 250px; display: flex; flex-direction: column; gap: 3px; padding: 9px 13px 10px; border-radius: 12px; pointer-events: none;
+  background: linear-gradient(180deg, #232830, #191c22); border: 1px solid #343a46; color: var(--text); box-shadow: 0 14px 34px -8px rgba(0,0,0,.75); opacity: 0; transform: translateX(4px); transition: opacity .14s, transform .14s; }
+.tip[hidden] { display: none; }
+.tip.in { opacity: 1; transform: none; }
+.tip[data-side="below"] { transform: translateY(-4px); } .tip[data-side="below"].in { transform: none; }
+.tip b { font-size: 13px; font-weight: 650; letter-spacing: -.005em; }
+.tip span { font-size: 12px; line-height: 1.4; color: var(--muted); }
+.tip kbd { align-self: flex-start; margin-top: 4px; padding: 1px 7px; font: 600 11px/1.6 ui-monospace, "SF Mono", Consolas, monospace; color: var(--text); background: #0f1115; border: 1px solid #3a4150; border-bottom-width: 2px; border-radius: 6px; }
+.tip kbd[hidden], .tip span[hidden] { display: none; }
+/* a very long name (even one unbroken word) wraps inside the card and is cut after a few lines */
+.tip { box-sizing: border-box; max-width: min(250px, calc(100vw - 16px)); }
+.tip b, .tip span { min-width: 0; overflow-wrap: anywhere; }
+.tip b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }

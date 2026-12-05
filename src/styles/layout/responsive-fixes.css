@@ -1,0 +1,174 @@
+/* ---------- responsive fixes (v91) ---------- */
+html, body { max-width: 100%; overflow-x: hidden; }
+.panel, .lwin, .agenda, .quick, .eventSettingsPanel { max-width: 100vw; box-sizing: border-box; overscroll-behavior: contain; }
+.panel { overflow-x: hidden; -webkit-overflow-scrolling: touch; }
+.panel .row > span, .panel .launchBtn > span, .panel summary > span { min-width: 0; overflow-wrap: anywhere; }
+.panel .lvSeg { flex-wrap: wrap; }
+.panel .lvSeg button { flex: 1 1 auto; min-width: 0; }
+.panel input[type="text"], .panel input[type="url"], .panel select, .panel .txt { max-width: 100%; box-sizing: border-box; }
+.panel .sndsel { max-width: 55%; }
+.panel .keyRow { flex-wrap: wrap; }
+
+/* short screens: panel and windows never taller than the visible viewport (mobile browser bars) */
+@media (min-width: 1200px) and (min-aspect-ratio: 1001/1000) {
+  .panel { max-height: calc(var(--vh, 1vh) * 100 - 28px); }
+}
+@media (max-width: 1199px), (max-aspect-ratio: 1/1) {
+  .panel, .agenda { height: calc(var(--vh, 1vh) * 100); overflow-y: auto; }
+  .panel { padding-right: var(--safe-r); }
+  .readout { max-width: calc(100vw - 180px - var(--safe-l) - var(--safe-r)); }
+  .readout #rdTime { white-space: nowrap; }
+}
+@media (max-aspect-ratio: 1/1) {
+  .readout { max-width: calc(100vw - 150px - var(--safe-l) - var(--safe-r)); }
+}
+@media (max-width: 480px) {
+  .panel, .agenda { width: 100vw; border-radius: 0; }
+  .panel .launch { gap: 6px; }
+  .panel .secList { margin: 0 8px; }
+  .panel .lv { margin: 0 6px; }
+  .panel .sndsel { max-width: 60%; }
+  .tplBar { flex-wrap: wrap; gap: 6px; left: 6px; right: 6px; max-width: calc(100vw - 12px); }
+  .tplBar select, .tplBar input { min-width: 0; max-width: 100%; }
+}
+@media (max-width: 360px) {
+  .panel .launch { grid-template-columns: 1fr; }
+  .panel .row { padding-left: 10px; padding-right: 10px; gap: 8px; }
+}
+/* landscape phones: panel fills the height, clock keeps its space */
+@media (max-height: 480px) and (min-aspect-ratio: 1/1) {
+  .panel { width: min(380px, 60vw); }
+  .panel .drawerHead { padding-top: calc(6px + var(--safe-t)); }
+  .lwin { top: calc(6px + var(--safe-t)); bottom: calc(6px + var(--safe-b)); }
+  .panel .launch { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+/* ---------- calendar: short events stay readable (name and time on one line) ---------- */
+.calEv.short { flex-direction: row; align-items: center; gap: 6px; padding-top: 0; padding-bottom: 0; }
+.calEv.short b { flex: 0 1 auto; min-width: 0; }
+.calEv.short small { display: inline; flex: none; }
+.calEv .calHandle, .calEv [class*="resize"] { pointer-events: auto; }
+
+/* ---------- calendar: 12 AM labels at both ends, nothing clipped at the bottom ---------- */
+.calHours span.calEdgeTop { transform: translateY(3px); }
+.calHours span.calEdgeEnd { transform: translateY(-100%); }
+.calScroll { padding-bottom: calc(24px + var(--safe-b)); scroll-padding-bottom: 24px; }
+.calGrid { margin-bottom: 4px; overflow: visible; }
+.calCol { overflow: visible; }
+.calEv.calAlarm { max-width: calc(100% - 5px); }
+.calEv.calAlarm b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.calEv, .calEv b, .calEv small { text-overflow: ellipsis; }
+.calEv small { flex: none; }
+
+/* ---------- Inbox: a full page, like the calendar ---------- */
+body .stWin { top: 0 !important; left: 0 !important; right: 0 !important; bottom: 0 !important; width: auto; max-width: none; border: 0; border-radius: 0; box-shadow: none; z-index: 11; padding-bottom: calc(74px + env(safe-area-inset-bottom)); box-sizing: border-box; background: radial-gradient(1200px 500px at 50% -10%, #12151c, #0c0e12 60%); }
+body .stWin .stHead { padding-left: max(14px, env(safe-area-inset-left)); }
+
+/* ---------- settings: tidy rhythm, nothing spilling out ---------- */
+.panel #setMain { padding-bottom: 28px; }
+.panel .presetSeg { margin: 4px 12px 10px; width: auto; display: flex; gap: 2px; }
+.panel .presetSeg button { flex: 1 1 0; min-width: 0; padding: 8px 2px; font-size: 13px; }
+.panel .pLabel { padding-top: 22px; }
+.panel .launch { grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); }
+.panel #setMain > .row.top { border-bottom: 1px solid var(--line); }
+.panel .secList { margin-bottom: 4px; }
+.panel details.sec > summary { min-height: 56px; }
+
+/* ---------- side buttons: small, light icons, no boxes ---------- */
+.ctlGroup, .idle .ctlGroup:not(:hover), .ctlGroup:hover {
+  background: none !important; border: 0 !important; box-shadow: none !important; border-radius: 0 !important;
+  width: auto !important; min-height: 0 !important; padding: 0 !important; gap: 2px !important;
+}
+.ctlGroup .eye, .ctlGroup .gear, .ctlGroup .syncBtn, .gear, .eye:not(.modeBtn):not(.labeled) { width: 36px; height: 36px; border-radius: 50%; }
+.ctlGroup .eye svg, .ctlGroup .gear svg, .ctlGroup .syncBtn svg, .gear svg { width: 20px; height: 20px; }
+.ctlGroup .eye.labeled { width: 46px; height: auto; min-height: 0; padding: 5px 0 3px; border-radius: 12px; gap: 2px; background: none; }
+.ctlGroup .eye.labeled svg { width: 20px; height: 20px; }
+.ctlGroup .eye.labeled .ctlLbl { font-size: 9.5px; }
+.ctlGroup .eye, .ctlGroup .gear { opacity: .7; }
+.ctlGroup .eye:hover, .ctlGroup .gear:hover, .ctlGroup .eye[aria-pressed="true"], .ctlGroup .eye[aria-expanded="true"], .gear[aria-expanded="true"] { opacity: 1; background: rgba(255,255,255,.08); transform: none; }
+.ctlGroup .eye[aria-pressed="true"], .ctlGroup .syncBtn[aria-pressed="true"] { box-shadow: none; }
+.controls { width: 56px; }
+.panel .presetSeg { display: none; }
+
+/* ---------- side column: every tool one tap away, labelled ---------- */
+.controls { width: 60px; }
+.ctlGroup .eye.labeled, .ctlGroup .syncBtn.labeled, .ctlGroup .gear.labeled { width: 52px !important; height: auto !important; min-height: 0; padding: 6px 0 4px; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+.ctlGroup .labeled .ctlLbl { font-size: 9.5px; line-height: 1; color: var(--muted); font-weight: 600; letter-spacing: .02em; }
+.ctlGroup .labeled:hover .ctlLbl, .ctlGroup .labeled[aria-pressed="true"] .ctlLbl { color: var(--text); }
+.ctlGroup + .ctlGroup { margin-top: 4px; padding-top: 6px !important; border-top: 1px solid rgba(255,255,255,.07) !important; }
+
+/* ---------- v100: tool column on phones / short screens, Day row ---------- */
+.agenda .tplQuickRow { min-width: 0; }
+.agenda .tplQuickRow .dd, .agenda .tplQuickRow select { flex: 1 1 0; min-width: 0; }
+.agenda .tplQuickRow > .btn, .agenda .tplQuickRow > .usAdd { flex: none; }
+.agenda .card .usHead, .agenda .schedHead { flex: none; }
+
+/* portrait / tablet: the tools form one compact icon row in the top bar */
+@media (max-aspect-ratio: 1/1) {
+  .controls { width: auto; }
+  .controlBody { flex-direction: row; align-items: center; gap: 0; max-height: none; overflow: visible; }
+  .controlIcons { flex-direction: row; align-items: center; gap: 0; }
+  .controlIcons .ctlGroup, .controls .ctlGroup { flex-direction: row !important; align-items: center; border-top: 0 !important; margin: 0 !important; padding: 0 !important; }
+  .ctlGroup .labeled .ctlLbl { display: none; }
+  .ctlGroup .eye.labeled, .ctlGroup .syncBtn.labeled, .ctlGroup .gear.labeled, .ctlGroup .eye, .ctlGroup .gear, .ctlGroup .syncBtn, .gear { width: 36px !important; height: 36px !important; min-height: 0; padding: 0; display: grid; place-items: center; }
+  .controls .controlIcons { order: 1; }
+}
+@media (max-aspect-ratio: 1/1) and (max-width: 420px) {
+  .ctlGroup .eye, .ctlGroup .gear, .ctlGroup .syncBtn, .gear { width: 32px !important; height: 32px !important; }
+  .ctlGroup .eye svg, .ctlGroup .gear svg, .ctlGroup .syncBtn svg, .gear svg { width: 18px; height: 18px; }
+  .readout { max-width: calc(100vw - 230px); }
+}
+/* short landscape: labels step aside so every tool and timer fits the column */
+@media (max-height: 640px) and (min-aspect-ratio: 1/1) {
+  .ctlGroup .labeled .ctlLbl { display: none; }
+  .ctlGroup .eye.labeled, .ctlGroup .syncBtn.labeled, .ctlGroup .gear.labeled, .ctlGroup .eye, .ctlGroup .gear, .ctlGroup .syncBtn, .gear { width: 34px !important; height: 34px !important; padding: 0; display: grid; place-items: center; }
+  .ctlGroup + .ctlGroup { margin-top: 0; padding-top: 0 !important; border-top: 0 !important; }
+  .controlBody { max-height: calc(var(--vh, 1vh) * 100 - 76px - var(--safe-t) - var(--safe-b)); overflow-y: auto; }
+}
+
+/* "You are here": a card at the top of the events sidebar, no longer floating under the clock */
+.placeChip.inSide { position: static; transform: none; left: auto; top: auto; margin: 2px 2px 8px; font-size: 13px; padding: 9px 14px 9px 12px; border-radius: 14px; width: auto; box-sizing: border-box; flex: none; }
+.placeChip.inSide[hidden] { display: none; }
+.placeChip.inSide .pcTxt { min-width: 0; }
+.placeChip.inSide b, .placeChip.inSide small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-aspect-ratio: 1/1) and (max-width: 440px) {
+  #rdTime { font-size: 21px; }
+  .ctlGroup .eye, .ctlGroup .gear, .ctlGroup .syncBtn, .gear { width: 30px !important; height: 30px !important; }
+  .controls .controlsToggle { width: 36px; height: 36px; }
+}
+
+/* Day picker + "+" share a row without overlapping, at any sidebar width */
+.agCard.schedCard > .tplQuickRow { min-width: 0; overflow: hidden; }
+.agCard.schedCard > .tplQuickRow .dd, .agCard.schedCard > .tplQuickRow .ddBtn { min-width: 0; max-width: 100%; }
+.agCard.schedCard > .schedHead { flex: none; justify-self: end; }
+.agTabs button { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.agTabs em { flex: none; }
+.agCard.schedCard > .schedHead, .schedCard:has(.tplQuickRow[hidden]) > .schedHead { grid-column: 2 !important; grid-row: 1; }
+.agCard.schedCard > .tplQuickRow[hidden] ~ .schedHead { grid-column: 2 !important; }
+
+/* Inbox page: the sidebar menu button steps aside; on narrow screens a List | Today menu shows one pane at a time */
+body:has(.stWin:not([hidden])) .agendaToggle { display: none !important; }
+.stPaneSeg { display: none; gap: 2px; padding: 3px; border-radius: 999px; background: #1b1f27; border: 1px solid #2c323d; }
+.stPaneSeg button { border: 0; background: none; color: var(--muted); font: inherit; font-size: 13px; padding: 5px 14px; border-radius: 999px; cursor: pointer; }
+.stPaneSeg button[aria-pressed="true"] { background: color-mix(in srgb, var(--accent) 24%, transparent); color: var(--accent); }
+@media (max-width: 1199px) {
+  .stPaneSeg { display: inline-flex; margin-left: auto; }
+  .stWin .stCols { display: block; flex: 1; min-height: 0; }
+  .stWin .stCols > .stLeft, .stWin .stCols > .stRight { height: 100%; border: 0; }
+  .stWin[data-pane="list"] .stCols > .stRight, .stWin[data-pane="day"] .stCols > .stLeft { display: none; }
+  .stWin .stHead { gap: 8px; flex-wrap: wrap; }
+}
+
+/* ===== mobile: the Event / Place switch no longer covers the top controls; the mode icons never overlap ===== */
+@media (max-width: 760px), (max-aspect-ratio: 1/1) {
+  .addModeDock { top: auto !important; bottom: calc(78px + var(--safe-b, 0px)); z-index: 12; }
+  .addModeDock .addModeSeg { box-shadow: 0 8px 24px rgba(0,0,0,.6); }
+  .modeDock .mlbl { display: none; }
+  .controlIcons { max-width: 100%; min-width: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; flex-wrap: nowrap; }
+  .controlIcons::-webkit-scrollbar { display: none; }
+  .controlIcons .ctlGroup, .controlIcons .ctlGroup > * { flex: none; }
+  .controls { max-width: calc(100vw - 72px); }
+}
+@media (max-width: 380px) { .controlIcons .eye, .controlIcons .gear, .controlIcons .syncBtn { width: 36px; height: 36px; } }
+
+.panel .wkSel { max-width: 55%; }

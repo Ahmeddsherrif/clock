@@ -2,16 +2,7 @@ import { dayKey, dateFromKey, toMin, fmt12 } from "./time.js";
 
 /* What an event means in time: when it occurs, whether it is past or happening, how it is cut and written. */
 export const eventStartsOn = (event, date) => {
-  const today = dayKey(date), start = event.date;
-  if (today < start) return false;
-  const anchor = dateFromKey(start);
-  switch (event.repeat) {
-    case "once": return today === start;
-    case "weekly": return date.getDay() === anchor.getDay();
-    case "monthly": return date.getDate() === anchor.getDate();
-    case "yearly": return date.getMonth() === anchor.getMonth() && date.getDate() === anchor.getDate();
-    default: return true;
-  }
+  return dayKey(date) === event.date;   // an event belongs to its one day; days repeat through templates, not events
 };
 /* An event may run past midnight (11 PM to 1 AM) and carries on round the dial; it can be at most one whole turn of the day long. */
 export const clampToDay = (l) => {
@@ -63,6 +54,5 @@ const eventScheduleText = (event) => {
   if (event.tpl) return eventTimeText(event);
   const date = dateFromKey(event.date);
   const day = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" }).format(date);
-  const repeat = { once: "Once", daily: "Daily", weekly: "Weekly", monthly: "Monthly", yearly: "Yearly" }[event.repeat] || "Daily";
-  return `${eventTimeText(event)} · ${repeat} · ${day}`;
+  return `${eventTimeText(event)} · ${day}`;
 };

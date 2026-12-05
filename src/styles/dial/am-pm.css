@@ -33,3 +33,5 @@
   background: color-mix(in srgb, var(--c) 28%, rgba(200,204,214,.30));
   border-color: color-mix(in srgb, var(--c) 30%, rgba(200,204,214,.45));
 }
+/* in a narrow label the badge drops under the time instead of spilling out of the box */
+.mark.stack small { flex-wrap: wrap; row-gap: 2px; }

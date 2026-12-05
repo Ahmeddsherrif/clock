@@ -90,7 +90,7 @@ export function init() {
     ["gesturestart", "gesturechange"].forEach((t) => addEventListener(t, (e) => e.preventDefault()));   // Safari's own pinch-zoom
   })();
   addEventListener("keydown", (e) => {
-    if (e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented || /^(input|select|textarea)$/i.test(e.target.tagName || "") || e.target.isContentEditable) return;
+    if (!state.display.shortcuts || e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented || /^(input|select|textarea)$/i.test(e.target.tagName || "") || e.target.isContentEditable) return;
     const by = { "+": 2, "=": 2, "-": -2, "_": -2 }[e.key];
     if (by) { e.preventDefault(); zoomBy(by * ZOOM_NOTCH); }
     else if (e.key === "0") { e.preventDefault(); setClockSize(0, true); toast("Zoom 50%"); }

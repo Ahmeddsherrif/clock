@@ -9,6 +9,7 @@
 .evNotify { display: flex; flex-direction: column; }
 .evPresets { display: flex; flex-wrap: wrap; gap: 6px; }
 .evPresets .qc { --c: var(--accent); }
+.evOff { opacity: .35; }
 .evMore > summary { cursor: pointer; color: var(--muted); font-size: 13px; padding: 4px 0; }
 .evMore > summary:hover, .evMore > summary:focus-visible { color: var(--text); outline: none; }
 .evMore[open] > summary { margin-bottom: 2px; }
@@ -41,3 +42,24 @@
 .evHint { margin-right: auto; color: var(--muted); font-size: 12px; white-space: nowrap; }
 .btn.pri { background: #eceef4; color: #000; border-color: transparent; font-weight: 600; }
 .btn.pri:hover { background: #fff; }
+
+/* Repeat editor (events and places) */
+.rpEd { display: flex; flex-direction: column; gap: 6px; margin: 6px 0; padding: 8px 10px; border-radius: 12px; border: 1px solid var(--line); background: rgba(255,255,255,.03); }
+.rpEd .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.rpEd select, .rpEd input[type="number"], .rpEd input[type="date"] { min-height: 32px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel-2, #1b1f28); color: var(--text); font: inherit; font-size: 13px; padding: 0 8px; }
+.rpEd .rpNum { display: inline-flex; align-items: center; gap: 6px; } .rpEd .rpN { width: 62px; } .rpEd .rpUnit { font-style: normal; color: var(--muted); font-size: 13px; min-width: 46px; }
+.rpEd .rpMore { display: flex; flex-direction: column; gap: 6px; } .rpEd [hidden] { display: none !important; }
+.rpDays { display: flex; flex-wrap: nowrap; gap: 4px; justify-content: space-between; }
+.rpDay { flex: 1 1 0; min-width: 0; height: 30px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--muted); font: inherit; font-size: 11.5px; font-weight: 650; cursor: pointer; padding: 0; }
+.rpDay[aria-pressed="true"] { color: #f4f6fb; background: color-mix(in srgb, var(--accent) 30%, #1a1d26); border-color: color-mix(in srgb, var(--accent) 60%, transparent); }
+.rpSum { margin: 0; font-size: 12px; color: var(--muted); }
+
+/* Place: chips under the category, same look */
+.evPlaceRow { display: flex; flex-direction: column; gap: 6px; }
+.evPlaceRow > span { color: var(--muted); font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+.evPlace .qc i { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
+.evPlace .qc { display: inline-flex; align-items: center; gap: 6px; }
+.evPlace .qcPlaceNew { width: 150px; min-height: 32px; }
+.evPlace.evOff { opacity: 1; }
+.evPlaceRow:has(.evPlace.evOff) { opacity: .55; }
+.stPlaceMenu .stPlaceNew { margin: 4px 4px 2px; min-height: 32px; }

@@ -16,7 +16,6 @@
   .controlBody { max-height: calc(var(--vh, 1vh) * 100 - 76px - 62px - var(--safe-t) - var(--safe-b)); overflow-y: auto; scrollbar-width: none; padding: 2px; }   /* 62px: room for the sync button in the corner */
   .controlBody::-webkit-scrollbar { display: none; }
   .hint { top: auto; bottom: calc(16px + var(--safe-b)); max-width: calc(100vw - 100px); text-align: center; }
-  .undo { bottom: calc(16px + var(--safe-b)); }
 
   /* events: left drawer */
   .agenda {

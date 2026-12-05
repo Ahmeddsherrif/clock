@@ -27,6 +27,12 @@ export function init() {
   closeOnOutside(panel, () => setPanel(false), { keep: [gear] });
 
   document.addEventListener("keydown", (e) => {
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === "k") {   // Ctrl / Cmd + K: jump to settings search
+      e.preventDefault();
+      if (panel.hidden) gear.click();
+      setTimeout(() => { const b = $("#setSearch"); if (b) { b.focus(); b.select(); } }, 60);
+      return;
+    }
     if (e.key === "Escape") {
       if (!quick.hidden) { closeQuick(); return; }
       if (!eventSettings.hidden) { closeEventSettings(); return; }
@@ -35,7 +41,7 @@ export function init() {
       if (!wwin.hidden) { closeWeekWin(); return; }
       if (!panel.hidden) { setPanel(false); gear.focus(); return; }
     }
-    if (state.display.shortcutsOff) return;   // Settings > Disable keyboard shortcuts
+    if (!state.display.shortcuts) return;
     const tag = (e.target.tagName || "").toLowerCase();
     if ((e.key === "s" || e.key === "S") && !e.ctrlKey && !e.metaKey && !e.altKey && !["input", "select", "textarea"].includes(tag)) {
       state.simpleView = !state.simpleView;

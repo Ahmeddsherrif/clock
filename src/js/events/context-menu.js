@@ -1,4 +1,6 @@
 import { closeOnEscape, closeOnOutside } from "../ui/dismiss.js";
+import { eventsChanged, updateEvent } from "../store/events.js";
+import { pushUndo } from "../components/undo-bar.js";
 import { $ } from "../core/constants.js";
 import { mkEl } from "../core/utils.js";
 import { marksEl, labelNodes } from "../dial/face.js";
@@ -13,9 +15,25 @@ export let evMenu;
 let evMenuCtx = null;
 export function hideEventMenu() { if (!evMenu.hidden) { evMenu.hidden = true; evMenuCtx = null; } }
 export function showEventMenu(x, y, id, rename, anchor, touch = false) {
-  if (!state.labels.some((l) => l.id === id)) return;
-  evMenu.innerHTML = '<button type="button" role="menuitem" data-a="rename">Rename</button><button type="button" role="menuitem" data-a="settings">Settings</button><button type="button" role="menuitem" data-a="detach">Detach</button><button type="button" role="menuitem" data-a="delete" class="danger">Delete</button>';
-  evMenuCtx = { id, rename, anchor, at: touch ? performance.now() : -1e9 };
+  const l = state.labels.find((x) => x.id === id);
+  if (!l) return;
+  const items = [["rename", "Rename"], ["settings", "Settings"], ["detach", "Unschedule"], ["delete", "Delete"]];
+  showMenu(x, y, items, (a) => {
+    if (a === "rename") { if (rename) rename(); }
+    else if (a === "settings") openEventSettings(id, anchor);
+    else if (a === "detach") detachEvent(id);
+    else deleteEvent(id);
+  }, touch);
+}
+// a small actions menu at (x, y). items: [action, label]; "del" and "delete" are marked as destructive
+export function showMenu(x, y, items, pick, touch = false) {
+  evMenu.textContent = "";
+  items.forEach(([a, text]) => {
+    const b = mkEl("button", a === "del" || a === "delete" ? "danger" : "");
+    b.type = "button"; b.setAttribute("role", "menuitem"); b.dataset.a = a; b.textContent = text;
+    evMenu.appendChild(b);
+  });
+  evMenuCtx = { pick, at: touch ? performance.now() : -1e9 };
   evMenu.hidden = false;
   const w = evMenu.offsetWidth, h = evMenu.offsetHeight;
   evMenu.style.left = `${Math.max(8, Math.min(innerWidth - w - 8, x + 10))}px`;
@@ -69,12 +87,9 @@ export function init() {
   evMenu.addEventListener("click", (e) => {
     const b = e.target.closest("button");
     if (!b || !evMenuCtx || performance.now() - evMenuCtx.at < 350) return;   // the finger that opened it is still lifting
-    const { id, rename, anchor } = evMenuCtx;
+    const { pick } = evMenuCtx;
     hideEventMenu();
-    if (b.dataset.a === "rename") { if (rename) rename(); }
-    else if (b.dataset.a === "settings") openEventSettings(id, anchor);
-    else if (b.dataset.a === "detach") detachEvent(id);
-    else deleteEvent(id);
+    pick(b.dataset.a);
   });
   evMenu.addEventListener("keydown", (e) => {
     const items = [...evMenu.querySelectorAll("button")], i = items.indexOf(document.activeElement);

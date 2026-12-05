@@ -19,12 +19,6 @@
 .fcBar { flex: none; width: 4px; border-radius: 3px; background: var(--c); }
 .fcName { flex: 1; min-width: 0; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; align-self: center; }
 .fcRen { width: 100%; min-width: 120px; padding: 2px 4px; border: 1px solid var(--accent); border-radius: 6px; background: #0f1115; color: var(--text); font: inherit; outline: 0; user-select: text; -webkit-user-select: text; }
-.fcAct {
-  position: absolute; right: -6px; top: -31px; display: none; gap: 1px; padding: 3px;
-  border: 1px solid var(--line); border-radius: 999px; background: var(--panel); box-shadow: 0 4px 14px rgba(0,0,0,.5);
-}
-.fc:hover .fcAct, .fc:focus-within .fcAct { display: flex; }
-.fc.lifting .fcAct { display: none; }
 .chipX {
   position: absolute; top: -7px; right: -7px; width: 18px; height: 18px; padding: 0; display: none; place-items: center;
   border: 1px solid var(--line); border-radius: 50%; background: var(--panel); color: var(--muted); cursor: pointer; z-index: 3;
@@ -96,11 +90,24 @@ body.wiring .wireSvg { display: block; }
 .fcCat { max-width: min(340px, calc(100vw - 16px)); }
 .fcTime .ftChips { display: flex; flex-wrap: wrap; gap: 6px; }
 @media (hover: none), (pointer: coarse) {
-  .fc .fcAct { display: flex; top: -44px; }
-  .fc.lifting .fcAct { display: none; }
   .fcBtn { width: 36px; height: 36px; }
   .usAct { display: flex; }
   .usAct .fcBtn { width: 34px; height: 34px; }
   .usGrip { width: 26px; align-self: stretch; }
 }
 @media (prefers-reduced-motion: reduce) { .fc { animation: none; } .wire { animation: none; } }
+
+/* stressor priority marker on the sidebar list */
+.us[data-pri] { box-shadow: inset 3px 0 0 #7b9cff; }
+.us[data-pri="u"] { box-shadow: inset 3px 0 0 #ffa94d; }
+.us[data-pri="ui"] { box-shadow: inset 3px 0 0 #ff5d5d; }
+.usStress { margin-left: auto; height: 28px; padding: 0 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: var(--text); font: inherit; font-size: 11px; letter-spacing: .04em; text-transform: none; cursor: pointer; }
+.usStress:hover, .usStress:focus-visible { background: var(--panel-2); }
+.usStress + .usAdd { margin-left: 0; }
+.us.floating .fcBtn[data-a="float"] { color: var(--accent); }
+.us.floating::after { content: ""; position: absolute; right: 4px; top: 4px; width: 5px; height: 5px; border-radius: 50%; background: var(--accent); opacity: .7; }
+.usSub { list-style: none; padding: 8px 6px 2px; color: var(--muted); font-size: 10.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
+
+/* unscheduled rows: same gear + delete buttons as scheduled events */
+.us .usAct { display: flex; }
+.us .usAct .eventAction { width: 30px; height: 30px; border-radius: 10px; }

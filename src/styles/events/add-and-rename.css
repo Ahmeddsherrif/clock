@@ -43,7 +43,7 @@
 
 /* ---------- quick add ---------- */
 .quick {
-  position: fixed; width: min(300px, calc(100vw - 16px)); padding: 12px;
+  position: fixed; width: min(var(--evPopW, 400px), calc(100vw - 16px)); padding: 12px;
   display: flex; flex-direction: column; gap: 10px;
   background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
   box-shadow: 0 12px 40px rgba(0,0,0,.6);
