@@ -43,3 +43,6 @@
 
 /* while dragging, pills follow at once (no easing) */
 body.dragging .marks .mark, body.dragging .marks .mark.drag { transition: none !important; }
+
+/* no floating tooltip while dragging events or handles */
+.dragTip, .dragTip[hidden] { display: none !important; }

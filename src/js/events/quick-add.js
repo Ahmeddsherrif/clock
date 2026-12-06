@@ -11,11 +11,12 @@ import { state } from "../store/data.js";
 import { isPlaceMode } from "../ui/add-mode.js";
 import { addPlaceAt } from "../places/places.js";
 import { toMin } from "../domain/time.js";
+import { startName, commitName } from "../core/prefix.js";
 
 export function openQuick(time, x, y) {
   if (ctxCount() >= 24) return toast("24 events is the max");
   if (qCat === null || (qCat && !state.categories.some((c) => c.id === qCat))) setQCat(state.categories.some((c) => c.id === "c-work") ? "c-work" : state.categories.length ? state.categories[0].id : "");
-  setQModel({ name: "", time, alarm: true, durationMinutes: 30, cat: qCat, reminder: false, windowMin: 60, chime: true, sound: "default", urg: false, imp: false, place: "" });
+  setQModel({ name: startName(), time, alarm: true, durationMinutes: 30, cat: qCat, reminder: false, windowMin: 60, chime: true, sound: "default", urg: false, imp: false, place: "" });
   qForm.textContent = "";
   qForm.appendChild(eventForm(qModel, { isNew: true, onChange: (f) => { if (f === "cat") setQCat(qModel.cat); } }));
   quick.hidden = false;
@@ -31,7 +32,7 @@ function commitQuick() {
   if (!m) return;
   if (!m.alarm && !(m.durationMinutes >= 1 && m.durationMinutes <= 10080)) { toast("Duration must be 1–10,080 minutes"); return; }
   const created = createLabel({
-    time: m.time || nextFive(), name: m.name.trim() || "Event", cat: m.cat || "", alarm: m.alarm, durationMinutes: m.durationMinutes,
+    time: m.time || nextFive(), name: commitName(m.name), cat: m.cat || "", alarm: m.alarm, durationMinutes: m.durationMinutes,
     reminder: m.reminder, windowMin: m.windowMin, chime: m.chime, sound: m.sound, urg: m.urg, imp: m.imp, place: m.place || "",
   });
   if (created) closeQuick();

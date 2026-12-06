@@ -1,3 +1,4 @@
+import { paintName } from "../core/prefix.js";
 import { toMin } from "../domain/time.js";
 import { eventSection, eventTimeText, eventIsPast } from "../domain/events.js";
 import { GEAR_ICON, $ } from "../core/constants.js";
@@ -53,7 +54,7 @@ export function buildAgenda() {
     li.innerHTML = `<button type="button" class="ck"></button><div class="nm"><span class="cat"></span><button type="button" class="eventName"></button><small class="st"></small></div><span class="tm"></span><button type="button" class="eventAction" data-event-settings>${GEAR_ICON}</button><button type="button" class="eventAction deleteEventAction" data-event-delete>×</button>`;
     const category = state.categories.find((c) => c.id === l.cat);
     $(".cat", li).textContent = showCategory ? (category ? category.name : "No category") : "";
-    $(".eventName", li).textContent = l.name || "Event";
+    paintName($(".eventName", li), l.name || "Event");
     $(".eventName", li).setAttribute("aria-label", `${l.name || "event"}, press Enter to rename`); $(".eventName", li).title = "Double-click to rename, or press Enter";
     $("[data-event-settings]", li).setAttribute("aria-label", `Edit settings for ${l.name || "event"}`);
     $("[data-event-delete]", li).setAttribute("aria-label", `Delete ${l.name || "event"}`);

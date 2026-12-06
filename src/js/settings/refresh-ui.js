@@ -23,6 +23,8 @@ import { renderTemplates } from "../templates/manager-views.js";
 import { renderCards } from "../unscheduled/cards-view.js";
 import { closeCardPops } from "../unscheduled/popups.js";
 import { state } from "../store/data.js";
+import { prefixParts, restylePrefixes } from "../core/prefix.js";
+import { eventsChanged } from "../store/events.js";
 
 export const applyView = () => {
   document.body.classList.toggle("simple", state.simpleView);
@@ -69,6 +71,13 @@ export function refreshUI() {
   if (typeof visReady !== "undefined" && visReady) applyVis();
 }
 
+/** Prefix style typed in Settings: saved, and every name written in the old style is rewritten in the new one, on the dial, in the lists and in the calendar */
+function restyleAfter(el, v) {
+  const old = prefixParts();
+  setP(state, el.dataset.k, v);
+  if (restylePrefixes(old, prefixParts())) { eventsChanged(); buildFace(); renderLabelList(); if (typeof renderCards === "function") renderCards(); }
+}
+
 // the segmented choices show the saved values
 export function syncPicks() {
   $$("[data-pick]").forEach((g) => g.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === getP(state, g.dataset.pick)))));
@@ -84,6 +93,7 @@ export function init() {
     else if (el.type === "range" || el.type === "number") v = Number(el.value) * (Number(el.dataset.scale) || 1);
     else v = el.value;
     if (el.dataset.k === "chime.durationSec" || el.dataset.k === "chime.volume" || el.dataset.k === "display.liveSpeed") v = Math.round(v * 100) / 100;
+    if (el.dataset.k === "display.prefixBefore" || el.dataset.k === "display.prefixAfter") { restyleAfter(el, v); save(); return; }
     setP(state, el.dataset.k, v);
     const out = $(`[data-out="${el.dataset.k}"]`);
     if (out) out.textContent = fmtOut(el.dataset.k, v);

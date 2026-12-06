@@ -18,6 +18,7 @@ import { renderAgain, renderCards } from "./cards-view.js";
 import { lastCardDrag } from "./cards-drag.js";
 import { tpop, nc, cpop, openNewCard } from "./popups.js";
 import { state } from "../store/data.js";
+import { pfxRowHTML, startPrefix, rememberPrefix, fullName } from "../core/prefix.js";
 
 // a double-click on empty space (the background itself: not the clock, a list, a panel or a card)
 const overlayOpen = () => !panel.hidden || !lwin.hidden || !twin.hidden || !wwin.hidden || !eventSettings.hidden || !quick.hidden || !evMenu.hidden || !visPop.hidden
@@ -29,19 +30,21 @@ let bgPress = null;
 function openUsInline() {
   let li = $(".usNew", usList);
   if (!li) {
-    li = mkEl("li", "usNew", '<input type="text" class="txt" maxlength="' + MAX_NAME + '" placeholder="Jot it down, set the time later" autocomplete="off" aria-label="New unscheduled event" />');
+    li = mkEl("li", "usNew", pfxRowHTML({ max: MAX_NAME, placeholder: "Jot it down, set the time later", aria: "New unscheduled event", preClass: "usPre", nmClass: "usNm" }));
     usList.prepend(li);
-    const input = $("input", li);
+    const input = $(".usNm", li), pre = $(".usPre", li); startPrefix(pre);
     const end = () => { if (li.isConnected) li.remove(); if (renderAgain) renderCards(); };
+    pre.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Enter") input.focus(); else if (e.key === "Escape") { e.preventDefault(); end(); usAddBtn.focus(); } });
+    pre.addEventListener("blur", () => { if (!input.value.trim() && document.activeElement !== input) setTimeout(() => { if (document.activeElement !== input && document.activeElement !== pre) end(); }, 120); });
     input.addEventListener("keydown", (e) => {
       e.stopPropagation();
-      if (e.key === "Enter") { e.preventDefault(); const v = input.value.trim(); if (!v) return; li.remove(); addCard({ name: v, cat: "", pos: null }); openUsInline(); }
+      if (e.key === "Enter") { e.preventDefault(); const name = fullName(pre, input, MAX_NAME); if (!name) return; rememberPrefix(pre); li.remove(); addCard({ name, cat: "", pos: null }); openUsInline(); }
       else if (e.key === "Escape") { e.preventDefault(); end(); usAddBtn.focus(); }
     });
-    input.addEventListener("blur", () => { if (!input.value.trim()) setTimeout(end, 120); });
+    input.addEventListener("blur", () => { if (!input.value.trim()) setTimeout(() => { if (document.activeElement !== pre) end(); }, 120); });
   }
   usEmpty.hidden = true;
-  $("input", li).focus();
+  $(".usNm", li).focus();
 }
 
 /** Start-up work of this module. main.js calls it once, in load order. */

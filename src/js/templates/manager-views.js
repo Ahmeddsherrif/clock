@@ -6,12 +6,15 @@ import { save } from "../sync/persistence.js";
 import { tplForDate, editingTpl } from "../schedule/day-view.js";
 import { setText } from "../sidebar/readout-and-panel.js";
 import { twin, wwin } from "../windows/window-state.js";
-import { ensureDay, redrawToday, DAY_SHORT, dayIsCustom, dayMisaligned, tplToday, tplName, fillSelect, tplQuick, tplQuickRow, wkName, tplListEl, tplBar, tplBarPick } from "./day-instances.js";
+import { confirmDialog } from "../components/confirm-dialog.js";
+import { pushUndo } from "../components/undo-bar.js";
+import { instantiateDay, todaySnap, restoreSnap, ensureDay, redrawToday, DAY_SHORT, dayIsCustom, dayMisaligned, tplToday, tplName, fillSelect, tplQuick, tplQuickRow, wkName, tplListEl, tplBar, tplBarPick } from "./day-instances.js";
 import { renderWeekPlans, renderPlanner } from "./week-planner.js";
 import { startEditTpl, copyTpl, deleteTpl } from "./actions.js";
 import { syncScrubUI } from "./time-travel.js";
 import { state } from "../store/data.js";
 import { subscribe } from "../store/bus.js";
+import { eventsChanged } from "../store/events.js";
 
 export let tplDeleting = "", wkDeleting = "";
 export let plannerOpen;
@@ -128,10 +131,22 @@ function renderWeekdayPlanner() {
     const cur = state.templates.find((t) => (t.repeatDays || []).includes(dw)), row = mkEl("label", "wwDay" + (cur ? " on" : "") + (dw === 0 || dw === 6 ? " wk" : "") + (dw === new Date().getDay() ? " today" : ""));
     const sel = mkEl("select"); sel.setAttribute("aria-label", "Template for " + DAY_SHORT[dw]);
     opts.forEach(([v, n]) => sel.append(new Option(n, v))); sel.value = cur ? cur.id : "";
-    sel.addEventListener("change", () => {
+    sel.addEventListener("change", async () => {
+      // today follows this weekday: if today has custom changes, say so before they are replaced
+      const todayKey = dayKey(new Date()), hitsToday = dw === new Date().getDay() && dayIsCustom(todayKey);
+      let replaceToday = false;
+      if (hitsToday) {
+        replaceToday = await confirmDialog({
+          title: "Replace today's custom changes?",
+          body: "Today has custom changes. Applying this weekday template replaces today's edited events with the template's. Choose Keep to change the weekday only and leave today as it is.",
+          ok: "Replace today", cancel: "Keep today",
+        });
+      }
+      const snap = replaceToday ? todaySnap() : null;
       state.templates.forEach((t) => { t.repeatDays = (t.repeatDays || []).filter((x) => x !== dw); });
       const t = state.templates.find((x) => x.id === sel.value); if (t) t.repeatDays = [...t.repeatDays, dw].sort();
-      save(); ensureDay(); redrawToday(); renderTemplates();
+      if (replaceToday) { delete state.plan.dates[todayKey]; instantiateDay(todayKey, tplForDate(new Date())); pushUndo("Today replaced by its weekday template", () => { restoreSnap(snap); save(); }); }
+      save(); ensureDay(); eventsChanged(); redrawToday(); renderTemplates();   // eventsChanged: the calendar's day dropdowns follow
     });
     const nm = mkEl("span", "wwName"); if (cur) nm.style.setProperty("--tc", tplColorOf(state.templates, cur.id)); nm.append(mkEl("i", "", DAY_SHORT[dw].slice(0, 2)), mkEl("b", "", ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][dw]), mkEl("small", "", dw === new Date().getDay() ? "Today" : cur ? "Repeats weekly" : "No template"));
     row.append(nm, sel); box.append(row);

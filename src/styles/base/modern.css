@@ -211,7 +211,7 @@
 .stAdd:focus-within { border-color: color-mix(in srgb, var(--accent) 60%, transparent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent), 0 10px 28px rgba(0, 0, 0, .3); }
 .stAddRow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .stAdd input[type=text] {
-  flex: 1 1 200px; min-width: 0; height: 46px; padding: 0 14px; font-size: 15px; font-weight: 500;
+  height: 46px; padding: 0 14px; font-size: 15px; font-weight: 500;
   border-radius: 14px; border: 1px solid var(--mx-edge); background: rgba(0, 0, 0, .35); color: var(--text);
 }
 .stAdd input[type=text]::placeholder { color: color-mix(in srgb, var(--muted) 80%, transparent); font-weight: 400; }
@@ -307,7 +307,7 @@
 /* composer: input + controls. Wide enough → one single row; narrow → input on top, controls in one row below (never wraps) */
 .stAdd { container-type: inline-size; padding: 10px; gap: 0; }
 .stAddRow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.stAddRow .stIn { flex: 1 1 100%; }
+.stAddRow .pfxRow { flex: 1 1 100%; }
 .stAddOpts { display: flex; flex: 1 1 100%; flex-wrap: nowrap; align-items: center; gap: 6px; min-width: 0; }
 .stAddOpts .stFlag, .stPickBtn { height: 34px; padding: 0 12px; border-radius: 999px; font: inherit; font-size: 12.5px; font-weight: 650; flex: none; }
 .stAddOpts .stFlag { border: 1px solid var(--mx-edge); background: rgba(255, 255, 255, .03); color: var(--muted); }
@@ -332,9 +332,9 @@
 .stPickBtn:hover { border-color: var(--mx-edge-strong); background: var(--mx-glass-2); }
 .stPickBtn[aria-expanded="true"] { border-color: color-mix(in srgb, var(--accent) 60%, transparent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent); }
 @container (min-width: 600px) {
-  .stAddRow { flex-wrap: nowrap; }
-  .stAddRow .stIn { flex: 1 1 140px; min-width: 120px; }
-  .stAddOpts { flex: none; }
+  .stAddRow { flex-wrap: wrap; }   /* chips never leave the card: when they do not fit beside the box, they drop to the next line */
+  .stAddRow .pfxRow { flex: 1 1 220px; min-width: min(220px, 100%); }
+  .stAddOpts { flex: 0 1 auto; flex-wrap: wrap; max-width: 100%; }
   .stAddOpts .stDumpBtn { margin-left: 0; }
 }
 .stAdd .stDump { flex: 1 1 100%; order: -1; }
@@ -504,3 +504,10 @@
 @media (min-width: 1200px) and (min-aspect-ratio: 1001/1000) {
   body:not(.simple):not(.nolabels) .readout > .nowNext { align-self: stretch; width: auto; flex-basis: auto; margin-left: -50px; margin-right: -2px; }
 }
+
+
+/* inbox add row: every chip stays inside the card at any width */
+.stAdd, .stAddRow, .stAddOpts { max-width: 100%; min-width: 0; }
+.stAddOpts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.stAddOpts .stPri, .stAddOpts .stFlag { flex: none; max-width: 100%; }
+.stPri { flex-wrap: wrap; border-radius: 18px; }

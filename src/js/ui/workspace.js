@@ -8,7 +8,7 @@ import { mkEl } from "../core/utils.js";
 import { openNotebook, closeNotebook, newNotebookPage } from "../unscheduled/notebook.js";
 
 /* Workspace: five pages (Now / Inbox / Notes / Review / Setup) in one bar, collapsible sidebar sections, 
-   a first-run tour, a reduced-motion switch and swipe-down to close a window on touch screens. */
+   a reduced-motion switch and swipe-down to close a window on touch screens. */
 const LS = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
 const ICON = {
   now: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
@@ -67,26 +67,6 @@ const click = (sel_) => () => { const e = $(sel_); if (e) e.click(); };
 function toggleMotion(force) {
   const on = force !== undefined ? force : !document.documentElement.classList.contains("reduceMotion");
   document.documentElement.classList.toggle("reduceMotion", on); LS.set("clock.reduceMotion", on ? "1" : "0");
-}
-
-/* ---- first-run tour ---- */
-let tourEl;
-const TOUR = [
-  ["Today", "The clock, the event happening now, and the next one. Nothing else gets in the way.", "normal"],
-  ["Planning", "Open Calendar, then pick Templates, Week or Date under Planning.", ""],
-  ["Notes", "A pen notebook like OneNote. Send a page's lines to the Inbox as cards.", "notes"],
-  ["Sidebar", "Look options are under View on the right, next to timers and settings. Press / to quick add.", ""],
-];
-function tour(i) {
-  if (!tourEl) { tourEl = mkEl("div", "tour"); tourEl.setAttribute("role", "dialog"); tourEl.setAttribute("aria-label", "Quick tour"); document.body.append(tourEl); }
-  if (i >= TOUR.length) { tourEl.hidden = true; LS.set("clock.toured", "1"); return; }
-  const [t, d, m] = TOUR[i]; tourEl.hidden = false;
-  tourEl.innerHTML = `<div class="tourCard"><small>${i + 1} / ${TOUR.length}</small><b></b><p></p><div class="tourAct"><button type="button" class="btn" data-s="skip">Skip</button><button type="button" class="btn pri" data-s="next">${i === TOUR.length - 1 ? "Done" : "Next"}</button></div><span class="tourDots">${TOUR.map((_, j) => `<i${j === i ? ' class="on"' : ""}></i>`).join("")}</span></div>`;
-  tourEl.querySelector("b").textContent = t; tourEl.querySelector("p").textContent = d;
-  rail.querySelectorAll("button").forEach((b) => b.classList.toggle("tourHi", b.dataset.m === m));
-  tourEl.querySelector('[data-s="next"]').addEventListener("click", () => tour(i + 1));
-  tourEl.querySelector('[data-s="skip"]').addEventListener("click", () => { rail.querySelectorAll("button").forEach((b) => b.classList.remove("tourHi")); tour(99); });
-  if (i === TOUR.length - 1) tourEl.querySelector('[data-s="next"]').addEventListener("click", () => rail.querySelectorAll("button").forEach((b) => b.classList.remove("tourHi")));
 }
 
 /** Start-up work of this module. main.js calls it once, in load order. */
@@ -172,5 +152,4 @@ export function init() {
     if (dy > 90 && !e.target.closest("input, select, button")) { const x = hd.querySelector(".lwClose, .stX, .calClose"); if (x) x.click(); }
   }, { passive: true });
 
-  if (!LS.get("clock.toured")) setTimeout(() => tour(0), 1200);
 }

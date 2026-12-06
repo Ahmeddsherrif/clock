@@ -75,7 +75,7 @@ export function init() {
     ],
     stopwatch: { elapsedMs: 0, startedAt: 0, originAt: 0 },
     display: {
-      digital: true, countdown: true, smoothSeconds: true, keepAwake: false, shortcuts: true,
+      digital: true, countdown: true, smoothSeconds: true, keepAwake: false, shortcuts: true, prefixBefore: "[", prefixAfter: "]",
       labelOrder: "category", hiddenCats: [], hiddenPlaces: [], priOnly: [], hiddenTimes: [], agendaCollapsed: false, gaugesCollapsed: true, vis: { alarms: true, reminders: true, eventList: true, nextEvent: true, timers: true, stopwatch: true, gauges: true, floaters: true }, looseTap: true, looseNew: "float", looseWire: "alarm", timerElapsedArc: true, fillArcs: false, insideHalf: "am", showPlaces: true, placeChip: true, placeNames: true, placeGlow: true, plannedDay: "keep", weekStart: "1", placeHatch: true, placeStrength: "medium", placeSnap: "5", amLine: "dashed", pmLine: "solid", liveMode: "duration", liveSecs: 10, liveSpeed: 1, liveStrength: "medium", livePillars: true, liveArc: true, liveList: true, showPast: false, hidePast: false, dial24: false, numbers12: false, numbers24: true, ampm24: false, pillsOnHover: false, clockSize: 0, stopwatchColor: "#7b9cff",
     },
   };

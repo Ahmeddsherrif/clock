@@ -58,6 +58,7 @@
   <link rel="stylesheet" href="src/styles/layout/areas.css" />
   <link rel="stylesheet" href="src/styles/layout/responsive-fixes.css" />
   <link rel="stylesheet" href="src/styles/base/modern.css" />
+  <link rel="stylesheet" href="src/styles/events/prefix.css" />
   <link rel="stylesheet" href="src/styles/settings/modern-settings.css" />
   <link rel="stylesheet" href="src/styles/windows/ev-marks.css" />
   <link rel="stylesheet" href="src/styles/windows/stats.css" />
@@ -451,6 +452,11 @@
       <details name="sec" class="sec" id="secGeneral">
         <summary><i class="ico b"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="3"/><path d="M6.500 10h.01M10 10h.01M14 10h.01M17.500 10h.01M8 14h8"/></svg></i><span><b>Controls &amp; device</b><small>Shortcuts, mouse, touch and screen</small></span></summary>
         <div class="body">
+        <p class="grp">Event names</p>
+        <div class="card">
+          <div class="row pfxFmt"><span>Prefix style</span><span class="pfxFmtCtl"><input type="text" class="txt" data-k="display.prefixBefore" maxlength="12" autocomplete="off" aria-label="Text before the prefix" /><b class="pfxVar" title="The prefix itself: it cannot be edited" aria-label="prefix (fixed)">prefix</b><input type="text" class="txt" data-k="display.prefixAfter" maxlength="12" autocomplete="off" aria-label="Text after the prefix" /></span></div>
+          <p class="note">The highlighted word stands for each event's prefix. Change the text around it, e.g. <b>prefix -</b> or <b>prefix/</b>. Saved and synced with your other settings; names already written are updated.</p>
+        </div>
         <p class="grp">Keyboard</p>
         <div class="card">
           <label class="row"><span>Keyboard shortcuts</span><input type="checkbox" class="sw" data-k="display.shortcuts" /></label>

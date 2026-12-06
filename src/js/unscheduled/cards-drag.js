@@ -1,3 +1,4 @@
+import { paintName } from "../core/prefix.js";
 import { fmtHM, fmt12 } from "../domain/time.js";
 import { $ } from "../core/constants.js";
 import { mkEl, clamp } from "../core/utils.js";
@@ -54,7 +55,7 @@ function cardMove(e) {
     if (d.from === "float") { d.mv = d.el; d.el.classList.add("lifting"); }
     else {
       d.mv = mkEl("div", "fc ghost lifting", `<span class="fcBar" aria-hidden="true"></span><span class="fcName"></span>`);
-      $(".fcName", d.mv).textContent = d.k.name; d.mv.style.setProperty("--c", eventColor(d.k));
+      paintName($(".fcName", d.mv), d.k.name); d.mv.style.setProperty("--c", eventColor(d.k));
       document.body.appendChild(d.mv); d.el.classList.add("dragging");
     }
     document.body.classList.add("dragCard");

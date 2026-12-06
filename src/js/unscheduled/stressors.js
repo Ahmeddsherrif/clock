@@ -1,5 +1,6 @@
 import { $, MAX_NAME } from "../core/constants.js";
 import { mkEl } from "../core/utils.js";
+import { paintName, splitPrefix, renameRow, pfxRowHTML, startPrefix, rememberPrefix, fullName } from "../core/prefix.js";
 import { fmt12, fmtHM } from "../domain/time.js";
 import { eventColor } from "../state/load-and-backups.js";
 import { save } from "../sync/persistence.js";
@@ -25,7 +26,8 @@ const GROUPS = [
   { key: "", title: "Not urgent, not important", hint: "later / maybe", color: "#6b7280" },
 ];
 let dumpEl, dumpBtn, win, listEl, input;
-let showAllNow = false, dumpMode = false;
+let showAllNow = false, dumpMode = false, pre, byName = false;
+try { byName = localStorage.getItem("clock.inboxByName") === "1"; } catch {}
 const NOW_CAP = 3;   // the "do first" group shows this many at once so the board never overwhelms
 let dragged = false;   // a press that turned into a drag is not a click on the name
 let armed = null, newUrg = false, newImp = false, newCat = "", groupBy = "urgency";   // (the grouping now follows state.display.labelOrder, the same group-by as Today)
@@ -86,7 +88,7 @@ function render() {
     li.dataset.id = k.id; li.style.setProperty("--c", eventColor(k));
     li.innerHTML = '<span class="stGrip" title="Drag onto the calendar" aria-hidden="true">⋮⋮</span><span class="stName"></span><span class="stAct"><button type="button" class="stBtn u" data-a="u" title="Urgent: has a deadline soon">Urgent</button><button type="button" class="stBtn i" data-a="i" title="Important: matters for your goals">Important</button><button type="button" class="stBtn" data-a="est" title="How long will it take? (click to change)"></button><button type="button" class="stBtn" data-a="time" title="Pick a time">🕒</button><button type="button" class="stBtn" data-a="gear" title="Settings" aria-label="Settings">⚙</button><button type="button" class="stBtn del" data-a="del" title="Delete">✕</button></span>';
     const nm = $(".stName", li);
-    nm.textContent = k.name;
+    paintName(nm, k.name);
     $('[data-a="u"]', li).setAttribute("aria-pressed", String(!!k.urg)); $('[data-a="i"]', li).setAttribute("aria-pressed", String(!!k.imp));
     $('[data-a="est"]', li).textContent = fmtEst(k.est); $('[data-a="est"]', li).classList.toggle("none", !k.est);
     { const cat = state.categories.find((c) => c.id === k.cat), cb = mkEl("button", "stBtn stCatBtn"); cb.type = "button"; cb.dataset.a = "cat"; cb.title = "Set the category"; cb.style.setProperty("--cc", cat ? cat.color : state.uncategorizedColor);
@@ -95,47 +97,42 @@ function render() {
       pb.innerHTML = "<i></i><span></span>"; pb.lastChild.textContent = pn || "Place"; $(".stCatBtn", li).after(pb); }
     return li;
   };
-  const sorted = [...cards], order = state.display.labelOrder;
   syncGroupChips();
-  if (order === "category") {
-    const cats = [...state.categories.map((c) => ({ id: c.id, name: c.name, color: c.color })), { id: "", name: "No category", color: state.uncategorizedColor }];
-    cats.forEach((c) => {
-      const items = sorted.filter((k) => (k.cat || "") === c.id); if (!items.length) return;
-      const h = mkEl("div", "stGroup"); h.style.setProperty("--g", c.color);
-      const mins = items.reduce((s, k) => s + (k.est || 0), 0);
-      h.innerHTML = "<b></b><small></small><em></em>"; h.children[0].textContent = c.name; h.children[2].textContent = `${items.length}${mins ? " · " + fmtEst(mins) : ""}`;
-      listEl.append(h); items.forEach((k) => listEl.append(row(k)));
-    });
-  } else if (order === "priority") {
-    GROUPS.forEach((g) => {
-      const items = sorted.filter((k) => keyOf(k) === g.key);
-      if (!items.length) return;
-      const h = mkEl("div", "stGroup"); h.style.setProperty("--g", g.color);
-      const mins = items.reduce((s, k) => s + (k.est || 0), 0);
-      h.innerHTML = "<b></b><small></small><em></em>"; h.children[0].textContent = g.title; h.children[1].textContent = g.hint; h.children[2].textContent = `${items.length}${mins ? " · " + fmtEst(mins) : ""}`;
-      listEl.append(h);
-      const capped = g.key === "ui" && !showAllNow && items.length > NOW_CAP;
-      (capped ? items.slice(0, NOW_CAP) : items).forEach((k) => listEl.append(row(k)));
-      if (g.key === "ui" && items.length > NOW_CAP) {
-        const more = mkEl("button", "stMore", capped ? `+ ${items.length - NOW_CAP} more urgent & important (hidden so it stays calm)` : "Show fewer"); more.type = "button";
-        more.addEventListener("click", () => { showAllNow = !showAllNow; render(); }); listEl.append(more);
-      }
-    });
+  groupsFor(cards).forEach((g) => {   // one renderer for every grouping: a header (title, hint, count and total size), then the rows
+    const mins = g.items.reduce((t, k) => t + (k.est || 0), 0);
+    const h = mkEl("div", "stGroup"); h.style.setProperty("--g", g.color);
+    h.innerHTML = "<b></b><small></small><em></em>"; h.children[0].textContent = g.title; h.children[1].textContent = g.hint || ""; h.children[2].textContent = `${g.items.length}${mins ? " · " + fmtEst(mins) : ""}`;
+    listEl.append(h);
+    const capped = g.cap && !showAllNow && g.items.length > g.cap;
+    (capped ? g.items.slice(0, g.cap) : g.items).forEach((k) => listEl.append(row(k)));
+    if (g.cap && g.items.length > g.cap) {
+      const more = mkEl("button", "stMore", capped ? `+ ${g.items.length - g.cap} more urgent & important (hidden so it stays calm)` : "Show fewer"); more.type = "button";
+      more.addEventListener("click", () => { showAllNow = !showAllNow; render(); }); listEl.append(more);
+    }
+  });
+}
+/** the groups of the chosen grouping, empty ones left out: [{ title, hint, color, items, cap? }] */
+function groupsFor(cards) {
+  const collator = (x, y) => x.localeCompare(y, undefined, { numeric: true, sensitivity: "base" });
+  let groups;
+  if (byName) {   // by prefix: groups A-Z, the ones without a prefix last, and A-Z inside each group
+    const by = new Map(), none = [];
+    cards.forEach((k) => { const { pre } = splitPrefix(k.name); if (!pre) none.push(k); else { const key = pre.toLowerCase(); if (!by.has(key)) by.set(key, { title: "[" + pre + "]", pre, items: [] }); by.get(key).items.push(k); } });
+    groups = [...by.values()].sort((x, y) => collator(x.pre, y.pre)).map((g) => ({ ...g, color: eventColor(g.items[0]), items: g.items.sort((x, y) => collator(splitPrefix(x.name).rest, splitPrefix(y.name).rest)) }));
+    groups.push({ title: "No prefix", color: "#6b7280", items: none.sort((x, y) => collator(x.name, y.name)) });
+  } else if (state.display.labelOrder === "category") {
+    groups = [...state.categories.map((c) => ({ id: c.id, title: c.name, color: c.color })), { id: "", title: "No category", color: state.uncategorizedColor }].map((c) => ({ ...c, items: cards.filter((k) => (k.cat || "") === c.id) }));
+  } else if (state.display.labelOrder === "priority") {
+    groups = GROUPS.map((g) => ({ ...g, cap: g.key === "ui" ? NOW_CAP : 0, items: cards.filter((k) => keyOf(k) === g.key) }));
   } else {   // by place: one group per place name, then the ones with none
-    const names = placeChoices().map((c) => c.name), seen = new Set();
-    const groups = names.map((n) => ({ name: n, color: placeColorOf(n), items: sorted.filter((k) => (k.place || "").toLowerCase() === n.toLowerCase()) }));
-    groups.push({ name: "No place", color: "#6b7280", items: sorted.filter((k) => !(k.place || "").trim()) });
-    groups.forEach((g) => {
-      if (seen.has(g.name.toLowerCase()) || !g.items.length) return; seen.add(g.name.toLowerCase());
-      const h = mkEl("div", "stGroup"); h.style.setProperty("--g", g.color);
-      const mins = g.items.reduce((s, k) => s + (k.est || 0), 0);
-      h.innerHTML = "<b></b><small></small><em></em>"; h.children[0].textContent = g.name; h.children[2].textContent = `${g.items.length}${mins ? " · " + fmtEst(mins) : ""}`;
-      listEl.append(h); g.items.forEach((k) => listEl.append(row(k)));
-    });
+    const seen = new Set();
+    groups = [...placeChoices().map((c) => ({ title: c.name, color: placeColorOf(c.name), items: cards.filter((k) => (k.place || "").toLowerCase() === c.name.toLowerCase()) })), { title: "No place", color: "#6b7280", items: cards.filter((k) => !(k.place || "").trim()) }]
+      .filter((g) => !seen.has(g.title.toLowerCase()) && seen.add(g.title.toLowerCase()));
   }
+  return groups.filter((g) => g.items.length);
 }
 let grpSeg;
-function syncGroupChips() { if (grpSeg) [...grpSeg.children].forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.o === (state.display.labelOrder === "time" ? "place" : state.display.labelOrder)))); }
+function syncGroupChips() { if (grpSeg) [...grpSeg.children].forEach((b) => b.setAttribute("aria-pressed", String(byName ? b.dataset.o === "name" : b.dataset.o === (state.display.labelOrder === "time" ? "place" : state.display.labelOrder)))); }
 /* what the next new item gets: the flags and category picked in the composer (kept after each add) */
 function applyNew(k) { k.urg = newUrg; k.imp = newImp; if (newCat && state.categories.some((c) => c.id === newCat)) k.cat = newCat; }
 function resetNew() {
@@ -178,7 +175,7 @@ function toggleNewCatMenu(anchor) {
   const r = anchor.getBoundingClientRect(); m.style.left = Math.max(8, Math.min(innerWidth - m.offsetWidth - 8, r.left)) + "px"; m.style.top = Math.max(8, Math.min(innerHeight - m.offsetHeight - 8, r.bottom + 6)) + "px";
 }
 function toggleDump(on) {
-  dumpMode = on; dumpEl.hidden = !on; input.hidden = on; dumpBtn.textContent = on ? "Single line" : "Brain dump";
+  dumpMode = on; dumpEl.hidden = !on; input.closest(".pfxRow").hidden = on; dumpBtn.textContent = on ? "Single line" : "Brain dump";
   if (on) dumpEl.focus(); else input.focus();
 }
 function dumpAll() {
@@ -189,7 +186,8 @@ function dumpAll() {
 
 function addFromInput() {
   const name = input.value.trim(); if (!name) return;
-  const k = addCard({ name: name.slice(0, MAX_NAME) });
+  rememberPrefix(pre);
+  const k = addCard({ name: fullName(pre, input, MAX_NAME) });
   if (!k) return;
   applyNew(k); save(); resetNew();
   input.value = ""; render(); input.focus();
@@ -200,13 +198,14 @@ export function openStressors() { openCalendar("calendar"); showInboxPanel(); re
 export function init() {
   win = mkEl("section", "stDock");
   win.id = "stDock"; win.setAttribute("aria-label", "Unscheduled");
-  win.innerHTML = `<div class="stLeft"><div class="stAdd"><div class="stAddRow"><input type="text" class="stIn" maxlength="${MAX_NAME}" placeholder="What is on your mind? Type it, Enter" autocomplete="off" aria-label="New inbox item"><textarea class="stDump" rows="5" hidden placeholder="Dump everything on your mind, one per line. Sort it afterwards." aria-label="Brain dump"></textarea><div class="stAddOpts"><button type="button" class="stFlag u" aria-pressed="false" title="Has a deadline soon (Alt+U)">Urgent</button><button type="button" class="stFlag i" aria-pressed="false" title="Matters for your goals (Alt+I)">Important</button><button type="button" class="stPickBtn" aria-haspopup="menu" aria-expanded="false" title="Category for the new item, and which categories to show"><i></i><span>Category</span><em></em><svg class="stCaret" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><button type="button" class="stFlag stDumpBtn" title="Add many items at once">Brain dump</button><button type="button" class="stFlag stDumpGo" hidden>Add all</button></div></div></div><div class="stList"></div></div>`;
-  listEl = $(".stList", win); input = $(".stIn", win);
+  win.innerHTML = `<div class="stLeft"><div class="stAdd"><div class="stAddRow">${pfxRowHTML({ max: MAX_NAME, placeholder: "What is on your mind? Type it, Enter", aria: "New inbox item", preClass: "stPre", nmClass: "stIn" })}<textarea class="stDump" rows="5" hidden placeholder="Dump everything on your mind, one per line. Sort it afterwards." aria-label="Brain dump"></textarea><div class="stAddOpts"><button type="button" class="stFlag u" aria-pressed="false" title="Has a deadline soon (Alt+U)">Urgent</button><button type="button" class="stFlag i" aria-pressed="false" title="Matters for your goals (Alt+I)">Important</button><button type="button" class="stPickBtn" aria-haspopup="menu" aria-expanded="false" title="Category for the new item, and which categories to show"><i></i><span>Category</span><em></em><svg class="stCaret" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><button type="button" class="stFlag stDumpBtn" title="Add many items at once">Brain dump</button><button type="button" class="stFlag stDumpGo" hidden>Add all</button></div></div></div><div class="stList"></div></div>`;
+  listEl = $(".stList", win); input = $(".stIn", win); pre = $(".stPre", win); startPrefix(pre);
+  pre.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Escape") pre.blur(); });
   // group chips: the same Category / Priority / Place chips as Today (they share state.display.labelOrder)
   grpSeg = mkEl("div", "agSeg stGroupSeg"); grpSeg.setAttribute("role", "group"); grpSeg.setAttribute("aria-label", "Group unscheduled by");
-  grpSeg.innerHTML = '<button type="button" data-o="category">Category</button><button type="button" data-o="priority">Priority</button><button type="button" data-o="place">Place</button>';
-  grpSeg.style.gridTemplateColumns = "repeat(3, 1fr)";
-  grpSeg.addEventListener("click", (e) => { const b = e.target.closest("button[data-o]"); if (!b) return; const sel = $("#labelOrder"); sel.value = b.dataset.o; sel.dispatchEvent(new Event("change", { bubbles: true })); syncGroupChips(); render(); });
+  grpSeg.innerHTML = '<button type="button" data-o="category">Category</button><button type="button" data-o="priority">Priority</button><button type="button" data-o="place">Place</button><button type="button" data-o="name">Prefix</button>';
+  grpSeg.style.gridTemplateColumns = "repeat(4, 1fr)";
+  grpSeg.addEventListener("click", (e) => { const b = e.target.closest("button[data-o]"); if (!b) return; byName = b.dataset.o === "name"; try { localStorage.setItem("clock.inboxByName", byName ? "1" : "0"); } catch {} if (byName) { syncGroupChips(); render(); return; } const sel = $("#labelOrder"); sel.value = b.dataset.o; sel.dispatchEvent(new Event("change", { bubbles: true })); syncGroupChips(); render(); });
   $(".stLeft", win).insertBefore(mkEl("div", "agBar stGroupBar"), listEl); $(".stGroupBar", win).append(grpSeg); syncGroupChips();
   document.addEventListener("filter-changed", () => { renderCards(); render(); });
   document.addEventListener("pointerdown", (e) => { if (catMenu && !catMenu.contains(e.target) && !e.target.closest(".stCatBtn, .stPickBtn")) closeCatMenu(); }, true);
@@ -236,11 +235,11 @@ export function init() {
     save(); renderCards(); render();
   });
   const rename = (nm, k) => {   // click the name: rename in place
-    const inp = mkEl("input", "stRen"); inp.value = k.name; inp.maxLength = MAX_NAME; inp.style.cssText = "width:100%;box-sizing:border-box;background:var(--panel-2);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:3px 6px;font:inherit";
-    nm.textContent = ""; nm.append(inp); inp.focus(); inp.select();
-    let done = false; const fin = (ok) => { if (done) return; done = true; const v = inp.value.trim().slice(0, MAX_NAME); if (ok && v) { k.name = v; save(); } renderCards(); render(); };
+    const rr = renameRow(k.name, MAX_NAME, "stRen"), inp = rr.row;
+    nm.textContent = ""; nm.append(inp); rr.nm.focus(); rr.nm.select();
+    let done = false; const fin = (ok) => { if (done) return; done = true; const v = rr.value().slice(0, MAX_NAME); if (ok && v) { k.name = v; save(); } renderCards(); render(); };
     inp.addEventListener("keydown", (ev) => { ev.stopPropagation(); if (ev.key === "Enter") fin(true); else if (ev.key === "Escape") fin(false); });
-    inp.addEventListener("blur", () => fin(true));
+    inp.addEventListener("focusout", (ev) => { if (!rr.inRow(ev)) fin(true); });
   };
   // dragging works with a finger, a pen or a mouse: grab the handle (a mouse can grab the whole card), move over the timeline, let go
   listEl.addEventListener("pointerdown", (e) => {

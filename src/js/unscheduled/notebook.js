@@ -33,7 +33,7 @@ let meta = { notebooks: [], sections: [], pages: [], templates: [], nb: "", sec:
 let menuParent = null, win, stage, hlCv, inkCv, selCv, menuEl, zlabel, gridEl, chipsEl, searchEl, selBarEl, dotEl, nameEl, catEl, slotsEl, drawT = 0, filt = "inbox", query = "", pens = [], penI = 0;
 let secsEl, bgCv, pgListEl, allSec = false, sortBy = (() => { try { return localStorage.getItem("nb.sort") || "mod"; } catch { return "mod"; } })();
 let tool = "pen", color = INKS.dark[0], width = 3, si = 4, scale = 1, dpr = 1, vx = -60, vy = -60, W = 0, H = 0;
-let penSeen = false, fingerDraws = false, cur = null, pan = null, spaceDown = false, ops = [], redo = [], sel = [], saveT = 0, syncT = 0, rafT = 0;
+let penSeen = (() => { try { return localStorage.getItem("nb.penSeen") === "1"; } catch { return false; } })(), lastPen = 0, fingerDraws = false, cur = null, pan = null, spaceDown = false, ops = [], redo = [], sel = [], saveT = 0, syncT = 0, rafT = 0;
 const pointers = new Map();   // pointers currently down on the canvas: id -> type
 const persistMeta = (quiet) => { kvSet("meta", meta); if (!quiet) notesChanged(); };
 
@@ -165,6 +165,10 @@ const inside = (poly, x, y) => { let r = false; for (let i = 0, j = poly.length 
 
 /* ---- pointer input ---- */
 let rc = null;
+/* palm rejection: while the pen is down, hovering, or was just lifted (and for a big flat contact), touches are ignored: no drawing, no scrolling, no pinch */
+const penNow = () => [...pointers.values()].includes("pen") || performance.now() - lastPen < 700;
+const isPalm = (e) => e.pointerType === "touch" && ((e.width > 40 && e.height > 40) || (e.radiusX || 0) > 28);
+const penTick = (e) => { if (e.pointerType === "pen") lastPen = performance.now(); };
 const logical = (e) => { const r = rc || (rc = inkCv.getBoundingClientRect()); return [Math.round(((e.clientX - r.left) / scale + vx) * 10) / 10, Math.round(((e.clientY - r.top) / scale + vy) * 10) / 10, e.pointerType === "pen" ? Math.round((e.pressure || 0.5) * 100) / 100 : 0.5]; };
 function eraseAt(x, y) {
   const r = (12 + width * 2) / scale, gone = [];
@@ -176,11 +180,13 @@ function eraseAt(x, y) {
 const shift = (list, dx, dy) => list.forEach((s) => { s.pts.forEach((p) => { p[0] = Math.round((p[0] + dx) * 10) / 10; p[1] = Math.round((p[1] + dy) * 10) / 10; }); boxes.delete(s); });
 function down(e) {
   rc = null;
+  if (e.pointerType === "touch" && (penNow() || isPalm(e))) { e.preventDefault(); return; }   // a palm or resting finger next to the pen
   if (e.isPrimary) pointers.forEach((type, id) => { if (type === e.pointerType) pointers.delete(id); });   // a new primary pointer means older ones of its type are gone, even if their "up" never arrived
   if (cur && (cur.id === e.pointerId || !pointers.has(cur.id))) up({ pointerId: cur.id });
   if (pan && (pan.id === e.pointerId || !pointers.has(pan.id))) up({ pointerId: pan.id });
+  penTick(e);
   if (e.pointerType === "pen") {   // the pen wins over a resting palm or finger
-    penSeen = true;
+    penSeen = true; try { localStorage.setItem("nb.penSeen", "1"); } catch {}
     if (cur && pointers.get(cur.id) === "touch") { cur = null; setDrawing(false); redrawAll(); }
     if (pan && pointers.get(pan.id) === "touch") { pan = null; stage.classList.remove("panning"); }
   }
@@ -212,6 +218,9 @@ function down(e) {
   seg((hl ? hlCv : inkCv).getContext("2d"), cur.s, 0);
 }
 function move(e) {
+  penTick(e);
+  if (pan && pointers.get(pan.id) === "touch" && (penNow() || isPalm(e))) { pan = null; stage.classList.remove("panning"); return; }
+  if (e.pointerType === "touch" && (!cur || e.pointerId !== cur.id) && !(pan && e.pointerId === pan.id)) return;
   if (pan && e.pointerId === pan.id) { vx -= (e.clientX - pan.x) / scale; vy -= (e.clientY - pan.y) / scale; pan.x = e.clientX; pan.y = e.clientY; redrawSoon(); return; }
   if (!cur || e.pointerId !== cur.id) return;
   const list = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
@@ -225,6 +234,7 @@ function move(e) {
   });
 }
 function up(e) {
+  if (pointers.get(e.pointerId) === "pen") lastPen = performance.now();
   pointers.delete(e.pointerId);
   if (pan && e.pointerId === pan.id) { pan = null; stage.classList.remove("panning"); return; }
   if (!cur || e.pointerId !== cur.id) return;
@@ -755,7 +765,8 @@ export function init() {
   hlCv.getContext("2d", { desynchronized: true }); inkCv.getContext("2d", { desynchronized: true });
   uiBuilt = true; scale = SCALES[si]; tool = pens[0].k; color = pens[0].c; width = pens[0].w;
   inkCv.addEventListener("pointerdown", down); inkCv.addEventListener("pointermove", move); inkCv.addEventListener("pointerup", up); inkCv.addEventListener("pointercancel", up); inkCv.addEventListener("lostpointercapture", up); addEventListener("pointerup", up); addEventListener("pointercancel", up); inkCv.addEventListener("contextmenu", (e) => e.preventDefault());
-  onPinch(stage, (d, y) => setScale(si + d, null, y));
+  onPinch(stage, (d, y) => setScale(si + d, null, y), penNow);
+  ["pointerover", "pointerenter"].forEach((t) => inkCv.addEventListener(t, penTick));
   stage.addEventListener("wheel", (e) => {
     e.preventDefault();
     if (e.ctrlKey || e.metaKey) setScale(si + (e.deltaY < 0 ? 1 : -1), e.clientX, e.clientY);

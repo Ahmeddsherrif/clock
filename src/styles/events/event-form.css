@@ -1,7 +1,7 @@
 /* one form for adding and for editing an event: same fields, same order, same look */
 .evField { display: flex; min-width: 0; flex-direction: column; gap: 4px; color: color-mix(in srgb, var(--text) 82%, transparent); font-size: 12px; }
 .evField[hidden], .evCheck[hidden] { display: none; }
-.evField input:not([type="checkbox"]) { width: 100%; min-width: 0; min-height: 36px; }
+.evField input:not([type="checkbox"], .pfxIn) { width: 100%; min-width: 0; min-height: 36px; }
 .evGrid { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; align-items: end; }
 .evGrid .t12 { flex-wrap: nowrap; }
 .evCheck { display: flex; align-items: center; gap: 8px; min-height: 28px; color: var(--text); font-size: 13px; }

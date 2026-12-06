@@ -1,0 +1,42 @@
+/* ================= prefix: one look for every block that adds or edits an event ================= */
+/* the row: [ prefix | name ]; the prefix box grows with its text (field-sizing) up to 55% of the row. Both boxes are white while you type;
+   once the prefix is shown on an event (.evPrefix) it takes the category colour. */
+.pfxRow { display: flex; gap: 6px; min-width: 0; }
+.pfxRow[hidden] { display: none; }
+.pfxIn, .pfxNm { color: #fff; }
+/* "input.txt" (the settings default: flex 1) would split the row 50/50, so these are written to win over it */
+.pfxRow input.pfxIn { flex: 0 1 auto; field-sizing: content; width: auto; min-width: 84px; max-width: 42%; text-align: center; font-weight: 700; }
+.pfxRow input.pfxNm { flex: 1 1 0; min-width: 8ch; }
+.pfxIn::placeholder, .pfxNm::placeholder { color: rgba(255,255,255,.45); }
+@supports not (field-sizing: content) { .pfxRow input.pfxIn { width: 120px; } }
+/* in-place rename (pill, floating card, list): the same two white boxes, flat */
+div.renRow { display: flex; flex-flow: row nowrap; align-items: baseline; gap: 3px; min-width: 0; border: 0 !important; }
+.renRow input.ren { color: #fff; background: transparent; border: 0; border-bottom: 1px solid var(--c, rgba(255,255,255,.5)); padding: 2px 3px; font: inherit; min-width: 0; }
+.renRow input.pfxIn { flex: 0 1 auto; min-width: 5ch; max-width: 45%; field-sizing: content; text-align: left; font-weight: 800; }
+.renRow input.pfxNm { flex: 1 1 8ch; font-weight: inherit; }
+/* the pills give every ".ren" an order (.mark .ren { order: 2 }), which pushed the grip in front of the prefix: inside the row the order is the DOM order */
+.mark .renRow .ren, .mark .renRow .pfxGrip { order: 0; }
+.renRow .pfxGrip { margin: 0 -2px; align-self: stretch; min-height: 1.3em; }
+.renRow .pfxGrip::before { background: rgba(255,255,255,.4); top: 15%; bottom: 15%; }
+.fc:has(.renRow) { max-width: min(560px, 92vw); }   /* a floating card being renamed may grow */
+.renRow.fcRen, .renRow.stRen { width: 100%; padding: 0; }
+.renRow.fcRen { min-width: 180px; }
+/* the tag shown on an event: bold, exactly the category colour, like the checkbox ring and the "in 4h" text (--c) */
+/* names are shown in full, prefix included: no "…" and no line limit on pills and floating cards (long words wrap) */
+.evPrefix { color: var(--c, #7b9cff); font-weight: 800; font-style: normal; overflow-wrap: anywhere; display: inline; }
+.mark.clamp span, .mark.clamp.oneline span { display: block; -webkit-line-clamp: unset; line-clamp: unset; overflow: visible; white-space: normal; text-overflow: clip; overflow-wrap: anywhere; }
+.fcName { display: block; -webkit-line-clamp: unset; line-clamp: unset; overflow: visible; overflow-wrap: anywhere; }
+/* Settings > Prefix style: the word "prefix" is a fixed, highlighted variable between two editable boxes */
+.pfxFmtCtl { display: inline-flex; align-items: center; gap: 4px; }
+.pfxFmtCtl input.txt { width: 5.5em; text-align: center; }
+.pfxVar { padding: 3px 9px; border-radius: 7px; background: rgba(123,156,255,.2); color: #9db4ff; font-weight: 800; user-select: none; cursor: default; }
+
+/* the grip between prefix and name: drag to resize, click to fold the prefix to the left */
+.pfxGrip { flex: none; align-self: stretch; width: 10px; margin: 0 -3px; border-radius: 6px; cursor: col-resize; touch-action: none; position: relative; }
+.pfxGrip::before { content: ""; position: absolute; left: 50%; top: 22%; bottom: 22%; width: 3px; margin-left: -1.5px; border-radius: 2px; background: rgba(255,255,255,.22); transition: background .12s; }
+.pfxGrip:hover::before, .pfxGrip:focus-visible::before { background: #7b9cff; }
+.pfxGrip:focus-visible { outline: 0; }
+:root.pfxSized .pfxRow input.pfxIn { field-sizing: fixed; width: var(--pfx-w); min-width: 0; max-width: calc(100% - 50px); flex: 0 1 auto; }
+:root.pfxFolded .pfxRow input.pfxIn { display: none; }
+:root.pfxFolded .pfxRow .pfxGrip { width: 10px; margin: 0; background: rgba(123,156,255,.18); }
+:root.pfxFolded .pfxRow .pfxGrip::before { top: 30%; bottom: 30%; background: #7b9cff; }

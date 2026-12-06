@@ -1,3 +1,4 @@
+import { paintName } from "../core/prefix.js";
 import { subscribe } from "../store/bus.js";
 import { eventIsPast } from "../domain/events.js";
 import { svgEl } from "../core/utils.js";
@@ -113,7 +114,7 @@ export function buildFace() {
     el.setAttribute("role", "slider");
     el.style.setProperty("--c", color);
     el.innerHTML = '<i></i><small></small><span dir="auto"></span>';
-    el.lastChild.textContent = `${l.name || "Event"}`;
+    paintName(el.lastChild, l.name || "Event");
     { const x = document.createElement("button"); x.type = "button"; x.className = "chipX"; x.setAttribute("aria-label", `Delete ${l.name || "event"}`); x.title = "Delete"; x.innerHTML = '<svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>'; x.dataset.id = l.id; el.appendChild(x); }
     marksEl.appendChild(el);
     n.pill = el;

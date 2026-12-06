@@ -149,6 +149,8 @@ export function sanitize(c) {
     countdown: bool(d.countdown, true),
     smoothSeconds: bool(d.smoothSeconds, true),
     keepAwake: bool(d.keepAwake, false),
+    prefixBefore: typeof d.prefixBefore === "string" ? d.prefixBefore.replace(/[\r\n]/g, " ").slice(0, 12) : "[",   // Prefix style: the text before and after the word "prefix" (default "[prefix]"); synced like every display setting
+    prefixAfter: typeof d.prefixAfter === "string" ? d.prefixAfter.replace(/[\r\n]/g, " ").slice(0, 12) : "]",
     shortcuts: bool(d.shortcuts, true),   // single-key shortcuts; Esc, Enter and the arrows always work
     labelOrder: ["category", "time", "priority", "place"].includes(d.labelOrder) ? d.labelOrder : D.display.labelOrder,
     // categories switched off with the eye in the Events window (""= events without a category): hidden on the dial and in the day list

@@ -81,7 +81,7 @@ body.wiring .wireSvg { display: block; }
 .us:hover .usAct, .us:focus-within .usAct { display: flex; }
 .usAct .fcBtn { width: 26px; height: 26px; }
 .usNew { padding: 2px 0; }
-.usNew .txt { width: 100%; min-height: 34px; }
+.usNew .txt { min-height: 34px; }
 .usEmpty { padding: 2px 6px 4px; color: var(--muted); font-size: 12.5px; }
 .usEmpty[hidden] { display: none; }
 .efGrp { display: flex; gap: 8px; }

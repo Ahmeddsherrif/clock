@@ -20,7 +20,7 @@
   position: absolute;
   display: inline-flex;
   align-items: center;
-  max-width: min(250px, calc(var(--size) * 0.55), calc(100vw - 16px));
+  max-width: min(520px, calc(var(--size) * 0.8), calc(100vw - 16px));
   border-radius: 999px;
   white-space: nowrap;
   transition: opacity .25s, left .15s ease-out, top .15s ease-out;

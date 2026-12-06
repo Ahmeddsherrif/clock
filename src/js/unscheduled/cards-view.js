@@ -1,3 +1,4 @@
+import { paintName, renameRow, autoGrow } from "../core/prefix.js";
 import { $, $$, MAX_NAME, GEAR_ICON } from "../core/constants.js";
 import { mkEl, clamp } from "../core/utils.js";
 import { eventColor } from "../state/load-and-backups.js";
@@ -20,7 +21,7 @@ export function renderCards() {
     const el = mkEl("div", "fc", `<span class="fcBar" aria-hidden="true"></span><span class="fcName"></span><button type="button" class="chipX" data-a="del">${CARD_ICON.x}</button>`);
     el.dataset.id = k.id; el.tabIndex = 0; el.setAttribute("role", "group");
     el.style.setProperty("--c", eventColor(k));
-    $(".fcName", el).textContent = k.name;
+    paintName($(".fcName", el), k.name);
     { const pt = priTags(k, true); if (pt) { $(".fcName", el).after(pt); el.dataset.pri = (k.urg ? "u" : "") + (k.imp ? "i" : ""); } }
     el.setAttribute("aria-label", `Unscheduled: ${k.name}. Drag onto the clock to set a time. Double-click to rename or open the gear. Press Enter to choose a time, arrow keys to move, Delete to remove.`);
     lab($('[data-a="del"]', el), "Delete");
@@ -34,7 +35,7 @@ export function renderCards() {
     const li = mkEl("li", "us" + (k.pos ? " floating" : ""), `<span class="usGrip" title="Drag onto the clock to set a time" aria-hidden="true">${CARD_ICON.grip}</span><span class="usDot" aria-hidden="true"></span><span class="usName" tabindex="0"></span><span class="usAct"><button type="button" class="eventAction" data-a="settings">${GEAR_ICON}</button><button type="button" class="eventAction deleteEventAction" data-a="del">×</button></span>`);
     li.dataset.id = k.id; li.style.setProperty("--c", eventColor(k));
     if (k.urg || k.imp) li.dataset.pri = (k.urg ? "u" : "") + (k.imp ? "i" : "");
-    const nm = $(".usName", li); nm.textContent = k.name;
+    const nm = $(".usName", li); paintName(nm, k.name);
     if (order !== "priority") { const pt = priTags(k); if (pt) nm.append(pt); }
     nm.title = "Double-click to rename";
     const cn = catName(k); if (cn) li.title = cn;
@@ -78,7 +79,7 @@ export function placeCard(el, k) {   // a card's position is the centre of the c
 /* ---- renaming in place ---- */
 export function renameCard(nameEl, k, onGear) {   // onGear: given for a floating card, which gets the same gear as an event pill
   if (nameEl.querySelector("input")) return;
-  const input = mkEl("input", "fcRen"); input.type = "text"; input.maxLength = MAX_NAME; input.value = k.name; input.setAttribute("aria-label", "Event name");
+  const rr = renameRow(k.name, MAX_NAME, "fcRen"), input = rr.row;   // prefix box + name box, both white
   nameEl.textContent = ""; nameEl.appendChild(input);
   let gear = null;
   if (onGear) {
@@ -86,24 +87,25 @@ export function renameCard(nameEl, k, onGear) {   // onGear: given for a floatin
     gear.type = "button"; lab(gear, `Edit settings for ${k.name}`);
     nameEl.after(gear);
   }
-  input.focus(); input.select();
+  if (onGear) { const card = nameEl.closest(".fc"); autoGrow(rr, { onGrow: () => card && card.isConnected && placeCard(card, k) }); }   // a floating card grows with what is typed, like a pill
+  rr.nm.focus(); rr.nm.select();
   let done = false;
   const finish = (save_) => {
     if (done) return; done = true;
-    const v = input.value.trim().slice(0, MAX_NAME);
+    const v = rr.value().slice(0, MAX_NAME);
     if (save_ && v && v !== k.name) { k.name = v; save(); }
     renderAgain = false;
     input.remove(); if (gear) gear.remove(); renderCards();
   };
   input.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Enter") { e.preventDefault(); finish(true); } else if (e.key === "Escape") { e.preventDefault(); finish(false); } });
   // moving between the name and its gear keeps the editor open; leaving both saves the name
-  input.addEventListener("blur", (e) => { if (!gear || e.relatedTarget !== gear) finish(true); });
+  input.addEventListener("focusout", (e) => { if (!rr.inRow(e) && (!gear || e.relatedTarget !== gear)) finish(true); });
   input.addEventListener("pointerdown", (e) => e.stopPropagation());
   if (!gear) return;
   const keepFocus = (e) => { e.preventDefault(); e.stopPropagation(); };   // pressing the gear neither closes the editor nor drags the card
   gear.addEventListener("pointerdown", keepFocus);
   gear.addEventListener("mousedown", keepFocus);
-  gear.addEventListener("blur", (e) => { if (e.relatedTarget !== input) finish(true); });
+  gear.addEventListener("blur", (e) => { if (!input.contains(e.relatedTarget)) finish(true); });
   gear.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Escape") { e.preventDefault(); finish(false); } });
   gear.addEventListener("click", (e) => { e.stopPropagation(); finish(true); onGear(); });
 }

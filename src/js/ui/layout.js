@@ -1,3 +1,4 @@
+import { stickyName } from "../core/prefix.js";
 import { $, $$, MAX_NAME } from "../core/constants.js";
 import { mkEl } from "../core/utils.js";
 import { toMin, fmtHM, fmt12 } from "../domain/time.js";
@@ -29,8 +30,7 @@ function bottomBar() {
   today.addEventListener("click", () => leaveWindows());
   const cal = make("cal", "Calendar", '<rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17"/>', () => { leaveWindows(); openCalendar("calendar"); });
   const stats = make("stats", "Stats", '<path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/>', () => { leaveWindows(); openCalendar("stats"); });
-  const add = make("add", "Add", '<path d="M12 5v14M5 12h14"/>', () => openQuickBox()); add.className = "railAdd"; add.title = "Quick add ( / )";
-  today.after(cal); notes.after(stats, mkEl("span", "railSep"), add);
+  today.after(cal); notes.after(stats);   // no Add button here: quick add stays on the / key
   const sync = () => {
     const page = $("#calBtn").getAttribute("aria-pressed") === "true" || modeOn("design") ? "cal" : $("#statsBtn").getAttribute("aria-pressed") === "true" ? "stats" : shown("#nbWin") ? "notes" : "now";
     const want = { cal: page === "cal", stats: page === "stats" };
@@ -73,7 +73,7 @@ function quickAdd() {
     if (e.key === "Escape") { qBox.hidden = true; return; }
     if (e.key !== "Enter") return;
     const p = parseQuick(qIn.value); if (!p.name) return;
-    const l = createLabel({ name: p.name.slice(0, MAX_NAME), time: p.time || nextFive(), alarm: !p.duration, durationMinutes: p.duration || 30, cat: "", chime: true });
+    const l = createLabel({ name: stickyName(p.name).slice(0, MAX_NAME), time: p.time || nextFive(), alarm: !p.duration, durationMinutes: p.duration || 30, cat: "", chime: true });
     if (l) { qBox.hidden = true; toast(`Added: ${describe({ ...p, name: l.name })}`); }
   });
   document.addEventListener("pointerdown", (e) => { if (!qBox.hidden && !qBox.contains(e.target) && !e.target.closest(".railAdd")) qBox.hidden = true; }, true);

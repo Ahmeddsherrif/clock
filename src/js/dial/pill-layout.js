@@ -59,7 +59,7 @@ export function placePills() {
     n.pill.setAttribute("aria-valuetext", `${l.name} at ${eventTimeText(l)}`);
     n.pill.title = `${l.name || "Event"} ${eventTimeText(l)}. Drag it round the clock to change the time. Double-click the name to rename, or anywhere else for settings.`;
     return { n, a };
-  }).filter(({ n }) => !n.pill.hidden).sort((p, q) => p.a - q.a || p.n.lane - q.n.lane);
+  }).filter(({ n }) => !n.pill.hidden && !n.pill.querySelector(".renRow, .ren")).sort((p, q) => p.a - q.a || p.n.lane - q.n.lane);
   if (!all.length || !document.body.classList.contains("hasPills")) return;
   all = groupAlarms(all);
   const items = all;
@@ -110,7 +110,9 @@ export function placePills() {
     const used = (column) => column.reduce((sum, item) => sum + item.h + gap, -gap);
     const room1 = Math.max(room, 90), base = room1 < 150 ? "stack" : "";   // a little tight: time under the name
     // [style, widest pill, most lines]: long names wrap into narrow blocks; crowding shortens them
-    const levels = [[base, 150, 6], ["compact", 150, 6], ["compact", 170, 3], ["compact", 200, 2], ["compact", 220, 1]];
+    // pillars take all the width the side offers (capped so they stay tidy), then shed lines if still crowded
+    const wide = Math.min(room1, Math.max(170, W * 0.5));
+    const levels = [[base, wide, 8], ["compact", wide, 6], ["compact", wide, 4], ["compact", wide, 3], ["compact", wide, 2], ["compact", wide, 1]];
     let right, left;
     for (const [cls, maxW, lines] of levels) {
       style(cls, Math.min(room1, maxW), lines);

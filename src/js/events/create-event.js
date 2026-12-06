@@ -1,3 +1,4 @@
+import { stickyName } from "../core/prefix.js";
 import { addEvent, dropEvent } from "../store/events.js";
 import { fmtHM, dayKey } from "../domain/time.js";
 import { clampToDay } from "../domain/events.js";
@@ -24,7 +25,7 @@ export const timeAt = (deg) => {
 
 export const ctxCount = () => state.labels.filter((l) => (l.tpl || "") === editingTpl).length;
 export function createLabel({
-  time, name = "Event", cat = "", alarm = true, durationMinutes = 30,
+  time, name = stickyName("Event"), cat = "", alarm = true, durationMinutes = 30,
   reminder = false, windowMin = 60, chime = true, sound = "default", urg = false, imp = false,
   place = "",
 }) {

@@ -33,7 +33,6 @@
 .modeRail button { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; color: var(--muted); font: inherit; font-size: var(--fs-m); font-weight: 550; cursor: pointer; touch-action: manipulation; transition: background .15s, color .15s; }
 .modeRail button:hover { color: var(--text); background: rgba(255,255,255,.06); }
 .modeRail button[aria-current="true"] { color: #fff; background: color-mix(in srgb, var(--accent) 28%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent); }
-.modeRail button.tourHi { box-shadow: 0 0 0 2px var(--accent), 0 0 18px var(--accent); }
 .idle .modeRail:not(:hover):not(:focus-within) { opacity: .35; }
 body.calOpen .calScroll, body.calOpen .stWrap { padding-bottom: 72px; }
 @media (max-width: 700px) {
@@ -49,24 +48,11 @@ body.calOpen .calScroll, body.calOpen .stWrap { padding-bottom: 72px; }
 .stTriage span { flex: 1; min-width: 0; }
 .stTriage .stBtn { color: var(--text); border-color: color-mix(in srgb, var(--accent) 60%, transparent); }
 .stDump { flex: 1 1 100%; box-sizing: border-box; background: var(--panel-2); color: var(--text); border: 1px solid var(--line); border-radius: var(--r-2); padding: 8px 10px; font: inherit; font-size: 14px; resize: vertical; }
-.stDump[hidden], .stIn[hidden], .stDumpGo[hidden] { display: none; }
+.stDump[hidden], .stDumpGo[hidden] { display: none; }
 .stDumpGo { background: color-mix(in srgb, var(--accent) 28%, transparent); border-color: var(--accent); color: #fff; }
 .stMore { align-self: flex-start; margin: 2px 0 0 8px; padding: 4px 10px; border: 1px dashed var(--line); border-radius: 999px; background: transparent; color: var(--muted); font: inherit; font-size: var(--fs-s); cursor: pointer; }
 .stMore:hover { color: var(--text); }
 @media (pointer: coarse) { .stDump { font-size: 16px; } }
-
-/* first-run tour */
-.tour { position: fixed; inset: 0; z-index: 55; display: flex; align-items: flex-end; justify-content: center; padding: 0 12px calc(92px + env(safe-area-inset-bottom)); background: rgba(0,0,0,.35); }
-.tour[hidden] { display: none; }
-.tourCard { position: relative; width: min(380px, 100%); padding: 16px 18px 14px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-3); box-shadow: var(--elev-2); }
-.tourCard small { color: var(--muted); font-size: var(--fs-s); }
-.tourCard b { display: block; margin: 2px 0 6px; font-size: var(--fs-l); }
-.tourCard p { color: var(--muted); font-size: var(--fs-m); line-height: 1.45; }
-.tourAct { display: flex; justify-content: flex-end; gap: var(--sp-2); margin-top: 12px; }
-.tourAct .btn { width: auto; min-height: 40px; margin: 0; padding: 8px 16px; }
-.tourDots { position: absolute; left: 18px; bottom: 22px; display: flex; gap: 5px; }
-.tourDots i { width: 6px; height: 6px; border-radius: 50%; background: var(--line); }
-.tourDots i.on { background: var(--accent); }
 
 /* reduced motion: a switch (command palette) on top of the system setting */
 .reduceMotion *, .reduceMotion *::before, .reduceMotion *::after { animation: none !important; transition: none !important; }

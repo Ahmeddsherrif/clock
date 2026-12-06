@@ -497,3 +497,9 @@ body.drawerLeft .agenda { z-index: 10; }
 
 /* the red "now" line always sits above every event, alarm, hovered or dragged block */
 .calNow { z-index: 5000 !important; } .calNow .calNowTime { z-index: 5001; }
+
+/* Follow: keep the red line in view */
+.calFollow { height: 30px; padding: 0 12px; margin-right: 6px; border: 1px solid var(--line); border-radius: 10px; background: transparent; color: var(--text); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.calFollow[hidden] { display: none; }
+.calFollow:hover { background: var(--panel-2); }
+.calFollow[aria-pressed="true"] { background: color-mix(in srgb, #ff4d4d 22%, transparent); border-color: #ff4d4d; color: #ff8a8a; }

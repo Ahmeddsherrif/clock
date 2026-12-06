@@ -8,15 +8,13 @@ import { pushUndo } from "../components/undo-bar.js";
 import { renderLabelList } from "../windows/events-list.js";
 import { openEventSettings } from "./event-settings.js";
 import { state } from "../store/data.js";
+import { renameRow, autoGrow } from "../core/prefix.js";
 
 /* Rename an event name in place; clock pills use a double-click. */
 export function inlineRename(host, id) {
   const l0 = state.labels.find((x) => x.id === id);
   if (!l0 || (host.nextElementSibling && host.nextElementSibling.classList.contains("ren"))) return;
-  const inp = document.createElement("input");
-  inp.type = "text"; inp.className = "ren"; inp.maxLength = MAX_NAME; inp.value = l0.name;
-  inp.size = Math.min(30, Math.max(4, l0.name.length));
-  inp.setAttribute("aria-label", "Rename event");
+  const rr = renameRow(l0.name, MAX_NAME), inp = rr.row, nmIn = rr.nm;   // two white boxes: prefix, then name
   const pill = host.closest(".mark");
   let was = pill && pill.getBoundingClientRect(), settingsBtn = null;
   host.style.display = "none";
@@ -24,7 +22,6 @@ export function inlineRename(host, id) {
   // give a long name room to edit, growing away from the dial and staying on screen
   const fit = () => {
     if (!pill.isConnected) return;
-    inp.style.width = `${Math.max(110, Math.min(240, innerWidth - 200))}px`;
     pill.style.maxWidth = "none";
     pill.style.visibility = "";
     const rc = clockEl.getBoundingClientRect(), vb = pillBounds(), w = pill.offsetWidth, h = pill.offsetHeight;
@@ -40,7 +37,7 @@ export function inlineRename(host, id) {
     settingsBtn.title = "Event settings";
     settingsBtn.setAttribute("aria-label", `Edit settings for ${l0.name || "event"}`);
     pill.appendChild(settingsBtn);
-    fit();
+    autoGrow(rr, { onGrow: () => pill.isConnected && fit() });   // the pill grows with what is typed
     // after the screen changes (rotation, on-screen keyboard) start again from the pill's new place
     setRefitRename(() => { was = pill.getBoundingClientRect(); fit(); });
   }
@@ -48,7 +45,7 @@ export function inlineRename(host, id) {
   const finish = (commit) => {
     if (done) return;
     done = true;
-    const v = inp.value.trim().slice(0, MAX_NAME);
+    const v = rr.value().slice(0, MAX_NAME);
     if (pill) setRefitRename(null);
     inp.remove(); if (settingsBtn) settingsBtn.remove(); host.style.display = "";
     if (pill) layoutLabels();
@@ -63,14 +60,13 @@ export function inlineRename(host, id) {
     if (e.key === "Enter") { e.preventDefault(); finish(true); }
     else if (e.key === "Escape") { e.preventDefault(); finish(false); }
   });
-  inp.addEventListener("input", () => { inp.size = Math.max(4, inp.value.length); });
-  // moving between the name and its gear keeps the editor open; leaving both saves the name
-  inp.addEventListener("blur", (e) => { if (!settingsBtn || e.relatedTarget !== settingsBtn) finish(true); });
+  // moving between the boxes and the gear keeps the editor open; leaving all of them saves the name
+  inp.addEventListener("focusout", (e) => { if (!rr.inRow(e) && (!settingsBtn || e.relatedTarget !== settingsBtn)) finish(true); });
   if (settingsBtn) {
     const keepFocus = (e) => e.preventDefault();          // pressing the gear must not close the editor first
     settingsBtn.addEventListener("pointerdown", keepFocus);
     settingsBtn.addEventListener("mousedown", keepFocus);
-    settingsBtn.addEventListener("blur", (e) => { if (e.relatedTarget !== inp) finish(true); });
+    settingsBtn.addEventListener("blur", (e) => { if (!inp.contains(e.relatedTarget)) finish(true); });
     settingsBtn.addEventListener("keydown", (e) => {
       e.stopPropagation();
       if (e.key === "Escape") { e.preventDefault(); finish(false); }
@@ -82,6 +78,6 @@ export function inlineRename(host, id) {
       openEventSettings(id, node && node.pill);
     });
   }
-  setTimeout(() => { inp.focus(); inp.select(); }, 0);
+  setTimeout(() => { nmIn.focus(); nmIn.select(); }, 0);
 }
 export function startPillRename(n) { inlineRename($("span", n.pill), n.l.id); }

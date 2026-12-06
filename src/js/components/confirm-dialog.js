@@ -1,5 +1,5 @@
 /** A small in-app confirm popup. confirmDialog({ title, body, ok }) resolves true (confirmed) or false (cancelled, Esc, backdrop). */
-export function confirmDialog({ title = "Are you sure?", body = "", ok = "Continue", danger = true } = {}) {
+export function confirmDialog({ title = "Are you sure?", body = "", ok = "Continue", cancel = "Cancel", danger = true } = {}) {
   return new Promise((resolve) => {
     const prev = document.activeElement;
     const wrap = document.createElement("div");
@@ -10,7 +10,7 @@ export function confirmDialog({ title = "Are you sure?", body = "", ok = "Contin
     wrap.querySelector("h3").textContent = title;
     wrap.querySelector("p").textContent = body;
     const yes = wrap.querySelector(".cfmYes"), no = wrap.querySelector(".cfmNo");
-    yes.textContent = ok; yes.classList.toggle("danger", danger);
+    yes.textContent = ok; no.textContent = cancel; yes.classList.toggle("danger", danger);
     const done = (v) => { document.removeEventListener("keydown", onKey, true); wrap.remove(); if (prev && prev.focus) prev.focus(); resolve(v); };
     const onKey = (e) => {
       if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); done(false); }

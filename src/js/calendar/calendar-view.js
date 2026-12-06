@@ -1,3 +1,4 @@
+import { paintName, stickyName } from "../core/prefix.js";
 import { setAddMode, onAddMode, mountAddSwitch } from "../ui/add-mode.js";
 import { passesFilter, mountFilter } from "../views/view-controls.js";
 import { evDot, evTime, fillTime } from "../components/ev-marks.js";
@@ -118,7 +119,8 @@ const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 let addKind = "event"; // mirrors the shared add mode   // what a click or drag on empty calendar space creates
 function setAddKind(k) { setAddMode(k); }
 onAddMode((k) => { addKind = k; closePlDlg(); if (k === "place" && state.display.showPlaces === false) { state.display.showPlaces = true; save(); refreshUI(); } if (win && !win.hidden) render(); });
-let calCat = null, win, body, titleEl, view = "week", page = "calendar", cursor = new Date(), timer = 0, busy = false;
+let calCat = null, win, body, titleEl, view = "week", page = "calendar", cursor = new Date(), timer = 0, timerS = 0, busy = false;
+let follow = (() => { try { return localStorage.getItem("clock.calFollow") === "1"; } catch { return false; } })(), followPause = 0;   // Follow: keep the red line in view; a manual scroll pauses it for 30 s
 const WEEK_START = () => Number(state.display.weekStart) || 0;   // a setting; 0 = Sunday
 const startOfDay = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
@@ -156,7 +158,7 @@ function chip(it, cls) {
   b.dataset.id = it.ev.id; b.dataset.day = it.day; if (it.tail) b.dataset.tail = "1";
   if (cls.includes("calEv")) b.append(evDot());
   if (!it.ev.allDay) lineStyle(b, toMin(it.ev.time) >= 720); else b.classList.add("ls-solid");   // solid or hashed, as set for that half of the day
-  b.append(el("b", "", it.ev.name || "Event"));
+  { const nb = el("b", ""); paintName(nb, it.ev.name || "Event"); b.append(nb); }
   if (!it.ev.allDay) b.append(evTime(toMin(it.ev.time)));
   b.title = `${it.ev.name || "Event"}${it.ev.allDay ? " · all day" : " · " + h12(toMin(it.ev.time))}`;
   return b;
@@ -184,7 +186,19 @@ function layTemplate(key, tplId) {
   instantiateDay(key, tplId || "");
 }
 /** pick a template for one day: wipe the day (its own places + dated events), then lay the template on it; later additions stay on the day, never in the template */
-function applyDayTemplate(key, tplId) {
+async function applyDayTemplate(key, tplId, date) {
+  // like Today's template picker: warn before replacing a day that has changes, and before blanking a day that has events
+  const hasItems = date ? itemsFor(date).length > 0 : true;
+  if (dayMisaligned(key, date) || (!tplId && hasItems)) {
+    const go = await confirmDialog({
+      title: tplId ? "Apply this template?" : "Clear this day?",
+      body: tplId
+        ? "This day has custom changes. Applying a template replaces its edited events with the template's. You can undo this right after."
+        : "Blank removes this day's events and places. You can undo this right after.",
+      ok: tplId ? "Apply template" : "Clear day",
+    });
+    if (!go) { render(); return; }
+  }
   const sn = daySnap(key); layTemplate(key, tplId);
   save(); eventsChanged(); refreshUI(); render();
   pushUndo(tplId ? `Day reset to ${tplName(tplId)}` : "Day cleared", () => restoreDaySnap(sn));
@@ -219,13 +233,14 @@ function grid(days) {
       const custom = dayMisaligned(k, d);   // anything added to or changed on the day after its template was laid down
       sel.append(new Option("Blank", ""), ...(state.templates || []).map((t) => new Option(t.name || "Template", t.id)));
       if (custom) { const rec = state.plan.days[k], base = rec ? rec.tpl : tplForDate(d), t = (state.templates || []).find((x) => x.id === base); sel.append(new Option((t ? t.name || "Template" : "Blank") + "*", "__custom")); }   // the day's template with * = edited
-      const cur = state.plan.dates[k], pick = cur && cur !== "none" && (state.templates || []).some((t) => t.id === cur) ? cur : "";
+      const cur = state.plan.dates[k], known = (id) => !!id && id !== "none" && (state.templates || []).some((t) => t.id === id);
+      const auto = !cur ? tplForDate(d) : "", pick = known(cur) ? cur : known(auto) ? auto : "";   // a day with no pick shows the template its weekday gives it
       sel.value = custom ? "__custom" : pick;
       { const shown = sel.options[sel.selectedIndex]; sel.title = (shown ? shown.text : "Blank") + " · template for this day (choosing one clears the day)"; }   // long names are cut in the pill: the full one is in the tooltip
       const tc = tplColorOf(state.templates || [], pick || tplForDate(d)); if (tc) sel.style.setProperty("--tc", tc);
       sel.classList.toggle("custom", custom); sel.classList.toggle("picked", !custom && !!sel.value);
       sel.addEventListener("click", (e) => e.stopPropagation());
-      sel.addEventListener("change", () => { if (sel.value === "__custom") return; applyDayTemplate(k, sel.value); });
+      sel.addEventListener("change", () => { if (sel.value === "__custom") return; applyDayTemplate(k, sel.value, d); });
       const row = el("div", "calTplRow"); row.append(sel); if (tc) row.style.setProperty("--tc", tc);
       { const rec0 = state.plan.days[k], drift = !!rec0 && rec0.tpl !== tplForDate(d); if (custom) { const rb = el("button", "calTplBtn"); rb.innerHTML = RESET_SVG; rb.type = "button"; rb.title = "Reset this day to its template"; rb.setAttribute("aria-label", "Reset day to template"); rb.addEventListener("click", (e) => { e.stopPropagation(); resetDay(k, d); }); row.append(rb); } }
       { const pk = el("button", "calTplBtn calPeekBtn"); pk.type = "button"; pk.title = "Hold to see this day's plain template"; pk.setAttribute("aria-label", "Hold to compare with the template"); pk.innerHTML = PEEK_SVG;
@@ -527,32 +542,47 @@ function render() {
   NARROW.addEventListener("change", () => { win.classList.remove("sideOpen"); if (!win.hidden) render(); });
   win.querySelectorAll(".calPage button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.p === page)));
   if (scroller) {
-    scroller.scrollTop = focusMin != null ? Math.max(0, (focusMin / 60) * HOUR - scroller.clientHeight / 2) : keepTop != null ? keepTop : Math.max(0, (new Date().getHours() - 1) * HOUR);
+    const nowPx = ((new Date().getHours() * 60 + new Date().getMinutes()) / 60) * HOUR;
+    if (follow && focusMin == null && page === "calendar" && body.querySelector(`.calCol[data-day="${dayKey(new Date())}"]`)) scroller.scrollTop = Math.max(0, nowPx - scroller.clientHeight * 0.4);
+    else scroller.scrollTop = focusMin != null ? Math.max(0, (focusMin / 60) * HOUR - scroller.clientHeight / 2) : keepTop != null ? keepTop : Math.max(0, (new Date().getHours() - 1) * HOUR);
     focusMin = null;
   }
+  { const fb = win.querySelector(".calFollow"); fb.hidden = page !== "calendar" || view === "month"; fb.setAttribute("aria-pressed", String(follow)); }
   { const zb = win.querySelector(".calZoom"); zb.hidden = page !== "calendar" || view === "month"; zb.querySelector("output").textContent = `${SNAP} min`; zb.querySelector("[data-z='-1']").disabled = zoomI === 0; zb.querySelector("[data-z='1']").disabled = zoomI === ZOOMS.length - 1; }
   tick();
 }
 function tick() {   // the red "now" line, in today's column
   if (win.hidden || busy) return;
-  body.querySelectorAll(".calNow").forEach((n) => n.remove());
   const now0 = new Date(), dd = state.display;
   body.querySelectorAll(".calEv").forEach((b) => {   // "happening now" glow follows the same settings as the clock
     const ev = state.labels.find((x) => x.id === b.dataset.id);
     b.classList.toggle("live", !!ev && !b.dataset.tail && b.dataset.day === dayKey(now0) && dd.liveArc !== false && liveWanted(ev, now0));
   });
   const col = body.querySelector(`.calCol[data-day="${dayKey(new Date())}"]`);
+  body.querySelectorAll(".calNow").forEach((n) => { if (!col || n.parentNode !== col) n.remove(); });
+  if (!col && follow && view !== "month" && page === "calendar" && performance.now() >= followPause) { cursor = new Date(); render(); return; }   // a new day began: follow it
   if (!col) return;
-  const n = new Date(), line = el("div", "calNow"); line.style.top = ((n.getHours() * 60 + n.getMinutes()) / 60) * HOUR + "px";
-  line.append(el("span", "calNowTime", h12(n.getHours() * 60 + n.getMinutes())));
-  col.append(line);
+  if (!col.querySelector(".calNow")) { const line = el("div", "calNow"); line.append(el("span", "calNowTime", "")); col.append(line); }
+  nowMove();
+}
+/* every second: the red line glides (seconds included, no jumps per minute) and, with Follow on, the grid scrolls to keep it in view */
+function nowMove() {
+  if (win.hidden || busy) return;
+  const line = body.querySelector(".calNow"); if (!line) return;
+  const n = new Date(), mins = n.getHours() * 60 + n.getMinutes() + n.getSeconds() / 60, px = (mins / 60) * HOUR;
+  line.style.top = px + "px";
+  const lbl = line.firstChild, t = h12(n.getHours() * 60 + n.getMinutes()); if (lbl && lbl.textContent !== t) lbl.textContent = t;
+  if (!follow || page !== "calendar" || performance.now() < followPause) return;
+  const sc = body.querySelector(".calScroll"); if (!sc) return;
+  const want = Math.max(0, Math.min(sc.scrollHeight - sc.clientHeight, px - sc.clientHeight * 0.4));
+  if (Math.abs(sc.scrollTop - want) > 1.5) sc.scrollTo({ top: want, behavior: Math.abs(sc.scrollTop - want) > 200 ? "smooth" : "auto" });
 }
 function step(dir) {
   cursor = view === "month" ? new Date(cursor.getFullYear(), cursor.getMonth() + dir, 1) : addDays(cursor, dir * (view === "week" ? 7 : 1));
   render();
 }
-export function openCalendar(p) { if (p) page = p; win.hidden = false; document.body.classList.add("calOpen"); cursor = new Date(); body.textContent = ""; render(); clearInterval(timer); timer = setInterval(tick, 30000); $("#calBtn").setAttribute("aria-expanded", "true"); }
-export function closeCalendar() { if (win.hidden) return; win.hidden = true; document.body.classList.remove("calOpen"); clearInterval(timer); $("#calBtn").setAttribute("aria-expanded", "false"); $("#calBtn").setAttribute("aria-pressed", "false"); $("#statsBtn").setAttribute("aria-pressed", "false"); }
+export function openCalendar(p) { if (p) page = p; win.hidden = false; document.body.classList.add("calOpen"); cursor = new Date(); body.textContent = ""; render(); clearInterval(timer); timer = setInterval(tick, 30000); clearInterval(timerS); timerS = setInterval(nowMove, 1000); $("#calBtn").setAttribute("aria-expanded", "true"); }
+export function closeCalendar() { if (win.hidden) return; win.hidden = true; document.body.classList.remove("calOpen"); clearInterval(timer); clearInterval(timerS); $("#calBtn").setAttribute("aria-expanded", "false"); $("#calBtn").setAttribute("aria-pressed", "false"); $("#statsBtn").setAttribute("aria-pressed", "false"); }
 
 /* ---------------- dragging: move, stretch, create ---------------- */
 const snapMin = (m) => Math.round(m / SNAP) * SNAP;
@@ -565,7 +595,7 @@ function track(onMove, onUp) {
 }
 const shiftDate = (ev, days) => dayKey(addDays(dateFromKey(ev.date), days));
 const create = (day, from, len, allDay) => {
-  const l = createLabel({ time: fmtHM(Math.min(from, 1439)), name: "New event", alarm: false, durationMinutes: len, reminder: false, chime: false });
+  const l = createLabel({ time: fmtHM(Math.min(from, 1439)), name: stickyName("New event"), alarm: false, durationMinutes: len, reminder: false, chime: false });
   if (!l) return;
   l.tpl = ""; l.date = day; l.allDay = !!allDay; ensurePlanned(day); eventsChanged(); render();
   const b = body.querySelector(`[data-id="${l.id}"]`); openEventSettings(l.id, b || body);
@@ -704,7 +734,7 @@ function openMenu(e, ev) {
 /** Start-up work of this module. main.js calls it once, in load order. */
 export function init() {
   win = document.createElement("section"); win.id = "calWin"; win.className = "calWin"; win.hidden = true; win.setAttribute("aria-label", "Calendar");
-  win.innerHTML = `<div class="calBar"><button type="button" class="calSideBtn"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>Unscheduled</span></button><div class="calNavGroup" role="group" aria-label="Move through time"><button type="button" class="calNav" data-d="-1" aria-label="Previous">‹</button><button type="button" class="calToday">Today</button><button type="button" class="calNav" data-d="1" aria-label="Next">›</button></div><h2 class="calTitle"></h2><input type="date" class="calJump" aria-label="Jump to a date" title="Jump to a date"><button type="button" class="calFilter" hidden></button><span class="calSpace"></span><div class="calAdd"></div><span class="calMenuSel calAddSel"><select aria-label="Add"><option value="event">+ Event</option><option value="place">+ Place</option></select></span><span class="calMenuSel calViewSel"><select aria-label="View"><option value="day">Day</option><option value="week">Week</option><option value="month">Month</option></select></span><div class="calZoom" role="group" aria-label="Zoom"><button type="button" data-z="-1" aria-label="Zoom out" title="Zoom out (-)">−</button><output title="Minutes per step">15 min</output><button type="button" data-z="1" aria-label="Zoom in" title="Zoom in (+): down to 5-minute steps">+</button><button type="button" data-fit="1" aria-label="Fit the day" title="Fit the day to the screen" style="font-size:12px;width:auto;padding:0 8px">Fit</button></div><div class="calView seg2" role="group" aria-label="View"><button type="button" data-v="day">Day</button><button type="button" data-v="week">Week</button><button type="button" data-v="month">Month</button></div><button type="button" class="calClose" aria-label="Close calendar">✕</button></div><div class="calLayout"><aside class="calSide" aria-label="Unscheduled"></aside><div class="calBody"></div></div>`;
+  win.innerHTML = `<div class="calBar"><button type="button" class="calSideBtn"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>Unscheduled</span></button><div class="calNavGroup" role="group" aria-label="Move through time"><button type="button" class="calNav" data-d="-1" aria-label="Previous">‹</button><button type="button" class="calToday">Today</button><button type="button" class="calNav" data-d="1" aria-label="Next">›</button></div><h2 class="calTitle"></h2><input type="date" class="calJump" aria-label="Jump to a date" title="Jump to a date"><button type="button" class="calFilter" hidden></button><span class="calSpace"></span><div class="calAdd"></div><span class="calMenuSel calAddSel"><select aria-label="Add"><option value="event">+ Event</option><option value="place">+ Place</option></select></span><span class="calMenuSel calViewSel"><select aria-label="View"><option value="day">Day</option><option value="week">Week</option><option value="month">Month</option></select></span><div class="calZoom" role="group" aria-label="Zoom"><button type="button" data-z="-1" aria-label="Zoom out" title="Zoom out (-)">−</button><output title="Minutes per step">15 min</output><button type="button" data-z="1" aria-label="Zoom in" title="Zoom in (+): down to 5-minute steps">+</button><button type="button" data-fit="1" aria-label="Fit the day" title="Fit the day to the screen" style="font-size:12px;width:auto;padding:0 8px">Fit</button></div><button type="button" class="calFollow" aria-pressed="false" title="Follow: keep the red line in view (pauses 30 s after you scroll)">Follow</button><div class="calView seg2" role="group" aria-label="View"><button type="button" data-v="day">Day</button><button type="button" data-v="week">Week</button><button type="button" data-v="month">Month</button></div><button type="button" class="calClose" aria-label="Close calendar">✕</button></div><div class="calLayout"><aside class="calSide" aria-label="Unscheduled"></aside><div class="calBody"></div></div>`;
   document.body.append(win);
   mountAddSwitch(win.querySelector(".calAdd"));
   body = win.querySelector(".calBody"); titleEl = win.querySelector(".calTitle");
@@ -724,6 +754,12 @@ export function init() {
   win.querySelector(".calSideBtn").addEventListener("click", toggleSide);
   try { if (localStorage.getItem("clock.calSide") === "0") win.classList.add("sideHidden"); } catch {}
   win.querySelector(".calClose").addEventListener("click", closeCalendar);
+  { const fb = win.querySelector(".calFollow");
+    fb.addEventListener("click", () => {
+      follow = !follow; followPause = 0; try { localStorage.setItem("clock.calFollow", follow ? "1" : "0"); } catch {} fb.setAttribute("aria-pressed", String(follow));
+      if (follow) { if (view === "month") return; if (dayKey(cursor) !== dayKey(new Date()) || !body.querySelector(".calNow")) { cursor = new Date(); render(); } else nowMove(); }
+    });
+    ["wheel", "touchstart", "pointerdown"].forEach((t) => body.addEventListener(t, () => { followPause = performance.now() + 30000; }, { passive: true })); }
   win.querySelectorAll(".calZoom button").forEach((b) => b.addEventListener("click", () => (b.dataset.fit ? fitDay() : zoom(+b.dataset.z))));
   onPinch(body, (dir, y) => { const col = body.querySelector(".calCol"); if (page === "calendar" && col) zoom(dir, minuteAt(col, y)); });   // two fingers on a phone / iPad
   // Ctrl + wheel (or pinch on a trackpad) zooms the grid around the pointer

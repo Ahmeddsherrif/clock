@@ -1,3 +1,4 @@
+import { paintName, splitPrefix, joinPrefix, pfxRowHTML } from "../core/prefix.js";
 import { fmt12 } from "../domain/time.js";
 import { MAX_NAME, $, $$, UNCATEGORIZED_COLOR, uid, isCore, LOCK_ICON, EYE_OFF_ICON, EYE_ICON, GEAR_ICON } from "../core/constants.js";
 import { mkEl } from "../core/utils.js";
@@ -19,7 +20,7 @@ import { mountPlacePicker } from "../places/place-picker.js";
 const LENGTHS = [["Alarm", 0], ["15m", 15], ["30m", 30], ["1h", 60], ["2h", 120]];
 export function eventForm(model, { isNew = false, unscheduled = false, onChange = () => {} } = {}) {
   const d = mkEl("div", "evForm", `
-    <label class="evField"><span>Name</span><input type="text" class="txt" data-f="name" maxlength="${MAX_NAME}" placeholder="Event name" autocomplete="off" aria-label="Event name" /></label>
+    <label class="evField"><span>Name</span>${pfxRowHTML({ max: MAX_NAME, placeholder: "Event name", aria: "Event name", preAttrs: 'data-f="pre"', nmAttrs: 'data-f="name"' })}</label>
     <div class="evGrid">
       <label class="evField eventTime"><span>Time</span><div class="t12" data-f="time" aria-label="Event time"></div></label>
       <label class="evField eventDuration"><span>Minutes</span><input type="number" min="1" max="10080" data-f="durationMinutes" aria-label="Event duration in minutes" /></label>
@@ -44,6 +45,7 @@ export function eventForm(model, { isNew = false, unscheduled = false, onChange 
     const el = q(f);
     if (el.type === "checkbox") el.checked = !!model[f]; else el.value = model[f];
   });
+  { const sp = splitPrefix(model.name); q("pre").value = sp.pre; q("name").value = sp.rest; }   // the name box holds the text after [prefix]
   const presets = $(".evPresets", d);
   LENGTHS.forEach(([text, v]) => {
     const b = mkEl("button", "qc"); b.type = "button"; b.textContent = text; b.dataset.v = String(v);
@@ -73,7 +75,7 @@ export function eventForm(model, { isNew = false, unscheduled = false, onChange 
     const el = e.target, f = el.dataset.f;
     if (!f) return;
     if (el.type === "checkbox") model[f] = el.checked;
-    else if (f === "name") { const v = el.value.trim().slice(0, MAX_NAME); if (!v && !isNew) return; model.name = v; }   // settings never save an empty name
+    else if (f === "name" || f === "pre") { const v = q("name").value.trim(); if (!v && !isNew) return; model.name = joinPrefix(q("pre").value, v).slice(0, MAX_NAME); onChange("name"); return; }   // settings never save an empty name   // settings never save an empty name
     else if (f === "windowMin") { const n = Number(el.value); if (!(n >= 5)) return; model[f] = Math.min(719, Math.round(n)); }
     else if (f === "time") { if (!el.value) return; model.time = el.value; }
     else if (f === "durationMinutes") {
@@ -88,7 +90,7 @@ export function eventForm(model, { isNew = false, unscheduled = false, onChange 
     onChange(f);
   });
   d.addEventListener("change", (e) => {   // an emptied name goes back to the saved one
-    if (e.target.dataset.f === "name" && !isNew) e.target.value = model.name;
+    if (e.target.dataset.f === "name" && !isNew) e.target.value = splitPrefix(model.name).rest;
   });
   const placeOff = () => (unscheduled ? !!model.placeOff : !!model.alarm);   // an alarm is a moment, and a place is at least 5 minutes
   const pp = mountPlacePicker($(".evPlace", d), { get: () => model.place || "", set: (v) => { model.place = v; if (v && !unscheduled && model.alarm) { model.alarm = false; model.durationMinutes = model.durationMinutes > 0 ? model.durationMinutes : 30; q("durationMinutes").value = String(model.durationMinutes); view(); } pp.render(); onChange(v && !unscheduled ? "length" : "place"); }, off: placeOff });
@@ -163,7 +165,7 @@ export function groupEl(g) {
         ? `${labelCategory ? labelCategory.name : "No category"}`
         : "";
       row.style.setProperty("--c", eventColor(l));
-      $(".eventName", row).textContent = l.name || "Event";
+      paintName($(".eventName", row), l.name || "Event");
       $(".eventName", row).setAttribute("aria-label", `${l.name || "event"}, press Enter to rename`); $(".eventName", row).title = "Double-click to rename, or press Enter";
       $("[data-event-settings]", row).setAttribute("aria-label", `Edit settings for ${l.name || "event"}`);
       $("[data-event-delete]", row).setAttribute("aria-label", `Delete ${l.name || "event"}`);

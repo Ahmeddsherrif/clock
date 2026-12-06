@@ -10,6 +10,7 @@ import { hideEventMenu } from "../events/context-menu.js";
 import { scheduleCard, addCard } from "./cards-model.js";
 import { setRenderAgain, renderCards } from "./cards-view.js";
 import { state } from "../store/data.js";
+import { pfxRowHTML, startPrefix, rememberPrefix, fullName } from "../core/prefix.js";
 
 export let tpop;
 let tpTime;
@@ -48,13 +49,13 @@ export function openCatPop(k, anchor) {
   cpop.style.top = `${Math.max(8, Math.min(innerHeight - h - 8, r.top + r.height / 2 - h / 2))}px`;
 }
 export let nc;
-let ncInput;
+let ncInput, ncPre;
 let ncCat = "", ncAt = null;
 function closeNewCard() { if (!nc.hidden) { nc.hidden = true; ncAt = null; } }
 export function openNewCard(x, y, float) {
   closeCardPops(); hideEventMenu();
   ncAt = float ? { x, y } : null;
-  ncInput.value = "";
+  ncInput.value = ""; startPrefix(ncPre);
   nc.hidden = false;
   const w = nc.offsetWidth, h = nc.offsetHeight;
   nc.style.left = `${Math.max(8, Math.min(innerWidth - w - 8, x + 14 + w > innerWidth - 8 ? x - 14 - w : x + 14))}px`;
@@ -62,8 +63,9 @@ export function openNewCard(x, y, float) {
   ncInput.focus();
 }
 function commitNewCard() {
-  const name = ncInput.value.trim();
+  const name = fullName(ncPre, ncInput, MAX_NAME);
   if (!name) { ncInput.focus(); return; }
+  rememberPrefix(ncPre);
   const at = ncAt, k = addCard({ name, cat: ncCat, pos: at ? { x: clamp(at.x / innerWidth, 0.02, 0.98), y: clamp(at.y / innerHeight, 0.03, 0.97) } : null });
   if (k) closeNewCard();
 }
@@ -110,9 +112,9 @@ export function init() {
   nc.hidden = true;
   nc.setAttribute("role", "dialog");
   nc.setAttribute("aria-label", "New unscheduled event");
-  nc.innerHTML = '<div class="evForm"><label class="evField"><span>Needs a time later</span><input type="text" class="txt" maxlength="' + MAX_NAME + '" placeholder="What needs a time?" autocomplete="off" aria-label="Event name" /></label><div class="qCats" role="group" aria-label="Category"></div></div><div class="qAct"><span class="evHint">Enter to add</span><button type="button" class="btn" data-a="cancel">Cancel</button><button type="button" class="btn pri" data-a="add">Add</button></div>';
+  nc.innerHTML = '<div class="evForm"><label class="evField"><span>Needs a time later</span>' + pfxRowHTML({ max: MAX_NAME, placeholder: "What needs a time?", aria: "Event name", preAttrs: "data-pre", nmAttrs: "data-nm" }) + '</label><div class="qCats" role="group" aria-label="Category"></div></div><div class="qAct"><span class="evHint">Enter to add</span><button type="button" class="btn" data-a="cancel">Cancel</button><button type="button" class="btn pri" data-a="add">Add</button></div>';
   document.body.appendChild(nc);
-  ncInput = $("input", nc);
+  ncInput = $("[data-nm]", nc); ncPre = $("[data-pre]", nc); startPrefix(ncPre, ncInput);
   mountCatPicker($(".qCats", nc), { get: () => ncCat, set: (id) => { ncCat = id; }, done: () => ncInput.focus() });
   nc.addEventListener("click", (e) => { const b = e.target.closest("[data-a]"); if (!b) return; if (b.dataset.a === "add") commitNewCard(); else closeNewCard(); });
   nc.addEventListener("keydown", (e) => {
