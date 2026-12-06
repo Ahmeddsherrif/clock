@@ -6,7 +6,8 @@ import { save } from "../sync/persistence.js";
 import { refreshUI } from "../settings/refresh-ui.js";
 import { toast } from "../components/toast.js";
 import { setPanel } from "../views/settings-panel-toggle.js";
-import { arcsEl, labelNodes, pt, f2 } from "../dial/face.js";
+import { arcsEl, clockEl, labelNodes, pt, f2 } from "../dial/face.js";
+import { pillBounds } from "../dial/leader-lines.js";
 import { OUTER_R } from "../dial/lanes.js";
 import { dialMin, dialAngle } from "../dial/angles.js";
 import { dayKey } from "../domain/time.js";
@@ -14,12 +15,38 @@ import { setPlaceEnsurer } from "../store/events.js";
 import { isPlaceMode } from "../ui/add-mode.js";
 import { initT12 } from "../components/time-picker.js";
 import { closeOnEscape, closeOnOutside } from "../ui/dismiss.js";
+import { GEAR_ICON } from "../core/constants.js";
+import { pushUndo } from "../components/undo-bar.js";
+import { eventSettings, eventSettingsBody, eventSettingsTitle, eventSettingsId, setEventSettingsId, eventSettingsReturnFocus, setEventSettingsReturnFocus } from "../windows/window-state.js";
+import { placeEventSettings, closeEventSettings } from "../events/event-settings.js";
 
 /* Place arcs: where you are during a stretch of the day. A place is a coloured band on the rim that sits around the
    events of that period (soft wedge behind, solid rail with the name on top). Places repeat every day. */
 export const PLACE_COLORS = ["#7b9cff", "#5fcf9f", "#ffb454", "#ff7a90", "#c08bff", "#4fd1e0", "#e6d36a", "#9aa6b8"];
 const SVGNS = "http://www.w3.org/2000/svg";
 let layer, glowLayer, pop, chip, pq, gq = 0;
+/* Past dimming, like the event arcs: the part of a place band that has already passed is dimmed up to the hour hand, the rest stays bright.
+   Each band piece has a mask with two wedges (dim past, bright rest); updatePlaceDim moves the split as time goes. */
+let dimSegs = [];
+const DIM = .2, WEDGE_R = 80;
+const wedge = (a0, sweep) => {
+  if (!(sweep > 0.01)) return "";
+  sweep = Math.min(sweep, 359.9);
+  const [cx, cy] = pt(0, 0), [x0, y0] = pt(WEDGE_R, a0), [x1, y1] = pt(WEDGE_R, a0 + sweep);
+  return `M${f2(cx)} ${f2(cy)}L${f2(x0)} ${f2(y0)}A${WEDGE_R} ${WEDGE_R} 0 ${sweep > 180 ? 1 : 0} 1 ${f2(x1)} ${f2(y1)}Z`;
+};
+/** dim every place band up to the current time of day (minutes since midnight, fractions allowed) */
+export function updatePlaceDim(now) {
+  if (!dimSegs.length) return;
+  const nowFrac = now.getHours() * 60 + now.getMinutes() + now.getSeconds() / 60, perMin = 360 / dialMin();
+  dimSegs.forEach((s) => {
+    const pp = Math.min(Math.max(nowFrac - s.m0, 0), s.len), key = Math.round(pp * 20);
+    if (key === s.key) return;
+    s.key = key;
+    s.past.setAttribute("d", wedge(s.a, pp * perMin));
+    s.rest.setAttribute("d", wedge(s.a + pp * perMin, (s.len - pp) * perMin));
+  });
+}
 const mod = (v) => ((v % 1440) + 1440) % 1440;
 const hhmm = (m) => `${String(Math.floor(m / 60) % 24).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 const parse = (s) => { const [h, m] = String(s).split(":").map(Number); return (h * 60 + m) % 1440; };
@@ -123,7 +150,7 @@ function angleAt(e) {
   return (a + 360) % 360;
 }
 function startGesture(e, p, kind) {
-  if (!editable(p) || !isPlaceMode()) return;   // places can only be moved in Place mode
+  if (!isPlaceMode() || !editable(p)) return;   // places can only be moved / stretched in Place mode (and only places of the current day / template)
   e.preventDefault(); e.stopPropagation();
   gesture = { id: p.id, kind, a: angleAt(e), acc: 0, s0: p.start, l0: lenOf(p) };
   document.body.classList.add("placeDragging");
@@ -176,7 +203,7 @@ function fillChips(box, l, only) {
   parts.forEach((pt2) => {
     const whole = parts.length === 1 && (len <= 0.001 || pt2.to - pt2.from >= len - 0.5);
     const c = el("span", "evPl"); c.style.setProperty("--pc", pt2.p.color);
-    c.append(el("i"));
+    c.append(el("i", "plIco"));
     c.append(document.createTextNode(`${pt2.p.name}${whole || len <= 0.001 ? "" : " " + fmtC(pt2.from) + "–" + fmtC(pt2.to)}`));
     box.append(c);
   });
@@ -250,7 +277,7 @@ export function renderPlaces() {
   resolveOverlaps();
   if (!layer) { layer = svgEl("g", { class: "placeLayer" }); arcsEl.prepend(layer); }
   if (!glowLayer) { glowLayer = svgEl("g", { class: "placeGlowLayer" }); layer.after(glowLayer); }
-  layer.textContent = "";
+  layer.textContent = ""; dimSegs = [];
   const hid = state.display.hiddenPlaces || [], list = state.display.showPlaces === false ? [] : active().filter((p) => !hid.includes(p.id)), D = dialMin();
   const insidePM = state.display.insideHalf === "pm";
   const segs = list.flatMap((p) => pieces(p).map((pc, j, all) => ({ p, first: j === 0, last: j === all.length - 1, m0: pc.m0, len: pc.len, inside: pc.pm === insidePM, a: dialAngle(pc.m0), sweep: (pc.len / D) * 360, from: pc.m0 % D, to: (pc.m0 % D) + pc.len })));
@@ -264,6 +291,7 @@ export function renderPlaces() {
   // each place is as thick as its own busiest stretch needs (deeper event stacks = a thicker band), the same inside and outside
   const widthOf = new Map();
   segs.forEach((s) => widthOf.set(s.p.id, Math.min(40, Math.max(widthOf.get(s.p.id) || MIN_W, need(s.m0, s.len, s.inside)))));
+  const longest = new Map(); segs.forEach((s) => longest.set(s.p.id, Math.max(longest.get(s.p.id) || 0, s.len)));   // a place cut at noon is labelled once, on its longest stretch
   const defs = svgEl("defs"); layer.append(defs);
   segs.forEach((s, i) => {
     const { p } = s, sweep = Math.min(Math.max(s.sweep, 0.6), 359.9), large = sweep > 180 ? 1 : 0;
@@ -282,27 +310,92 @@ export function renderPlaces() {
     const bandEl = svgEl("path", { class: "placeBand", d: band, stroke: p.color });
     bandEl.style.fill = `url(#${gid})`;   // a style, because the dial's own CSS sets fill:none on every path
     bandEl.addEventListener("pointerdown", (e) => startGesture(e, p, "move"));   // the whole band is a handle
-    g.append(bandEl);
+    // band, hatching and name sit in one group whose mask dims the part that has passed
+    const vis = svgEl("g", { class: "placeVis", mask: `url(#plm${i})` });
+    const mask = svgEl("mask", { id: `plm${i}`, maskUnits: "userSpaceOnUse", x: -50, y: -50, width: 200, height: 200 });
+    const mPast = svgEl("path", { stroke: "none" }), mRest = svgEl("path", { stroke: "none" });
+    mPast.style.fill = "#fff"; mPast.style.fillOpacity = String(DIM); mRest.style.fill = "#fff";
+    mask.append(mPast, mRest); defs.append(mask);
+    dimSegs.push({ past: mPast, rest: mRest, a: s.a, m0: s.m0, len: s.len, key: null });
+    g.append(vis); vis.append(bandEl);
+    // clean contour: a hairline along the far edge of the band and a brighter, rounded track along the rim, both fading in at the ends
+    const farR = s.inside ? ri : ro;
+    vis.append(svgEl("path", { class: "placeFar", d: arcAt(farR, s.a, sweep), stroke: p.color }), svgEl("path", { class: "placeRim", d: arcAt(RIM, s.a, sweep), stroke: p.color }));
+    g.addEventListener("dblclick", (e) => { if (!editable(p)) return; e.preventDefault(); e.stopPropagation(); openPlaceSettings(p, g._anchor || g); });   // double-click a place: the same pop-up as a new place, to change it
     if (hatched) {
       const pid = `plh${i}`, sz = half === "dotted" ? 1.6 : 1.7, pat = svgEl("pattern", { id: pid, width: sz, height: sz, patternUnits: "userSpaceOnUse" });
       if (half !== "dotted") pat.setAttribute("patternTransform", "rotate(45)");
       pat.append(half === "dotted" ? svgEl("circle", { cx: .8, cy: .8, r: .32, fill: p.color, opacity: .3 }) : svgEl("rect", { x: 0, y: 0, width: .55, height: sz, fill: p.color, opacity: .22 }));
       defs.append(pat);
       const hp = svgEl("path", { class: "placeHatch", d: band, stroke: "none" });
-      hp.style.fill = `url(#${pid})`; g.append(hp);
+      hp.style.fill = `url(#${pid})`; vis.append(hp);
     }
-    // the name, along the middle of the band
+    // the label: a pill outside the arc, like an event's, joined to the band by a short leader line
     const mid = (s.a + sweep / 2) % 360;
-    if (sweep > 20 && p.name && state.display.placeNames !== false) {
-      const flip = mid > 90 && mid < 270, tid = `plp${i}`, rr = (s.inside ? Math.min(ri + 3.2, ro - 3.2) : ro - 3.2) + (flip ? 1.5 : 0);   // the inner (AM) half names sit on the band's inner side, clear of the event arcs
-      const [a0, a1] = flip ? [s.a + sweep, s.a] : [s.a, s.a + sweep];
-      const [tx0, ty0] = pt(rr, a0), [tx1, ty1] = pt(rr, a1);
-      defs.append(svgEl("path", { id: tid, d: `M${f2(tx0)} ${f2(ty0)}A${f2(rr)} ${f2(rr)} 0 ${large} ${flip ? 0 : 1} ${f2(tx1)} ${f2(ty1)}` }));
-      const t = svgEl("text", { class: "placeName", fill: "#fff" });
-      const tp = document.createElementNS(SVGNS, "textPath");
-      tp.setAttribute("href", `#${tid}`); tp.setAttribute("startOffset", "50%"); tp.setAttribute("text-anchor", "middle");
-      tp.textContent = gesture && gesture.id === p.id ? `${fmt(p.start)} – ${fmt(p.end)}` : `${p.name}`;
-      t.append(tp); g.append(t);
+    if (sweep > 6 && s.len === longest.get(p.id) && p.name && state.display.placeNames !== false) {
+      // same time + AM / PM chip (sun or moon) that an event pill carries
+      const hm = (m) => { const h = Math.floor(mod(m) / 60), mm = Math.round(mod(m) % 60) % 60; return { t: `${h % 12 || 12}:${String(mm).padStart(2, "0")}`, pm: h >= 12 }; };
+      let nm = String(p.name); if (nm.length > 14) nm = nm.slice(0, 13) + "…";
+      const T0 = hm(p.start);   // one time, the start, like an event pill
+      // the pill is sized in the same pixels as an event pill (font clamp(12px, 2.8% of the clock, 16px)), so the text matches exactly
+      const clkW = clockEl.clientWidth || 530, F = Math.min(16, Math.max(12, clkW * .028)) / (clkW / 100), AF = .72 * F, TF = .9 * F;   // name, AM/PM chip and time font sizes in dial units
+      const fam = '-apple-system, system-ui, "Segoe UI", sans-serif', apLbl = T0.pm ? "PM" : "AM";
+      const meas = (txt, font) => { const c = (meas.c = meas.c || document.createElement("canvas").getContext("2d")); c.font = font; return c.measureText(txt).width / 10; };   // text width in dial units (measured at 10x)
+      const NW = meas(nm, `600 ${F * 10}px ${fam}`) + .1, W0 = meas(T0.t, `500 ${TF * 10}px ${fam}`) + .1, AW = meas(apLbl, `700 ${AF * 10}px ${fam}`) + .1;
+      const IS = .95 * AF, CHW = (.38 + .3 + .5) * AF + IS + AW, CHH = AF * 1.25 + .12 * AF + .3;   // the chip: icon, gap, letters, padding (as .ap on an event pill)
+      const H = 2.09 * F, PAD = .78 * F, ICO = 1.2 * F, GAP = .55 * F, TG = .42 * TF;
+      const w = PAD + ICO + GAP + NW + GAP + W0 + TG + CHW + PAD;
+      const th = (mid * Math.PI) / 180, base = (s.inside ? RIM : ro) + 5 + (s.inside ? W * 0 : 0);
+      const lr = base + (w / 2) * Math.abs(Math.sin(th)) + (H / 2) * Math.abs(Math.cos(th));   // upright pill, pushed out so it never overlaps the band
+      let [lx, ly] = pt(lr, mid);
+      {   // keep the pill on screen and clear of the readout / list / buttons, like the event pills
+        const rc = clockEl.getBoundingClientRect(), sc = rc.width / 100, vb = pillBounds();
+        if (sc > 0) {
+          const cx = Math.min(Math.max(rc.left + lx * sc, vb.left + (w / 2) * sc), Math.max(vb.left + (w / 2) * sc, vb.right - (w / 2) * sc));
+          const cy = Math.min(Math.max(rc.top + ly * sc, vb.top + (H / 2) * sc), Math.max(vb.top + (H / 2) * sc, vb.bottom - (H / 2) * sc));
+          lx = (cx - rc.left) / sc; ly = (cy - rc.top) / sc;
+        }
+      }
+      const [qx, qy] = pt(s.inside ? RIM : ro, mid), lbl = svgEl("g", { class: "placeLbl", transform: `translate(${f2(lx)} ${f2(ly)})` });
+      // the pill and its line follow the AM / PM line style of events: solid, dashed (hashed) or dotted
+      const ls = (s.m0 + s.len / 2) % 1440 >= 720 ? state.display.pmLine : state.display.amLine, hashed = ls === "dashed" || ls === "dotted";
+      g.append(svgEl("line", { class: "plLead" + (hashed ? " ls-" + ls : ""), x1: f2(qx), y1: f2(qy), x2: f2(lx), y2: f2(ly), stroke: p.color }));
+      const bg = svgEl("rect", { class: "plLbBg", x: f2(-w / 2), y: -H / 2, width: f2(w), height: H, rx: H / 2 });
+      bg.style.stroke = `color-mix(in srgb, ${p.color} 72%, transparent)`;   // the event pill's outline and tinted body
+      bg.style.fill = `color-mix(in srgb, ${p.color} 22%, #111419)`;
+      if (hashed) {
+        const pid = `plb${i}`, pat = svgEl("pattern", { id: pid, width: 1.6, height: 1.6, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)" });
+        const b0 = svgEl("rect", { x: 0, y: 0, width: 1.6, height: 1.6 }), b1 = svgEl("rect", { x: 0, y: 0, width: .8, height: 1.6 });
+        b0.style.fill = `color-mix(in srgb, ${p.color} 14%, #111419)`; b1.style.fill = `color-mix(in srgb, ${p.color} 26%, #111419)`;
+        pat.append(b0, b1); defs.append(pat); bg.style.fill = `url(#${pid})`;
+      }
+      lbl.append(bg);
+      let x = -w / 2 + PAD;
+      const pin = svgEl("g", { class: "plLbPin", transform: `translate(${f2(x)} ${f2(-ICO / 2)}) scale(${f2(ICO / 24)})`, stroke: p.color });
+      pin.style.color = p.color;
+      pin.append(svgEl("path", { d: "M12 21s-6.5-5.7-6.5-11a6.5 6.5 0 0 1 13 0c0 5.3-6.5 11-6.5 11z" }), svgEl("circle", { cx: 12, cy: 10, r: 2.3 }));
+      x += ICO + GAP;
+      const t1 = svgEl("text", { class: "plLbName", x: f2(x), y: .05 }); t1.style.fontSize = F + "px"; t1.style.fontWeight = 600; t1.textContent = nm;
+      x += NW + GAP;
+      lbl.append(pin, t1);
+      // time + the same sun / moon AM / PM chip as the event pills
+      const SUN = "M12 2.2v2.6M12 19.2v2.6M2.2 12h2.6M19.2 12h2.6M5.1 5.1l1.8 1.8M17.1 17.1l1.8 1.8M5.1 18.9l1.8-1.8M17.1 6.9l1.8-1.8", MOON = "M20.5 14.6A8.6 8.6 0 1 1 9.4 3.5a7 7 0 0 0 11.1 11.1z";
+      const timeChip = (T) => {
+        const tx = svgEl("text", { class: "plLbTime", x: f2(x), y: .05 }); tx.style.fontSize = TF + "px"; tx.textContent = T.t; lbl.append(tx);
+        x += W0 + TG;
+        const ch = svgEl("g", { class: "plLbAp", transform: `translate(${f2(x)} 0)` });
+        const cr = svgEl("rect", { class: "plLbApBg", x: 0, y: -CHH / 2, width: CHW, height: CHH, rx: CHH / 2 });
+        cr.style.fill = `color-mix(in srgb, ${p.color} 28%, rgba(200,204,214,.30))`; cr.style.stroke = `color-mix(in srgb, ${p.color} 30%, rgba(200,204,214,.45))`;
+        const ink = `color-mix(in srgb, ${p.color} 22%, #e6e8ee)`;
+        const ic = svgEl("g", { transform: `translate(${f2(.38 * AF)} ${f2(-IS / 2)}) scale(${f2(IS / 24)})` });
+        if (T.pm) { const m = svgEl("path", { d: MOON }); m.style.fill = ink; ic.append(m); }
+        else { const c = svgEl("circle", { cx: 12, cy: 12, r: 4.6 }), r = svgEl("path", { d: SUN, "stroke-width": 2.1, "stroke-linecap": "round" }); c.style.fill = ink; r.style.stroke = ink; r.style.fill = "none"; ic.append(c, r); }
+        const ap = svgEl("text", { class: "plLbApTxt", x: f2(.38 * AF + IS + .3 * AF), y: .05 }); ap.style.fontSize = AF + "px"; ap.textContent = T.pm ? "PM" : "AM"; ap.style.fill = ink;
+        ch.append(cr, ic, ap); lbl.append(ch);
+        x += CHW;
+      };
+      timeChip(T0);
+      g.append(lbl); g._anchor = lbl;
     }
     // grab the outer rim of the band to move it, the two ends to stretch it (same gestures as an event arc)
     const rim = ro - 0.9, [hx0, hy0] = P(rim, s.a), [hx1, hy1] = P(rim, s.a + sweep);
@@ -311,7 +404,11 @@ export function renderPlaces() {
     g.append(body);
     [[s.a, "start", s.first], [s.a + sweep, "end", s.last]].forEach(([a, kind, real]) => {
       const [x0, y0] = P(ri + 0.8, a), [x1, y1] = P(ro - 0.8, a);
-      g.append(svgEl("line", { class: "placeEdge" + (real ? "" : " cut"), x1: x0, y1: y0, x2: x1, y2: y1, stroke: p.color }));
+      const eg = `ple${i}${kind}`, farEnd = s.inside ? [x0, y0, x1, y1] : [x1, y1, x0, y0];   // gradient runs from the far side of the band (faint) to the rim (bright)
+      const lg = svgEl("linearGradient", { id: eg, gradientUnits: "userSpaceOnUse", x1: farEnd[0], y1: farEnd[1], x2: farEnd[2], y2: farEnd[3] });
+      lg.append(svgEl("stop", { offset: 0, "stop-color": p.color, "stop-opacity": .08 }), svgEl("stop", { offset: 1, "stop-color": p.color, "stop-opacity": 1 }));
+      defs.append(lg);
+      g.append(svgEl("line", { class: "placeEdge" + (real ? "" : " cut"), x1: x0, y1: y0, x2: x1, y2: y1, stroke: real ? `url(#${eg})` : p.color }));
       if (!real) return;
       const h = svgEl("line", { class: "placeEdgeHit", x1: x0, y1: y0, x2: x1, y2: y1 });
       h.addEventListener("pointerdown", (e) => startGesture(e, p, kind));
@@ -320,6 +417,7 @@ export function renderPlaces() {
     const tip = svgEl("title"); tip.textContent = `${p.name}: ${fmt(p.start)} – ${fmt(p.end)}. Drag to move, drag an end to stretch.`; g.append(tip);
     layer.append(g);
   });
+  updatePlaceDim(clockNow());
   updateChip();
   renderGlows(); updateAgendaPlaces();
   if (!gesture) drawList();
@@ -405,7 +503,7 @@ function drawList() {
   document.querySelectorAll(".plList").forEach(drawInto);
   document.querySelectorAll(".plCount").forEach((c) => {
     const n = listed().length, on = listed().filter((p) => p.enabled !== false).length;
-    c.textContent = n ? `${on} of ${n} on` : "None yet";
+    c.textContent = n ? `${on} of ${n} on${c.closest(".lwin") ? " · double-click a name to rename, a row for settings" : ""}` : "None yet";
   });
 }
 function drawInto(box) {
@@ -423,42 +521,88 @@ function drawInto(box) {
   const shown = list.filter((p) => !query || `${p.name}`.toLowerCase().includes(query));
   if (!shown.length) { gbox.append(el("p", "plEmpty", "No place matches.")); return; }
   const cmp = { time: (p, q) => p.start - q.start, name: (p, q) => String(p.name).localeCompare(String(q.name)), length: (p, q) => lenOf(q) - lenOf(p), color: (p, q) => String(p.color).localeCompare(String(q.color)) }[order] || ((p, q) => p.start - q.start);
-  shown.sort(cmp).forEach((p) => gbox.append(row(p)));
+  /* one group card, the same as the events window: "All places", a count, a + button, then one row per place */
+  const closed = shut.has("all"), sec = el("section", "lg0"), head = el("div", "lgh"), items = el("div", "lgItems");
+  sec.style.setProperty("--c", "#959cab"); items.hidden = closed;
+  const tg = el("button", "lgh-toggle" + (closed ? " closed" : ""), '<i class="dot"></i><span class="n">All places</span><span class="cnt"></span><span class="chev" aria-hidden="true">›</span>');
+  tg.type = "button"; tg.setAttribute("aria-expanded", String(!closed)); tg.querySelector(".cnt").textContent = String(shown.length);
+  tg.onclick = () => { if (shut.has("all")) shut.delete("all"); else shut.add("all"); drawList(); };
+  const add = el("button", "icon lgh-add", "+"); add.type = "button"; add.setAttribute("aria-label", "Add place"); add.onclick = () => addPlaceFn && addPlaceFn();
+  head.append(tg, add); sec.append(head);
+  shown.sort(cmp).forEach((p) => items.append(row(p)));
+  sec.append(items); gbox.append(sec);
 }
+/* a place row is an event row: pin, name, time, gear (settings) and × (delete); double-click the name to rename, the row for settings */
 function row(p) {
-  const open = openId === p.id, on = p.enabled !== false;
-  const it = el("div", "plItem" + (open ? " open" : "") + (on ? "" : " off")); it.style.setProperty("--pc", p.color);
-  const sum = el("div", "plSum"); sum.tabIndex = 0; sum.setAttribute("role", "button"); sum.setAttribute("aria-expanded", String(open));
-  sum.append(el("i", "plDotS"), el("span", "plNm"), el("small", "plTm"));
-  sum.querySelector(".plNm").textContent = `${p.name}`;
-  sum.querySelector(".plTm").textContent = `${fmt(p.start)} – ${fmt(p.end)} · ${dur(p)}${p.tpl && tplName(p.tpl) ? " · " + tplName(p.tpl) : p.date ? " · this day only" : ""}`;
-  if (p.tpl && !applies(p)) it.classList.add("idle");
-  sum.append(sw(on, `Show ${p.name}`, (v) => { p.enabled = v; commit(); }));
-  sum.insertAdjacentHTML("beforeend", '<svg class="plChev" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>');
-  const toggle = () => { openId = open ? null : p.id; drawList(); };
-  sum.onclick = toggle; sum.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); } };
-  it.append(sum);
-  if (!editable(p)) { it.classList.add("ro"); sum.onclick = null; sum.onkeydown = null; sum.title = "Belongs to another mode: switch mode to edit it"; return it; }
-  if (!open) return it;
-  const ed = el("div", "plEdit", `<div class="plTop"><input class="plName" maxlength="24" aria-label="Place name" /></div>
-    <div class="plTimes"><input type="time" class="plFrom" aria-label="From" /><span>→</span><input type="time" class="plTo" aria-label="To" /></div>
+  const on = p.enabled !== false, ok = editable(p);
+  const r = el("div", "lrow plRow" + (on ? "" : " off") + (ok ? "" : " ro") + (p.tpl && !applies(p) ? " idle" : ""));
+  r.dataset.id = p.id; r.style.setProperty("--c", p.color); r.style.setProperty("--pc", p.color);
+  r.innerHTML = `<i class="plIco"></i><span class="rowLabel"><span class="category"></span><button type="button" class="eventName"></button></span><span class="t"></span><span class="eventRowActions"><button type="button" class="eventAction" data-pl-settings>${GEAR_ICON}</button><button type="button" class="eventAction deleteEventAction" data-pl-delete>×</button></span>`;
+  const nm = r.querySelector(".eventName"), g = r.querySelector("[data-pl-settings]"), x = r.querySelector("[data-pl-delete]");
+  r.querySelector(".category").textContent = p.tpl && tplName(p.tpl) ? tplName(p.tpl) : p.date ? "this day" : "";
+  nm.textContent = `${p.name}`; nm.setAttribute("aria-label", `${p.name}, press Enter to rename`); nm.title = "Double-click to rename, or press Enter";
+  r.querySelector(".t").textContent = `${fmt(p.start)} – ${fmt(p.end)}`; r.querySelector(".t").title = dur(p);
+  g.setAttribute("aria-label", `Edit settings for ${p.name}`); x.setAttribute("aria-label", `Delete ${p.name}`);
+  if (!ok) { r.title = "Belongs to another mode: switch mode to edit it"; g.disabled = x.disabled = true; return r; }
+  const rename = () => {
+    const inp = el("input", "txt plRen"); inp.value = p.name; inp.maxLength = 24; inp.setAttribute("aria-label", "Place name");
+    nm.replaceWith(inp); inp.focus(); inp.select();
+    let done = false;
+    const fin = (save2) => { if (done) return; done = true; const v = inp.value.trim(); if (save2 && v && v !== p.name) { p.name = v.slice(0, 24); commit(); } else drawList(); };
+    inp.onkeydown = (e) => { e.stopPropagation(); if (e.key === "Enter") fin(true); else if (e.key === "Escape") fin(false); };
+    inp.onblur = () => fin(true);
+  };
+  nm.onclick = (e) => { if (e.detail === 0) rename(); };
+  nm.ondblclick = (e) => { e.stopPropagation(); rename(); };
+  g.onclick = (e) => { e.stopPropagation(); openPlaceSettings(p, g); };
+  x.onclick = (e) => { e.stopPropagation(); removePlace(p); };
+  r.ondblclick = (e) => { if (!e.target.closest(".eventName, .plRen, .eventAction")) openPlaceSettings(p, g); };
+  return r;
+}
+function removePlace(p) {
+  const i = places().indexOf(p); if (i < 0) return;
+  if (eventSettingsId === p.id) closeEventSettings();
+  state.places = places().filter((x) => x !== p); if (openId === p.id) openId = null; commit();
+  pushUndo(`Removed place: ${p.name || "place"}`, () => { places().push(p); commit(); });
+}
+/* the settings of one place open in the same window as an event's settings: same header, form fields and footer */
+function openPlaceSettings(p, anchor) {
+  if (!editable(p)) { toast("Belongs to another mode: switch mode to edit it"); return; }
+  eventSettings.dataset.kind = "place";
+  setEventSettingsId(p.id); setEventSettingsReturnFocus(anchor || document.activeElement);
+  eventSettingsTitle.textContent = `${p.name || "Place"} settings`;
+  eventSettingsBody.textContent = ""; eventSettingsBody.append(placeForm(p));
+  document.getElementById("eventSettingsDelete").textContent = "Delete place";
+  eventSettings.hidden = false; placeEventSettings(anchor);
+  const n = eventSettingsBody.querySelector("[data-f=name]"); if (n) n.focus();
+}
+function placeForm(p) {
+  const f = el("div", "evForm");
+  f.innerHTML = `<label class="evField"><span>Name</span><input type="text" class="txt" data-f="name" maxlength="24" autocomplete="off" aria-label="Place name" /></label>
+    <div class="evGrid"><label class="evField eventTime"><span>From</span><div class="t12" data-f="from" aria-label="From"></div></label><label class="evField eventDuration"><span>Minutes</span><input type="number" min="5" max="1440" step="5" data-f="len" aria-label="Duration in minutes" /></label></div>
+    <div class="evPresets" role="group" aria-label="Length"></div>
     <div class="plSw" role="radiogroup" aria-label="Colour"></div>
-    <div class="plFoot"><span class="plFootGap"></span><button type="button" class="plDup" title="Duplicate">Duplicate</button><button type="button" class="plDel" title="Delete">Delete</button></div>`);
-  const q = (x) => ed.querySelector(x);
-  q(".plName").value = p.name; q(".plFrom").value = hhmm(p.start); q(".plTo").value = hhmm(p.end);
-  q(".plName").onchange = (e) => { p.name = e.target.value.trim() || "Place"; commit(); };
-  q(".plFrom").onchange = (e) => { if (!e.target.value) return; const s0 = parse(e.target.value), l = mod(p.end - s0) || 1440; if (clash(p, s0, l)) { toast(`That overlaps ${clash(p, s0, l).name}`); e.target.value = hhmm(p.start); return; } p.start = s0; commit(); };
-  q(".plTo").onchange = (e) => { if (!e.target.value) return; const e0 = parse(e.target.value), l = mod(e0 - p.start) || 1440; if (clash(p, p.start, l)) { toast(`That overlaps ${clash(p, p.start, l).name}`); e.target.value = hhmm(p.end); return; } p.end = e0; commit(); };
-  q(".plDup").onclick = () => { const f = freeSlot(p.tpl || "", lenOf(p), p.date || ""); if (!f) { toast("No free time left for another place"); return; } const c = { ...p, id: uid(), name: (p.name + " 2").slice(0, 24), start: f.start, end: mod(f.start + f.len) }; places().push(c); openId = c.id; commit(); };
-  q(".plDel").onclick = () => { state.places = places().filter((x) => x.id !== p.id); if (openId === p.id) openId = null; commit(); };
-  PLACE_COLORS.forEach((c) => {
-    const b = el("button", "plDot" + (c === p.color ? " on" : "")); b.type = "button"; b.style.background = c; b.setAttribute("aria-label", c);
-    b.onclick = () => { p.color = c; commit(); };
-    q(".plSw").append(b);
-  });
-  { const ci = el("input", "plDotCustom"); ci.type = "color"; ci.value = p.color; ci.title = "Custom colour"; ci.setAttribute("aria-label", "Custom colour"); ci.onchange = () => { p.color = ci.value; commit(); }; q(".plSw").append(ci); }
-  it.append(ed);
-  return it;
+    <label class="row inCard plShowRow"><span><b>Show on the clock</b><small>Switch off to hide this place everywhere</small></span><span class="plSwHost"></span></label>
+    <div class="evFormFoot"><button type="button" class="btn" data-a="dup">Duplicate</button></div>`;
+  const q = (s) => f.querySelector(s), nameEl = q("[data-f=name]"), fromEl = q("[data-f=from]"), lenEl = q("[data-f=len]");
+  initT12(fromEl);
+  const paint = () => {
+    fromEl.value = hhmm(p.start); if (document.activeElement !== lenEl) lenEl.value = lenOf(p);
+    q(".evPresets").querySelectorAll(".qc").forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset.v) === lenOf(p))));
+    q(".plSw").querySelectorAll(".plDot").forEach((b) => b.classList.toggle("on", b.dataset.c === p.color));
+  };
+  const apply = (s, l) => { const hit = clash(p, s, l); if (hit) { toast(`That overlaps ${hit.name}: pick a free time`, "error"); paint(); return false; } p.start = mod(s); p.end = mod(s + l); commit(); paint(); return true; };
+  nameEl.value = p.name;
+  nameEl.addEventListener("input", () => { p.name = nameEl.value.trim().slice(0, 24) || "Place"; eventSettingsTitle.textContent = `${p.name} settings`; commit(); });
+  fromEl.addEventListener("change", () => apply(parse(fromEl.value), lenOf(p)));
+  lenEl.addEventListener("change", () => { const v = Math.round(Number(lenEl.value)); if (v >= 1 && v <= 1440) apply(p.start, v); else paint(); });
+  [["30m", 30], ["1h", 60], ["2h", 120], ["4h", 240], ["8h", 480]].forEach(([t, v]) => { const b = el("button", "qc"); b.type = "button"; b.textContent = t; b.dataset.v = String(v); b.onclick = () => apply(p.start, v); q(".evPresets").append(b); });
+  PLACE_COLORS.forEach((c) => { const b = el("button", "plDot"); b.type = "button"; b.style.background = c; b.dataset.c = c; b.setAttribute("aria-label", c); b.onclick = () => { p.color = c; commit(); paint(); }; q(".plSw").append(b); });
+  { const ci = el("input", "plDotCustom"); ci.type = "color"; ci.value = p.color; ci.title = "Custom colour"; ci.setAttribute("aria-label", "Custom colour"); ci.onchange = () => { p.color = ci.value; commit(); paint(); }; q(".plSw").append(ci); }
+  q(".plSwHost").append(sw(p.enabled !== false, `Show ${p.name}`, (v) => { p.enabled = v; commit(); }));
+  q("[data-a=dup]").onclick = () => { const s = freeSlot(p.tpl || "", lenOf(p), p.date || ""); if (!s) { toast("No free time left for another place"); return; } const c = { ...p, id: uid(), name: (p.name + " 2").slice(0, 24), start: s.start, end: mod(s.start + s.len) }; places().push(c); commit(); openPlaceSettings(c, eventSettingsReturnFocus); };
+  paint();
+  return f;
 }
 
 const OTHER_WINS = ["#lwin", "#twin", "#wwin"];
@@ -474,6 +618,7 @@ function togglePop(force) {
 /** Start-up work of this module. main.js calls it once, in load order. */
 export function init() {
   setPlaceEnsurer(ensurePlaceFor);
+  document.addEventListener("place-settings-delete", () => { const p = places().find((x) => x.id === eventSettingsId); if (p) removePlace(p); else closeEventSettings(); });
   const btn = document.getElementById("placeBtn");
   pop = document.getElementById("pwin"); chip = document.getElementById("placeChip");
   { const ag = document.querySelector(".agenda"), body = ag && ag.querySelector(".agendaBody"); if (chip && body) { chip.classList.add("inSide"); ag.insertBefore(chip, body); } }   // "You are here" lives at the top of the events sidebar
@@ -485,21 +630,23 @@ export function init() {
   ["#manageLabels", "#manageTemplates"].forEach((id) => { const b = document.querySelector(id); if (b) b.addEventListener("click", () => closePlacesWin(true)); });
   /* the add pop-up: the same card as "new event" (name, time, length, colour), so adding a place never opens the manager */
   const closePq = () => { if (pq) pq.hidden = true; };
-  const addPlace = (at, x, y) => {
-    const list = places(), tpl = editingTpl || "", date = editingTpl ? "" : dayKey(clockNow());
+  const addPlace = (at, x, y, edit) => {   // `edit`: an existing place to change in the same pop-up (double-click a place)
+    const list = places(), tpl = edit ? edit.tpl || "" : editingTpl || "", date = edit ? edit.date || "" : editingTpl ? "" : dayKey(clockNow());
     let f = null;
-    if (typeof at === "number") {
+    if (edit) f = { start: mod(edit.start), len: lenOf(edit) };
+    else if (typeof at === "number") {
       const probe = { id: "_", tpl, date, enabled: true };
       for (const len of [240, 210, 180, 150, 120, 90, 60, 30, 15, 5]) if (!f && !clash(probe, at, len)) f = { start: mod(at), len };
       if (!f) { const b = clash(probe, at, 5); toast(`${b ? b.name : "Another place"} is already at ${fmt(mod(at))}: pick a free time`, "error"); return; }
     } else f = freeSlot(tpl, 240, date);
     if (!f) { toast("The day is full: shorten a place to add another"); return; }
     const used = new Set(list.filter((q) => (q.tpl || "") === tpl && (q.date || "") === date).map((q) => q.color));
-    const m = { name: "", start: f.start, len: f.len, color: PLACE_COLORS.find((c) => !used.has(c)) || PLACE_COLORS[list.length % PLACE_COLORS.length] };
+    const m = { name: "", start: f.start, len: f.len, color: edit ? edit.color : PLACE_COLORS.find((c) => !used.has(c)) || PLACE_COLORS[list.length % PLACE_COLORS.length] };
     if (!pq) {
       pq = el("div", "quick placeQuick"); pq.hidden = true; pq.setAttribute("role", "dialog"); pq.setAttribute("aria-label", "New place"); document.body.append(pq);
       closeOnEscape(pq, closePq); closeOnOutside(pq, closePq, { keep: [".addChip, #agAdd, .addModeSeg"] });
     }
+    const q0 = (x2) => pq.querySelector(x2);
     pq.innerHTML = `<div class="evForm">
       <label class="evField"><span>Name</span><input type="text" class="txt" data-f="name" maxlength="24" placeholder="Place name" autocomplete="off" aria-label="Place name" /></label>
       <div class="qCats plRecent" role="group" aria-label="Recent places"></div>
@@ -507,6 +654,7 @@ export function init() {
       <div class="evPresets" role="group" aria-label="Length"></div>
       <div class="plSw" role="radiogroup" aria-label="Colour"></div></div>
       <div class="qAct"><span class="evHint">Enter to add</span><button type="button" class="btn" data-a="cancel">Cancel</button><button type="button" class="btn pri" data-a="add">Add</button></div>`;
+    if (edit) { pq.setAttribute("aria-label", "Edit place"); q0(".evHint").textContent = "Enter to save"; q0("[data-a=add]").textContent = "Save"; const del = el("button", "btn", "Delete"); del.type = "button"; del.dataset.a = "del"; q0("[data-a=cancel]").before(del); }
     const q = (x2) => pq.querySelector(x2), fromEl = q('[data-f=from]'), lenEl = q('[data-f=len]'), nameEl = q("[data-f=name]");
     initT12(fromEl);
     const paint = () => {
@@ -523,15 +671,17 @@ export function init() {
     lenEl.addEventListener("change", () => { lenEl.value = m.len; });
     const commitQ = () => {
       m.start = parse(fromEl.value);
-      const hit = clash({ id: "_", tpl, date, enabled: true }, m.start, m.len);
+      const hit = clash({ id: edit ? edit.id : "_", tpl, date, enabled: true }, m.start, m.len);
       if (hit) { toast(`That overlaps ${hit.name}: pick a free time`, "error"); return; }
-      const name = nameEl.value.trim().slice(0, 24) || [ "Home", "Office", "Gym", "Commute", "Cafe", "School" ][list.length % 6];
+      const name = nameEl.value.trim().slice(0, 24) || (edit ? edit.name : [ "Home", "Office", "Gym", "Commute", "Cafe", "School" ][list.length % 6]);
+      if (edit) { edit.name = name; edit.color = m.color; edit.start = m.start; edit.end = mod(m.start + m.len); closePq(); commit(); return; }
       list.push({ id: uid(), name, icon: "", color: m.color, enabled: true, tpl, date, start: m.start, end: mod(m.start + m.len) });
       if (state.display.showPlaces === false) { state.display.showPlaces = true; refreshUI(); }
       closePq(); commit();
     };
     q('[data-a=add]').onclick = commitQ; q('[data-a=cancel]').onclick = closePq;
     pq.onkeydown = (e) => { if (e.key === "Enter" && !e.target.closest("button, select")) { e.preventDefault(); commitQ(); } };
+    if (edit) { nameEl.value = edit.name; q("[data-a=del]").onclick = () => { state.places = places().filter((x) => x.id !== edit.id); if (openId === edit.id) openId = null; closePq(); commit(); }; }
     paint(); pq.hidden = false;
     const cr = document.getElementById("clock") ? document.getElementById("clock").getBoundingClientRect() : null;
     const px = typeof x === "number" ? x : cr ? cr.right - 40 : innerWidth / 2, py = typeof y === "number" ? y : cr ? cr.top + cr.height / 2 : innerHeight / 2;

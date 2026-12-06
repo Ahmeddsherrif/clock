@@ -35,3 +35,12 @@
 }
 /* in a narrow label the badge drops under the time instead of spilling out of the box */
 .mark.stack small { flex-wrap: wrap; row-gap: 2px; }
+
+/* the AM / PM chip behaves like the one on calendar events: icon and letters stay on one line and never break in two.
+   As the label narrows the sun / moon icon goes first, then the whole chip (pill-layout.js sets data-ap by the label's width). */
+.mark small .ap { flex: none; width: max-content; white-space: nowrap; word-break: keep-all; overflow-wrap: normal; flex-wrap: nowrap; }
+.mark small .ap::before { flex: none; }
+.mark.stack small { flex-wrap: nowrap; }
+.mark[data-ap="text"] small .ap { padding: .06em .5em; }
+.mark[data-ap="text"] small .ap::before { display: none; }
+.mark[data-ap="none"] small .ap { display: none; }

@@ -47,7 +47,7 @@ function placeDialog(key, existing, anchor, startMin, endMin) {
   closePlDlg();
   const p = existing || { name: "", color: PCOLS[(state.places || []).filter((x) => x.date === key).length % PCOLS.length], start: startMin != null ? startMin : 540, end: endMin != null ? endMin % 1440 : startMin != null ? (startMin + 120) % 1440 : 1020 };
   const d = el("div", "calPlDlg"); d.setAttribute("role", "dialog"); d.setAttribute("aria-label", existing ? "Edit place" : "Add place");
-  d.innerHTML = `<header><div><h4></h4><small></small></div><button type="button" class="plX" aria-label="Close">✕</button></header><input type="text" class="plN" maxlength="24" placeholder="Name this place" aria-label="Place name" autocomplete="off"><div class="plRow"><label>From<div class="plS" aria-label="From"></div></label><label>Minutes<input type="number" class="plM" min="1" max="1440" step="5" aria-label="Duration in minutes"></label></div><div class="plPre" role="group" aria-label="Length"></div><div class="plLen"></div><div class="plCols"></div><div class="plBtns"><button type="button" class="plDel">Delete</button><span></span><button type="button" class="plCancel">Cancel</button><button type="button" class="plSave">Save</button></div>`;
+  d.innerHTML = `<header class="plHead"><div><h4></h4><small></small></div><button type="button" class="plX" aria-label="Close">✕</button></header><div class="plBody"><label class="evField">Name<input type="text" class="plN" maxlength="24" placeholder="Name this place" aria-label="Place name" autocomplete="off"></label><div class="plRow"><label>Time<div class="plS" aria-label="From"></div></label><label>Minutes<input type="number" class="plM" min="1" max="1440" step="5" aria-label="Duration in minutes"></label></div><div class="plPre" role="group" aria-label="Length"></div><div class="plLen"></div><div class="plCols"></div></div><div class="plBtns"><button type="button" class="plDel btn danger">Delete place</button><span></span><button type="button" class="plCancel btn">Cancel</button><button type="button" class="plSave btn pri">Done</button></div>`;
   d.querySelector("h4").textContent = existing ? "Edit place" : "Add place";
   d.querySelector("header small").textContent = dateFromKey(key).toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" });
   const nameIn = d.querySelector(".plN"), sIn = d.querySelector(".plS"), mIn = d.querySelector(".plM"), cols = d.querySelector(".plCols"); let color = p.color;
@@ -152,6 +152,16 @@ function itemsFor(date) {
   });
   for (let k = 1; k < 14; k++) startsOn(addDays(date, -k)).forEach((ev) => { if (ev.allDay && (ev.durationDays || 1) > k) out.push({ ev, from: null, to: null, len: 0, day, tail: true }); });
   return out;
+}
+/** AM / PM line style of a calendar block. A block that runs across 12:00 is split there: the AM part and the PM part each wear their own style (hashed or solid), like the arc on the dial. */
+function halfStyle(b, from, len) {
+  lineStyle(b, from >= 720);
+  if (from < 720 && from + len > 720 && len > 0) {
+    const solid = "color-mix(in srgb, var(--c) 22%, #111419)";
+    const bg = (pm) => { const ls = state.display[pm ? "pmLine" : "amLine"]; return !ls || ls === "solid" ? `linear-gradient(${solid}, ${solid})` : "repeating-linear-gradient(135deg, color-mix(in srgb, var(--c) 26%, #111419) 0 4px, color-mix(in srgb, var(--c) 14%, #111419) 4px 8px)"; };
+    const sp = (((720 - from) / len) * 100).toFixed(2) + "%";
+    b.style.background = `${bg(false)} top / 100% ${sp} no-repeat, ${bg(true)} bottom / 100% calc(100% - ${sp}) no-repeat`;
+  } else b.style.background = "";
 }
 function chip(it, cls) {
   const b = el("button", cls); b.type = "button"; b.style.setProperty("--c", eventColor(it.ev));
@@ -269,7 +279,7 @@ function grid(days) {
     const col = el("div", "calCol" + (same(d, new Date()) ? " today" : "") + (d.getDay() === 0 || d.getDay() === 6 ? " wk" : "")); col.dataset.day = dayKey(d);
     if (state.display.showPlaces !== false) placesForDate(d).forEach((pb) => {   // where you are: a soft block behind the events
       const r = el("div", "calPlace"); r.style.setProperty("--pc", pb.p.color); r.style.top = (pb.from / 60) * HOUR + "px"; r.style.height = ((pb.to - pb.from) / 60) * HOUR + "px";
-      r.title = pb.p.name; r.append(el("small", "", pb.p.name)); r._pb = pb;
+      r.title = pb.p.name; r.append(el("small", "", pb.p.name)); r._pb = pb; { const gr = el("span", "calPlGrip"); { const pl = (((pb.p.end - pb.p.start) % 1440) + 1440) % 1440 || 1440, ii = el("i"), hs = h12(pb.p.start), k = hs.lastIndexOf(" "); ii.append(el("s", "plPin"), el("b", "", pb.p.name), el("span", "", k > 0 ? hs.slice(0, k) : hs), el("u", "evAp " + (pb.p.start % 1440 < 720 ? "am" : "pm"), k > 0 ? hs.slice(k + 1) : "")); { const ph = ((pb.to - pb.from) / 60) * HOUR; gr.classList.toggle("tiny", ph < 56); gr.classList.toggle("small", ph < 120); } gr.append(ii); } gr.title = "Drag to move " + pb.p.name; r.append(gr); }
       { const pl0 = (((pb.p.end - pb.p.start) % 1440) + 1440) % 1440 || 1440, s0 = ((pb.p.start % 1440) + 1440) % 1440, overnight = s0 + pl0 > 1440;
         if (pb.from === s0) { const h = el("span", "calPlHandle t"); h.dataset.h = "top"; r.append(h); }   // only the real start / end can be stretched
         if (overnight ? pb.from === 0 : true) { const h = el("span", "calPlHandle b"); h.dataset.h = "bot"; r.append(h); } }
@@ -278,7 +288,7 @@ function grid(days) {
         if (hi <= lo || !ls || ls === "solid") return;
         const h = el("div", "calPlHatch ls-" + ls); h.style.top = ((lo - pb.from) / 60) * HOUR + "px"; h.style.height = ((hi - lo) / 60) * HOUR + "px"; r.append(h);
       });
-      if (pb.p.date && pb.from === Math.max(0, pb.from)) { const ed = el("button", "calPlEdit", "✎"); ed.type = "button"; ed.title = `Edit ${pb.p.name} (this day only)`; ed.setAttribute("aria-label", `Edit place ${pb.p.name}`); ed.addEventListener("pointerdown", (e) => e.stopPropagation()); ed.addEventListener("click", (e) => { e.stopPropagation(); placeDialog(pb.p.date, pb.p, ed); }); r.append(ed); r.classList.add("own"); }
+      if (pb.p.date) r.classList.add("own");   // a one-day place: double-click it to edit (same as events)
       col.append(r);
     });
     // alarms happen at one moment: a full-width bar at that time, never a block with a length
@@ -291,8 +301,8 @@ function grid(days) {
         col.append(b);
       }); }
     pack(itemsFor(d).filter((i) => i.from !== null && !(i.ev.alarm && !i.tail))).forEach((i) => {
-      const b = chip(i, "calEv"); b.style.top = (i.from / 60) * HOUR + "px"; b.style.setProperty("--z", String(10 + 1440 - Math.min(1440, Math.max(0, i.to - i.from)))); { const h = Math.max(HOUR >= 224 ? 12 : 22, ((i.to - i.from) / 60) * HOUR - 2); b.style.height = h + "px"; if (h < 40) b.classList.add("short"); }   // shorter events stack on top of longer ones, so the small one is always reachable
-      b.style.left = `calc(${(i.c / i.n) * 100}% + 1px)`; b.style.width = `calc(${100 / i.n}% - 3px)`;
+      const b = chip(i, "calEv"); halfStyle(b, i.from, i.to - i.from); b.style.top = (i.from / 60) * HOUR + "px"; b.style.setProperty("--z", String(10 + 1440 - Math.min(1440, Math.max(0, i.to - i.from)))); { const h = Math.max(HOUR >= 224 ? 12 : 22, ((i.to - i.from) / 60) * HOUR - 2); b.style.height = h + "px"; if (h < 40) b.classList.add("short"); }   // shorter events stack on top of longer ones, so the small one is always reachable
+      { const G = 8, R = 22; b.style.left = `calc(${G}px + (100% - ${G + R}px) * ${i.c / i.n} + 1px)`; b.style.width = `calc((100% - ${G + R}px) / ${i.n} - 3px)`; }   // events sit inset inside the place band, so the place always shows around them
       b.dataset.from = i.from; b.dataset.len = Math.max(i.len, i.to - i.from);
       if (!i.tail && !i.ev.alarm) b.append(el("span", "calResize"));
       col.append(b);
@@ -523,7 +533,7 @@ function render() {
   win.classList.toggle("onStats", page === "stats");
   if (page === "stats") body.append(statsView());
   else if (view === "month") body.append(monthView());
-  else { const g = grid(days); body.append(g.wrap); scroller = g.scroll; }
+  else { const g = grid(days); body.append(g.wrap); scroller = g.scroll; pastShade(); }
   win.querySelectorAll(".calView button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === view)));
   $("#calBtn").setAttribute("aria-pressed", String(!win.hidden && page === "calendar")); $("#statsBtn").setAttribute("aria-pressed", String(!win.hidden && page === "stats"));
   win.querySelector(".calJump").value = dayKey(cursor);
@@ -561,13 +571,41 @@ function tick() {   // the red "now" line, in today's column
   const col = body.querySelector(`.calCol[data-day="${dayKey(new Date())}"]`);
   body.querySelectorAll(".calNow").forEach((n) => { if (!col || n.parentNode !== col) n.remove(); });
   if (!col && follow && view !== "month" && page === "calendar" && performance.now() >= followPause) { cursor = new Date(); render(); return; }   // a new day began: follow it
+  pastShade();
   if (!col) return;
   if (!col.querySelector(".calNow")) { const line = el("div", "calNow"); line.append(el("span", "calNowTime", "")); col.append(line); }
   nowMove();
 }
 /* every second: the red line glides (seconds included, no jumps per minute) and, with Follow on, the grid scrolls to keep it in view */
+/* everything already past is dimmed, like the arcs on the dial: whole earlier days, and today up to the red line */
+function pastShade() {
+  const n = new Date(), today = dayKey(n), px = ((n.getHours() * 60 + n.getMinutes() + n.getSeconds() / 60) / 60) * HOUR;
+  body.querySelectorAll(".calCol").forEach((c) => {
+    const k = c.dataset.day, h = k < today ? HOUR * 24 : k === today ? px : 0;
+    let sh = c.querySelector(":scope > .calPastShade");
+    if (!h) { if (sh) sh.remove(); return; }
+    if (!sh) { sh = el("div", "calPastShade"); c.append(sh); }
+    sh.style.height = h + "px";
+  });
+}
+/* the "happening now" glow belongs to the part of the event that is still ahead: an overlay clipped below the red line */
+function liveGlow() {
+  const nowPx = ((new Date().getHours() * 60 + new Date().getMinutes() + new Date().getSeconds() / 60) / 60) * HOUR, keep = new Set();
+  body.querySelectorAll(".calEv.live").forEach((b) => {
+    const col = b.parentNode; if (!col || !b.dataset.id) return;
+    const key = b.dataset.id; keep.add(key);
+    let g = col.querySelector(`:scope > .calLiveGlow[data-for="${key}"]`);
+    if (!g) { g = el("div", "calLiveGlow"); g.dataset.for = key; col.append(g); }
+    g.style.setProperty("--c", getComputedStyle(b).getPropertyValue("--c") || "#7b9cff");
+    g.style.top = b.offsetTop + "px"; g.style.left = b.offsetLeft + "px"; g.style.width = b.offsetWidth + "px"; g.style.height = b.offsetHeight + "px";
+    g.style.borderRadius = getComputedStyle(b).borderRadius;
+    g.style.clipPath = `inset(${Math.max(0, Math.min(b.offsetHeight, nowPx - b.offsetTop))}px -40px -40px -40px)`;
+  });
+  body.querySelectorAll(".calLiveGlow").forEach((g) => { if (!keep.has(g.dataset.for)) g.remove(); });
+}
 function nowMove() {
   if (win.hidden || busy) return;
+  pastShade(); liveGlow();
   const line = body.querySelector(".calNow"); if (!line) return;
   const n = new Date(), mins = n.getHours() * 60 + n.getMinutes() + n.getSeconds() / 60, px = (mins / 60) * HOUR;
   line.style.top = px + "px";
@@ -603,21 +641,26 @@ const create = (day, from, len, allDay) => {
 /** Place mode: drag a place block to move it, drag its top / bottom edge to stretch it; it stops at its neighbours */
 function startPlaceDrag(e, r, kind) {
   const pb = r._pb, p = pb.p, col0 = r.closest(".calCol"); if (!pb || !col0) return;
-  const key = col0.dataset.day, f0 = pb.from, t0 = pb.to, y0 = e.clientY;
+  const key = col0.dataset.day, f0 = pb.from, t0 = pb.to, y0 = e.clientY, x0 = e.clientX;
   e.preventDefault(); e.stopPropagation();
-  let dm = 0, moved = false;
+  let dm = 0, moved = false, cur = key;   // cur: the day the block is over (a day place can be dragged to another day)
   const range = () => (kind === "move" ? [-f0, 1440 - t0] : kind === "top" ? [-f0, t0 - f0 - SNAP] : [-(t0 - f0 - SNAP), 1440 - t0]);
   const shape = (d) => (kind === "move" ? [f0 + d, t0 + d] : kind === "top" ? [f0 + d, t0] : [f0, t0 + d]);
   track((m) => {
-    if (!moved && Math.abs(m.clientY - y0) < 4) return;
+    if (!moved && Math.hypot(m.clientY - y0, m.clientX - x0) < 4) return;
     moved = true; r.classList.add("dragging");
     const [lo, hi] = range(), d = Math.max(lo, Math.min(hi, snapMin(((m.clientY - y0) / HOUR) * 60))), [a, z] = shape(d);
-    if (placeClash(key, a, z, p.id)) return;   // the block waits at the last free spot
+    if (kind === "move" && p.date) {   // week view: drag sideways to another day
+      const c = colAt(m.clientX);
+      if (c && c.dataset.day !== cur && !placeClash(c.dataset.day, a, z, p.id)) { cur = c.dataset.day; c.append(r); }
+    }
+    if (placeClash(cur, a, z, p.id)) return;   // the block waits at the last free spot
     dm = d; r.style.top = (a / 60) * HOUR + "px"; r.style.height = ((z - a) / 60) * HOUR + "px";
   }, () => {
     r.classList.remove("dragging");
     if (!moved) { if (p.date) placeDialog(p.date, p, r); else toast(`${p.name || "This place"} is the same every day: edit it from Places`); return; }
-    if (!dm) { render(); return; }
+    if (!dm && cur === key) { render(); return; }
+    if (cur !== key && p.date) { p.date = cur; ensurePlanned(cur); }
     const md = (v) => ((v % 1440) + 1440) % 1440;
     if (kind !== "bot") p.start = md(p.start + dm);
     if (kind !== "top") p.end = md(p.end + dm);
@@ -636,6 +679,18 @@ function startGridDrag(e) {
     if (inside) { toast(`${inside.p.name || "A place"} is already there`); return; }
     const lo = Math.max(0, ...taken.filter((x) => x.to <= raw).map((x) => x.to)), hi = Math.min(1440, ...taken.filter((x) => x.from > raw).map((x) => x.from));   // the free gap around the pointer
     const fit = (m) => (asPlace ? Math.max(lo, Math.min(hi, m)) : m);
+    if (e.pointerType === "touch") {   // phone / tablet: a double tap adds, a single tap or a scroll never does
+      const t = performance.now(), x = e.clientX, y = e.clientY, last = startGridDrag.tap;
+      if (last && t - last.t < 450 && Math.hypot(x - last.x, y - last.y) < 30 && last.day === col0.dataset.day) {
+        startGridDrag.tap = null; const a = fit(snapMin(raw));
+        if (asPlace) placeDialog(col0.dataset.day, null, col0, a, fit(a + 120)); else create(col0.dataset.day, a, 60, false);
+      } else {
+        const up = (u) => { document.removeEventListener("pointerup", up); document.removeEventListener("pointercancel", cancel); if (Math.hypot(u.clientX - x, u.clientY - y) < 10) startGridDrag.tap = { t: performance.now(), x, y, day: col0.dataset.day }; };
+        const cancel = () => { document.removeEventListener("pointerup", up); document.removeEventListener("pointercancel", cancel); };   // the browser took it over to scroll
+        document.addEventListener("pointerup", up); document.addEventListener("pointercancel", cancel);
+      }
+      return;
+    }
     const m0 = fit(snapMin(raw)), box = el("div", "calGhost"); col0.append(box);
     const draw = (y) => { const m1 = fit(snapMin(minuteAt(col0, y))); let a = Math.min(m0, m1), z = fit(Math.max(m1, m0, a + SNAP)); if (z <= a) a = Math.max(lo, z - SNAP); box.style.top = (a / 60) * HOUR + "px"; box.style.height = ((z - a) / 60) * HOUR + "px"; box.textContent = `${h12(a)} – ${h12(z)}`; return [a, z]; };
     let moved = false; draw(e.clientY);
@@ -648,6 +703,10 @@ function startGridDrag(e) {
   }
   if (b.dataset.tail) return;
   const ev = state.labels.find((x) => x.id === b.dataset.id); if (!ev) return;
+  if (addKind === "place") {   // Place mode: events stay where they are (a plain click still opens them)
+    const x0 = e.clientX, y0 = e.clientY, up = (u) => { document.removeEventListener("pointerup", up); if (Math.hypot(u.clientX - x0, u.clientY - y0) < 5) openEventSettings(ev.id, b); };
+    document.addEventListener("pointerup", up); return;
+  }
   const resize = !!e.target.closest(".calResize"), from0 = +b.dataset.from, len0 = ev.alarm ? 0 : +b.dataset.len, day0 = col0.dataset.day;
   let from = from0, len = len0, day = day0, moved = false, grabX = null, snapG = null, h0 = null;
   e.preventDefault();
@@ -679,7 +738,7 @@ function startGridDrag(e) {
       if (snapG.parentNode !== b.parentNode) b.parentNode.append(snapG);
       snapG.style.top = (from / 60) * HOUR + "px"; snapG.style.height = b.style.height || (b.offsetHeight + "px");
     }
-    if (!resize) lineStyle(b, from >= 720);
+    halfStyle(b, from, len);
     if (small) { if (resize) small.textContent = hm(len); else fillTime(small, from); }
   }, (u) => {
     b.classList.remove("dragging"); b.style.transform = ""; if (snapG) snapG.remove();
@@ -694,7 +753,7 @@ function startGridDrag(e) {
 }
 function startChipDrag(e) {   // all-day strip and month cells: drag an event to another day
   const b = e.target.closest(".calChip");
-  if (e.button !== 0 || !b || b.dataset.tail) return;
+  if (e.button !== 0 || !b || b.dataset.tail || addKind === "place") return;
   const ev = state.labels.find((x) => x.id === b.dataset.id); if (!ev) return;
   let moved = false, target = null;
   const cells = () => body.querySelectorAll(".calCell, .calAllCell");
@@ -769,7 +828,8 @@ export function init() {
     e.preventDefault();
     zoom(e.deltaY < 0 ? 1 : -1, minuteAt(col, e.clientY));
   }, { passive: false });
-  body.addEventListener("pointerdown", (e) => { if (page !== "calendar") return; if (armedCard() && e.button === 0 && !e.target.closest(".calEv, .calChip, button, select")) { const t = dropTargetAt(e.clientX, e.clientY); if (t) { e.preventDefault(); placeArmed(t.day, t.minute); return; } } if (addKind === "place" && e.button === 0) { const pr = e.target.closest(".calPlace"); if (pr && pr._pb && !e.target.closest(".calPlEdit, .calEv")) { const h = e.target.dataset && e.target.dataset.h; startPlaceDrag(e, pr, h === "top" ? "top" : h === "bot" ? "bot" : "move"); return; } } if (e.target.closest(".calGrid")) startGridDrag(e); else startChipDrag(e); });
+  body.addEventListener("dblclick", (e) => { const pr = e.target.closest && e.target.closest(".calPlace"); if (pr && pr._pb && pr._pb.p.date) { e.preventDefault(); e.stopPropagation(); placeDialog(pr._pb.p.date, pr._pb.p, pr.querySelector(".calPlGrip") || pr); } });
+  body.addEventListener("pointerdown", (e) => { if (page !== "calendar") return; if (armedCard() && e.button === 0 && !e.target.closest(".calEv, .calChip, button, select")) { const t = dropTargetAt(e.clientX, e.clientY); if (t) { e.preventDefault(); placeArmed(t.day, t.minute); return; } } if (e.button === 0 && e.target.classList && e.target.classList.contains("calPlGrip")) { const pr = e.target.closest(".calPlace"); if (pr && pr._pb) { startPlaceDrag(e, pr, "move"); return; } } if (addKind === "place" && e.button === 0) { const pr = e.target.closest(".calPlace"); if (pr && pr._pb && !e.target.closest(".calEv")) { const h = e.target.dataset && e.target.dataset.h; startPlaceDrag(e, pr, h === "top" ? "top" : h === "bot" ? "bot" : "move"); return; } } if (e.target.closest(".calGrid")) startGridDrag(e); else startChipDrag(e); });
   // a faint guide under the pointer shows what a click on empty space will create
   body.addEventListener("pointermove", (e) => {
     if (busy || page !== "calendar") return;

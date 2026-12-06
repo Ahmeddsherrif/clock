@@ -1,3 +1,4 @@
+import { currentPlace } from "../places/places.js";
 import { stickyName } from "../core/prefix.js";
 import { $, $$, MAX_NAME } from "../core/constants.js";
 import { mkEl } from "../core/utils.js";
@@ -84,6 +85,9 @@ function quickAdd() {
   }, true);
 }
 
+/* the same icons as the Event / Place switch */
+const SVG = (d) => `<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const TAG_ICON = { Now: SVG('<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17M12 13.5v4M10 15.5h4"/>'), Here: SVG('<path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.6"/>') };
 function nowNext() {
   const readout = $("#ctlNow") || $("#readout"); if (!readout) return;
   const line = mkEl("div", "nowNext"); line.hidden = true; readout.append(line);
@@ -93,11 +97,12 @@ function nowNext() {
     const list = shownEventsForDate(n).filter((l) => !l.allDay).map((l) => ({ l, from: toMin(l.time) })).sort((a, b) => a.from - b.from);
     const cur = list.find((x) => !x.l.alarm && x.from <= m && m < x.from + (x.l.durationMinutes || 0));
     const nxt = list.find((x) => x.from > m);
-    const rows = [cur && ["Now", cur.l.name || "Event", `${span(cur.from + cur.l.durationMinutes - m)} left`], nxt && ["Next", nxt.l.name || "Event", `in ${span(nxt.from - m)}`]].filter(Boolean);
+    const pl = state.display.showPlaces === false ? null : currentPlace(n), plLen = pl ? ((pl.end - pl.start) % 1440 + 1440) % 1440 || 1440 : 0;
+    const rows = [pl && ["Here", pl.name || "Place", `${span(plLen - (((m - pl.start) % 1440) + 1440) % 1440)} left`, pl.color], cur && ["Now", cur.l.name || "Event", `${span(cur.from + cur.l.durationMinutes - m)} left`], nxt && ["Next", nxt.l.name || "Event", `in ${span(nxt.from - m)}`]].filter(Boolean);   // the place always on top, events below
     const key = JSON.stringify(rows);
     if (line.dataset.key !== key) {   // one tidy row each: label, event name, time
       line.dataset.key = key;
-      line.replaceChildren(...rows.map(([tag, name, when]) => { const row = mkEl("div", "nnRow nn" + tag), title = mkEl("span", "nnName", name); title.title = name; row.append(mkEl("b", "nnTag", tag), title, mkEl("span", "nnWhen", when)); return row; }));
+      line.replaceChildren(...rows.map(([tag, name, when, color]) => { const row = mkEl("div", "nnRow nn" + tag), title = mkEl("span", "nnName", name); if (color) row.style.setProperty("--pc", color); title.title = name; { const tg = mkEl("b", "nnTag"); if (TAG_ICON[tag]) tg.insertAdjacentHTML("beforeend", TAG_ICON[tag]); tg.append(tag); row.append(tg); } row.append(title, mkEl("span", "nnWhen", when)); return row; }));
     }
     line.hidden = !rows.length;
   };

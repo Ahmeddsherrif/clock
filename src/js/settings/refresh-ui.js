@@ -30,6 +30,8 @@ export const applyView = () => {
   document.body.classList.toggle("simple", state.simpleView);
   document.body.classList.toggle("nolabels", !state.showLabels);
   document.body.classList.toggle("pillsHover", !!state.display.pillsOnHover);
+  document.body.classList.toggle("placePillsHover", !!state.display.placePillsOnHover);
+  document.body.classList.toggle("autoHideBars", state.display.autoHideBars !== false);
   eye.setAttribute("aria-pressed", String(!state.showLabels));
   if (visReady) syncVisPop();
   layoutLabels();
@@ -100,7 +102,7 @@ export function init() {
     if (el.dataset.k === "simpleView") applyView();
     if (el.dataset.k === "display.vis.floaters") applyVis();
     if (el.dataset.k === "display.fillArcs") layoutLabels();
-    if (el.dataset.k === "display.pillsOnHover") applyView();
+    if (el.dataset.k === "display.pillsOnHover" || el.dataset.k === "display.placePillsOnHover" || el.dataset.k === "display.autoHideBars") applyView();
     if (el.dataset.k.startsWith("display.place") || el.dataset.k === "display.showPlaces") renderPlaces();
     if (el.dataset.k.startsWith("display.live")) { applyLiveFx(); updatePastEventDim(clockNow()); }
     if (["display.numbers12", "display.numbers24", "display.ampm24"].includes(el.dataset.k)) applyDial();

@@ -1,0 +1,14 @@
+/* Auto-hide bars: the top Event / Place switch, the bottom mode bar and the right controls slide out of the way until
+   the pointer goes near their edge (body.nearTop / nearBottom / nearRight, set by ui/auto-hide-bars.js).
+   Settings > Display > Bars turns this off. Uses the separate `translate` property so each bar's own transform is left alone. */
+body.autoHideBars:not(.noHoverBars) :is(.addModeDock, .modeRail, .controls) { transition: translate .22s ease, opacity .22s ease; }
+body.autoHideBars:not(.noHoverBars):not(.nearTop) .addModeDock:not(:hover):not(:focus-within) { translate: 0 -160%; opacity: 0; pointer-events: none; }
+body.autoHideBars:not(.noHoverBars):not(.nearBottom) .modeRail:not(:hover):not(:focus-within) { translate: 0 160%; opacity: 0; pointer-events: none; }
+body.autoHideBars:not(.noHoverBars):not(.nearRight) .controls:not(:hover):not(:focus-within):not(:has(.gear[aria-expanded="true"], #placeBtn[aria-expanded="true"], #calBtn[aria-expanded="true"], #addTimerBtn[aria-expanded="true"])) { translate: 160% 0; opacity: 0; pointer-events: none; }
+/* beats the "idle" dimming of the dock */
+body.autoHideBars:not(.noHoverBars).nearTop .addModeDock, body.autoHideBars:not(.noHoverBars).nearBottom .modeRail { opacity: 1 !important; }
+@media (prefers-reduced-motion: reduce) { body.autoHideBars :is(.addModeDock, .modeRail, .controls) { transition: none; } }
+
+/* Place mode: events cannot be stretched, so their handles are not shown */
+#calWin.addPlace .calEv .calResize { display: none; }
+body.addPlaceMode .mark .handle, body.addPlaceMode [data-tail], body.addPlaceMode [data-move] { cursor: default; }

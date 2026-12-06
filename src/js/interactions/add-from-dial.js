@@ -140,7 +140,7 @@ export function init() {
   clockEl.addEventListener("click", (e) => {
     if (e.button > 0 || e.pointerType === "touch" || !chipAt || drag || tailDrag || !quick.hidden) return;
     if (state.simpleView || document.body.classList.contains("clockOnly") || !state.showLabels) return;
-    if (e.target.closest(".addChip") || e.target.closest(EVENT_PARTS) || document.body.classList.contains("placeDragging") || performance.now() - (window.__placeDragEnd || 0) < 350) return;
+    if (e.target.closest(".addChip, .place") || e.target.closest(EVENT_PARTS) || document.body.classList.contains("placeDragging") || performance.now() - (window.__placeDragEnd || 0) < 350) return;
     const spot = edgeSpot(e, chipAt);   // look again: the pointer must still be on the ring
     if (!spot) return;
     const use = spot.r > TRACK_OUT ? chipAt : spot;   // just past the ticks it is the spot that is shown
@@ -150,7 +150,7 @@ export function init() {
 
   // double-click / double-tap the dial (for touch screens)
   clockEl.addEventListener("pointerup", (e) => {
-    if (e.target.closest(".mark, .addChip") || state.simpleView || document.body.classList.contains("clockOnly") || !state.showLabels || e.button > 0) return;
+    if (e.target.closest(".mark, .addChip, .place") || state.simpleView || document.body.classList.contains("clockOnly") || !state.showLabels || e.button > 0) return;
     const now = performance.now();
     const near = Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 30;
     if (lastTap.id === "dial" && near && now - lastTap.t < 400) {

@@ -33,7 +33,7 @@
 #calWin .calEv:not(.calAlarm) b { grid-area: 1 / 2; }
 #calWin .calEv:not(.calAlarm) small { grid-area: 2 / 2; display: flex; min-width: 0; overflow: hidden; }
 /* short block and alarm: one rounded line, the name gives way first */
-#calWin .calEv.short:not(.calAlarm), #calWin .calEv.calAlarm { display: flex; flex-direction: row; align-items: center; gap: 7px; padding: 0 4px 0 9px; border-radius: 999px; overflow: hidden; }
+#calWin .calEv.short:not(.calAlarm), #calWin .calEv.calAlarm { display: flex; flex-direction: row; align-items: center; gap: 7px; padding: 0 4px 0 9px; border-radius: 11px; overflow: hidden; }
 #calWin .calEv.short b, #calWin .calEv.calAlarm b { flex: 1 1 0; font-size: 12px; line-height: 1.3; }
 #calWin .calEv.short small, #calWin .calEv.calAlarm small { flex: none; display: inline-flex; line-height: 1.2; }
 #calWin .calEv.short .evAp, #calWin .calEv.calAlarm .evAp { line-height: 1.3; }

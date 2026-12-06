@@ -73,6 +73,7 @@ import { init as initCalendar } from "./calendar/calendar-view.js";
 import { init as initDialBuildFace } from "./dial/build-face.js";
 import { init as initWindowsEventsList } from "./windows/events-list.js";
 import { init as initWorkspace } from "./ui/workspace.js";
+import { init as initAutoHideBars } from "./ui/auto-hide-bars.js";
 import { init as initLayout } from "./ui/layout.js";
 import { init as initDraftPad } from "./unscheduled/draft-pad.js";
 import { init as initAppStart } from "./app/start.js";
@@ -152,6 +153,7 @@ initHeaderToggle();
 initCalendar();
 initWindowsEventsList();
 initWorkspace();
+initAutoHideBars();
 initDraftPad();   // after the workspace: its button sits in the bottom bar
 initLayout();
 initAppStart();

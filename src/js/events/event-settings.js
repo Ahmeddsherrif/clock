@@ -17,6 +17,7 @@ import { state, doneState } from "../store/data.js";
 let sheetQuery;
 /* One settings window for both kinds. `item` is an event on the clock, or an unscheduled card (shown with the same form). */
 export function fillEventSettings(item) {
+  eventSettings.dataset.kind = ""; $("#eventSettingsDelete").textContent = "Delete event";
   const card = cardOf(item.id);
   const model = card ? { alarm: state.display.looseWire !== "event", durationMinutes: 30, reminder: false, windowMin: 60, chime: true, sound: "default", ...card.ev, id: card.id, name: card.name, cat: card.cat, place: card.place || "", placeOff: !!(card.ev && card.ev.alarm), urg: !!card.urg, imp: !!card.imp, time: nextFive() } : item;
   eventSettingsTitle.textContent = `${model.name || "Event"} settings`;
@@ -90,6 +91,7 @@ export function closeEventSettings() {
   if (eventSettings.hidden) return;
   eventSettings.hidden = true;
   eventSettings.classList.remove("pop");
+  eventSettings.dataset.kind = ""; $("#eventSettingsDelete").textContent = "Delete event";
   eventSettingsBody.textContent = "";
   setEventSettingsId(null);
   const target = eventSettingsReturnFocus;
@@ -99,6 +101,7 @@ export function closeEventSettings() {
   else $("#gear").focus();
 }
 export function deleteEvent(id) {
+  if (eventSettings.dataset.kind === "place") { document.dispatchEvent(new CustomEvent("place-settings-delete")); return; }   // the shared window is showing a place
   const card = cardOf(id);
   if (card) return removeCard(card);
   if (!findEvent(id)) return;

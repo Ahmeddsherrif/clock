@@ -85,6 +85,9 @@ export function placePills() {
       pill.classList.add("multi");
       if (!pill.classList.contains("compact")) pill.classList.add("stack");   // time goes under a long name
     }
+    // same steps as the calendar's events: the chip's icon goes first, then the whole chip, never a broken chip
+    // (judged by the room the label is given, so a short name in a roomy label keeps its chip)
+    if (maxW <= 100) pill.dataset.ap = "none"; else if (maxW <= 150) pill.dataset.ap = "text"; else pill.removeAttribute("data-ap");
     item.h = pill.offsetHeight;
   });
   const place = (n, left, top) => {

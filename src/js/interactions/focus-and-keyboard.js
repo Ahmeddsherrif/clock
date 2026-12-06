@@ -1,3 +1,4 @@
+import { isPlaceMode } from "../ui/add-mode.js";
 import { subscribe } from "../store/bus.js";
 import { nudgeEvent } from "../store/events.js";
 import { toMin, fmtHM } from "../domain/time.js";
@@ -50,7 +51,7 @@ export function init() {
   subscribe("event-nudged", showNudge);
   onLayers("pointerdown", (e) => {
     const hit = e.target.closest && e.target.closest("[data-move]");
-    if (!hit || e.button > 0 || drag || tailDrag) return;
+    if (!hit || e.button > 0 || drag || tailDrag || isPlaceMode()) return;   // events can only be moved in Event mode
     const n = nodeOf(hit);
     if (!n) return;
     e.preventDefault(); e.stopPropagation();

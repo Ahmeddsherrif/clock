@@ -17,9 +17,16 @@ export function setPanel(open) {
   if (open) showClockSize();
   if (open) document.body.classList.remove("idle");
 }
+/** Close the settings and every window that was opened beside them (Events, Places, Templates, Week, their settings, the add pop-ups). */
+export function closeSettings() {
+  setPanel(false);
+  if (!panel.hidden) return;   // kept open on purpose (a window was just opened beside them)
+  document.querySelectorAll(".lwin, .quick, .eventSettingsDialog, .placeQuick").forEach((w) => { w.hidden = true; });
+  document.querySelectorAll("#placeBtn, #manageLabels").forEach((b) => b.setAttribute("aria-expanded", "false"));
+}
 export const toggleLabels = () => { state.showLabels = !state.showLabels; applyView(); save(); };
 
 /** Start-up work of this module. main.js calls it once, in load order. */
 export function init() {
-  gear.addEventListener("click", () => setPanel(panel.hidden));
+  gear.addEventListener("click", () => { if (panel.hidden) setPanel(true); else closeSettings(); });
 }

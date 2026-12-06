@@ -511,3 +511,20 @@
 .stAddOpts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .stAddOpts .stPri, .stAddOpts .stFlag { flex: none; max-width: 100%; }
 .stPri { flex-wrap: wrap; border-radius: 18px; }
+
+/* event rows: the place goes on its own third row under the time, so a long place never crowds the time or the buttons */
+#agList .ag { grid-template-areas: "check name name settings delete" "check time time settings delete" "check place place settings delete"; }
+#agList .ag > .evPlaces { justify-self: start; max-width: 100%; margin-top: 3px; }
+#agList .ag > .evPlaces[hidden] { display: none; }
+#agList .ag > .evPlaces .evPl { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+
+/* the "Place" row under "Now": a pin in the place's colour in front of its name */
+/* HERE and NOW use the colours of the Place / Event switch */
+.nowNext .nnHere .nnTag { color: #ffe2bd; background: color-mix(in srgb, #ffb454 28%, #1a1d26); box-shadow: inset 0 0 0 1px color-mix(in srgb, #ffb454 60%, transparent); }
+.nowNext .nnNow .nnTag { color: #f4f6fb; background: color-mix(in srgb, var(--accent) 30%, #1a1d26); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent); }
+
+
+/* tags carry the icon of the Event / Place switch before the word */
+.nowNext .nnRow { grid-template-columns: 62px minmax(0, 1fr) auto; }
+.nowNext .nnTag { display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
+.nowNext .nnTag svg { flex: none; }

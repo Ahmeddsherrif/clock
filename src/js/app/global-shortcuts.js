@@ -8,7 +8,7 @@ import { applyView } from "../settings/refresh-ui.js";
 import { eventSettings, lwin, twin, closeTplWin, wwin, closeWeekWin } from "../windows/window-state.js";
 import { closeEventSettings } from "../events/event-settings.js";
 import { closeLabelsWin } from "../windows/events-window.js";
-import { setPanel, toggleLabels } from "../views/settings-panel-toggle.js";
+import { setPanel, closeSettings, toggleLabels } from "../views/settings-panel-toggle.js";
 import { state } from "../store/data.js";
 
 let idleT = 0;
@@ -16,15 +16,19 @@ const wake = () => { document.body.classList.remove("idle"); clearTimeout(idleT)
 
 /** Start-up work of this module. main.js calls it once, in load order. */
 export function init() {
+  /* a child closes with its parent: when the Events / Places / Templates / Week window closes, the settings window and pop-ups opened from it close too */
+  const kids = () => { closeEventSettings(); document.querySelectorAll(".placeQuick").forEach((k) => { k.hidden = true; }); closeQuick(); };
+  const watch = new MutationObserver((list) => { if (list.some((m) => m.target.hidden)) kids(); });
+  ["#lwin", "#pwin", "#twin", "#wwin"].forEach((id) => { const w = $(id); if (w) watch.observe(w, { attributes: true, attributeFilter: ["hidden"] }); });
   controlsToggle.addEventListener("click", () => {
     const open = controlBody.hidden;
     controlBody.hidden = !open;
     controlsToggle.setAttribute("aria-expanded", String(open));
     controlsToggle.setAttribute("aria-label", open ? "Hide clock controls" : "Show clock controls");
     controlsToggle.title = open ? "Hide clock controls" : "Show clock controls";
-    if (!open) setPanel(false);
+    if (!open) closeSettings();
   });
-  closeOnOutside(panel, () => setPanel(false), { keep: [gear] });
+  closeOnOutside(panel, () => closeSettings(), { keep: [gear] });
 
   document.addEventListener("keydown", (e) => {
     if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === "k") {   // Ctrl / Cmd + K: jump to settings search
@@ -39,7 +43,7 @@ export function init() {
       if (!lwin.hidden) { closeLabelsWin(); return; }
       if (!twin.hidden) { closeTplWin(); return; }
       if (!wwin.hidden) { closeWeekWin(); return; }
-      if (!panel.hidden) { setPanel(false); gear.focus(); return; }
+      if (!panel.hidden) { closeSettings(); gear.focus(); return; }
     }
     if (!state.display.shortcuts) return;
     const tag = (e.target.tagName || "").toLowerCase();
