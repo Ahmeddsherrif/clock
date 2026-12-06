@@ -1,5 +1,6 @@
 import { clampToDay } from "../domain/events.js";
 import { merge3, same, stable } from "../domain/merge.js";
+import { sanitize } from "../state/sanitize.js";
 import { KEY, RKEY, DKEY } from "../core/constants.js";
 import { subscribe } from "../store/bus.js";
 import { running, doneState, state } from "../store/data.js";
@@ -17,7 +18,7 @@ export const pendingLive = {}; // kind -> newest text received from another tab 
 export function publish(kind, storageKey, mine) {
   let json = mine;
   if (pendingLive[kind] && liveBase[kind]) {
-    try { json = JSON.stringify(merge3(JSON.parse(liveBase[kind]), JSON.parse(mine), JSON.parse(pendingLive[kind]))); } catch {}
+    try { const norm = (t) => (kind === "config" ? sanitize(JSON.parse(t)) : JSON.parse(t)); json = JSON.stringify(merge3(norm(liveBase[kind]), JSON.parse(mine), norm(pendingLive[kind]))); } catch {}
   }
   liveSeen[kind] = json;
   liveBase[kind] = mine;

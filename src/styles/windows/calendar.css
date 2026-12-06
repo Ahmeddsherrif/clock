@@ -360,7 +360,7 @@ body.addPlaceMode #usAdd, body.addPlaceMode .usStress { opacity: .55; }
 .calPlace small { z-index: 1; }
 
 /* Place mode: place blocks can be dragged (move) and stretched (top / bottom edge) */
-.calPlHandle { position: absolute; left: 0; right: 0; height: 8px; display: none; z-index: 1; cursor: ns-resize; }
+.calPlHandle { position: absolute; left: 0; right: 0; height: clamp(4px, 30%, 8px); display: none; z-index: 1; cursor: ns-resize; }
 .calPlHandle.t { top: 0; } .calPlHandle.b { bottom: 0; }
 .calPlHandle::after { content: ""; position: absolute; left: 50%; width: 26px; height: 3px; margin-left: -13px; border-radius: 2px; background: var(--pc); opacity: .7; top: 2px; }
 #calWin.addPlace .calPlHandle { display: block; }
@@ -519,7 +519,7 @@ body.drawerLeft .agenda { z-index: 10; }
 .calEv { border-radius: 9px; box-shadow: 0 2px 6px rgba(0,0,0,.45), 0 0 0 1px rgba(16,18,22,.9), inset 0 1px 0 rgba(255,255,255,.14); }
 /* place mode: events become click-through so the whole place can be dragged / stretched */
 #calWin.addPlace .calEv, #calWin.addPlace .calChip { pointer-events: none; opacity: .72; }
-#calWin.addPlace .calPlHandle { z-index: 41; height: 10px; }
+#calWin.addPlace .calPlHandle { z-index: 41; height: clamp(4px, 30%, 10px); }
 
 /* place name written sideways inside the grip rail */
 .calPlGrip { width: 19px; overflow: hidden; }
@@ -620,8 +620,12 @@ body.drawerLeft .agenda { z-index: 10; }
 .calPlGrip i { min-width: 0; }
 .calPlGrip i b { min-inline-size: 0; }
 /* short places: drop the least important pieces first (pill, then time), the name keeps the room */
-.calPlGrip.small i { gap: 4px; }
-.calPlGrip.small i u.evAp { padding-inline: 3px 4px; font-size: 9px; }
-.calPlGrip.small i u.evAp::before { width: 8px; height: 8px; }
-.calPlGrip.tiny i u.evAp, .calPlGrip.tiny i span { display: none; }
+/* the rail adapts to its REAL height (container queries, so zoom level and place length both count): pill goes first, then the time, then the pin; the name keeps the room and ellipsizes */
+.calPlGrip { container: plgrip / size; }
+.calPlGrip i b { flex: 0 1 auto; min-inline-size: 0; }
+@container plgrip (max-height: 159px) { #calWin .calPlGrip i { gap: 4px; } #calWin .calPlGrip i u.evAp { padding-inline: 3px 4px; font-size: 9px; } #calWin .calPlGrip i u.evAp::before { width: 8px; height: 8px; } }
+@container plgrip (max-height: 134px) { #calWin .calPlGrip i u.evAp { display: none; } }
+@container plgrip (max-height: 92px) { #calWin .calPlGrip i span { display: none; } #calWin .calPlGrip i { padding-block: 5px; } }
+@container plgrip (max-height: 70px) { #calWin .calPlGrip i s.plPin { display: none; } #calWin .calPlGrip i { padding-block: 3px; } #calWin .calPlGrip i b { font-size: 11px; } }
+@container plgrip (max-height: 26px) { #calWin .calPlGrip i b { display: none; } }
 @media (max-width: 700px) { .calPlGrip i u.evAp { font-size: 9px; padding-inline: 3px 4px; } .calPlGrip i s.plPin { width: 11px; height: 11px; } }

@@ -48,9 +48,11 @@ const echoAt = {};
 const echoOk = (kind) => { const t = Date.now(); if (t - (echoAt[kind] || 0) < 1500) return false; echoAt[kind] = t; return true; };
 const LIVE_APPLY = {
   config(json) {
-    const theirs = JSON.parse(json);
+    // all three copies get today's defaults first: a copy saved before a setting existed lacks its key, and would otherwise look like
+    // "this device changed it" (to the default) and win over the other device's real change
+    const theirs = sanitize(JSON.parse(json));
     const mine = JSON.parse(JSON.stringify(state));
-    const merged = liveBase.config ? merge3(JSON.parse(liveBase.config), mine, theirs) : theirs;
+    const merged = liveBase.config ? merge3(sanitize(JSON.parse(liveBase.config)), mine, theirs) : theirs;
     const prevFile = state.chime.fileName;
     clearTimeout(saveT); setSaveT(0);
     setState(sanitize(merged));
