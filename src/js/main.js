@@ -76,6 +76,8 @@ import { init as initWorkspace } from "./ui/workspace.js";
 import { init as initAutoHideBars } from "./ui/auto-hide-bars.js";
 import { init as initLayout } from "./ui/layout.js";
 import { init as initDraftPad } from "./unscheduled/draft-pad.js";
+import { init as initHabits } from "./habits/habits.js";
+import { init as initHabitTracker } from "./habits/tracker.js";
 import { init as initAppStart } from "./app/start.js";
 import { init as initUiSetup } from "./ui/setup.js";
 import { init as initUiDropdowns } from "./ui/dropdowns.js";
@@ -156,6 +158,8 @@ initWorkspace();
 initAutoHideBars();
 initDraftPad();   // after the workspace: its button sits in the bottom bar
 initLayout();
+initHabits();
+initHabitTracker();
 initAppStart();
 initUiSetup();
 initUiDropdowns();

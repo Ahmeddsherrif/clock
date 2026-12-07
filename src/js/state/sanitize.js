@@ -99,8 +99,33 @@ export function sanitize(c) {
     chime: bool(l && l.chime, true),
     place: str(l && l.place, "", 24).trim(),   // the place this event is in (a name); an alarm ignores it
     urg: bool(l && l.urg, false), imp: bool(l && l.imp, false),   // priority: every event can be urgent and / or important
+    habit: str(l && l.habit, "", 20),   // the habit this event was scheduled from (counts toward its weekly goal)
   }));
   out.labels.forEach(clampToDay);
+  // what you actually did: { "2026-12-07": { habitId: minutes } }, kept for about 13 months
+  out.habitLog = {};
+  { const oldest = dayKey(new Date(Date.now() - 400 * 86400000));
+    for (const [k, v] of Object.entries(isRec(c.habitLog) ? c.habitLog : {})) {
+      if (!validDayKey(k) || k < oldest || !isRec(v)) continue;
+      const day = {};
+      for (const [id, m] of Object.entries(v).slice(0, 40)) if (typeof id === "string" && id.length <= 20 && typeof m === "number" && m > 0) day[id] = Math.round(num(m, 1, 1440, 1));
+      if (Object.keys(day).length) out.habitLog[k] = day;
+    } }
+  const seenHab = new Set();
+  out.habits = (Array.isArray(c.habits) ? c.habits : []).filter((h) => isRec(h)).slice(0, 40).map((h) => {
+    let id = str(h.id, "", 20) || uid();
+    while (seenHab.has(id)) id = uid();
+    seenHab.add(id);
+    return {
+      id,
+      name: str(h.name, "Habit", 40).trim() || "Habit",
+      cat: out.categories.some((x) => x.id === h.cat) ? h.cat : (({ body: "c-health", mind: "c-health", learn: "c-work", work: "c-work", play: "c-play", love: "c-love" })[h.group] || ""),   // the same categories as events (an older save had a "group" instead)
+      icon: str(h.icon, "", 8),
+      per: h.per === "day" ? "day" : "week",
+      times: Math.round(num(h.times, 1, h.per === "day" ? 6 : 7, 3)),   // a week goal needs that many DIFFERENT days, so at most 7
+      minutes: Math.round(num(h.minutes, 5, 720, 30)),
+    };
+  });
   const seenCard = new Set();
   out.cards = (Array.isArray(c.cards) ? c.cards : []).filter((k) => isRec(k)).slice(0, 60).map((k) => {
     const e = isRec(k.ev) ? k.ev : {}, p = isRec(k.pos) && typeof k.pos.x === "number" && typeof k.pos.y === "number" ? k.pos : null;

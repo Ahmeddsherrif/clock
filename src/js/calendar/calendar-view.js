@@ -33,7 +33,16 @@ import { state } from "../store/data.js";
 const PCOLS = ["#7b9cff", "#5fcf9f", "#ffb454", "#ff7a90", "#c08bff", "#4fd1e0", "#e6d36a", "#9aa6b8"];
 const hhmm = (m) => `${String(Math.floor(m / 60) % 24).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 let plDlg = null;
-function closePlDlg() { if (plDlg) { plDlg.remove(); plDlg = null; document.removeEventListener("pointerdown", plOutside, true); } }
+let plDraft = null;   // the not-yet-saved place, drawn on the grid while its dialog is open (like a new event)
+function paintPlDraft() {
+  document.querySelectorAll(".calPlDraft").forEach((x) => x.remove());
+  if (!plDraft || typeof body === "undefined" || !body) return null;
+  const col = body.querySelector(`.calCol[data-day="${plDraft.key}"]`); if (!col) return null;
+  const a = plDraft.start, z = Math.min(1440, plDraft.start + plDraft.len), d = el("div", "calPlDraft" + (plDraft.bad ? " bad" : ""));
+  d.style.setProperty("--pc", plDraft.color); d.style.top = (a / 60) * HOUR + "px"; d.style.height = Math.max(6, ((z - a) / 60) * HOUR) + "px";
+  d.append(el("small", "", `${plDraft.name || "New place"} · ${h12(a)}`)); col.append(d); return d;
+}
+function closePlDlg() { plDraft = null; paintPlDraft(); if (plDlg) { plDlg.remove(); plDlg = null; document.removeEventListener("pointerdown", plOutside, true); } }
 function plOutside(e) { if (plDlg && !plDlg.contains(e.target) && !(e.target.closest && e.target.closest(".ddLayer"))) closePlDlg(); }
 /** the place already filling any part of [start, end) on that day (an end at or before the start runs into the next day) */
 function placeClash(key, start, end, exceptId) {
@@ -60,6 +69,7 @@ function placeDialog(key, existing, anchor, startMin, endMin) {
     d.querySelectorAll(".plPreB").forEach((x) => x.setAttribute("aria-pressed", String(Number(x.dataset.v) === len)));
     const end = (start + len) % 1440, clash = len >= 1 && len <= 1440 ? placeClash(key, start, end, existing && existing.id) : null;
     d.querySelector(".plSave").disabled = !!clash || !(len >= 1 && len <= 1440); d.querySelector(".plLen").classList.toggle("bad", !!clash);
+    if (!existing) { plDraft = { key, start, len: len >= 1 && len <= 1440 ? len : 60, color, name: nameIn.value.trim(), bad: !!clash }; if (plDlg) paintPlDraft(); }
     d.querySelector(".plLen").textContent = clash ? clashText(clash) : `${hm(len)} · ${h12(start)} – ${h12(end)}${start + len > 1440 ? " · ends next day" : ""}`;
   };
   PCOLS.forEach((c) => { const b = el("button", "plC"); b.type = "button"; b.dataset.c = c; b.style.background = c; b.setAttribute("aria-label", `Colour ${c}`); b.addEventListener("click", () => { color = c; paint(); }); cols.append(b); });
@@ -85,7 +95,7 @@ function placeDialog(key, existing, anchor, startMin, endMin) {
   d.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.tagName === "INPUT") { e.preventDefault(); commit(); } else if (e.key === "Escape") { e.stopPropagation(); closePlDlg(); } });
   ["pointerdown", "click"].forEach((t) => d.addEventListener(t, (e) => e.stopPropagation()));
   document.body.append(d); plDlg = d;
-  const r = anchor.getBoundingClientRect(), w = d.offsetWidth || 270, h = d.offsetHeight || 240;
+  const dEl = !existing ? paintPlDraft() : null, r = (dEl || anchor).getBoundingClientRect(), w = d.offsetWidth || 270, h = d.offsetHeight || 240;
   d.style.left = `${Math.max(8, Math.min(innerWidth - w - 8, r.left))}px`; d.style.top = `${Math.max(8, Math.min(innerHeight - h - 8, r.bottom + 6))}px`;
   setTimeout(() => { document.addEventListener("pointerdown", plOutside, true); nameIn.focus(); nameIn.select(); }, 0);
 }
@@ -93,27 +103,26 @@ function placeDialog(key, existing, anchor, startMin, endMin) {
 /* The calendar page: Day / Week / Month with a red "now" line, plus a Statistics page for the same period.
    Events can be dragged to another time or day, stretched from their bottom edge, and created by clicking or dragging on empty space.
    It lists dated events (the copies a template puts on planned days included); templates themselves never show. */
-const ZOOMS = [[28, 30], [56, 15], [112, 10], [224, 5], [360, 5]];   // [px per hour, minutes per drag step]: zoom in down to 5-minute steps
-let zoomI = (() => { try { const v = Number(localStorage.getItem("clock.calZoom")); return Number.isInteger(v) && v >= 0 && v < ZOOMS.length ? v : 1; } catch { return 1; } })(), HOUR = ZOOMS[zoomI][0], SNAP = ZOOMS[zoomI][1], focusMin = null;
-function zoom(dir, atMin) {
-  const j = Math.max(0, Math.min(ZOOMS.length - 1, zoomI + dir));
-  if (j === zoomI) return;
-  const sc = body.querySelector(".calScroll");
-  focusMin = atMin != null ? atMin : sc ? ((sc.scrollTop + sc.clientHeight / 2) / HOUR) * 60 : null;
-  zoomI = j; HOUR = ZOOMS[j][0]; SNAP = ZOOMS[j][1];
-  try { localStorage.setItem("clock.calZoom", String(j)); } catch {}
-  render();
-}
-function fitDay() {   // zoom so the busy part of the day (or 7:00-22:00) fills the screen
+/* Zoom is continuous (like Google Calendar): HOUR is any value between HOUR_MIN and HOUR_MAX px per hour, and it glides to its goal
+   a little each frame, keeping the minute under the pointer / pinch centre fixed on screen. The drag step follows the zoom. */
+const HOUR_MIN = 28, HOUR_MAX = 360;
+const snapFor = (h) => (h < 42 ? 30 : h < 84 ? 15 : h < 168 ? 10 : 5);
+let HOUR = (() => { try { const v = Number(localStorage.getItem("clock.calHour")); if (v >= HOUR_MIN && v <= HOUR_MAX) return v; const old = [28, 56, 112, 224, 360][Number(localStorage.getItem("clock.calZoom"))]; if (old) return old; } catch {} return 56; })();
+let SNAP = snapFor(HOUR), focusMin = null, focusY = null, hourGoal = HOUR, zoomRaf = 0, zoomAnchor = null;
+function zoomBy(factor, atMin, y) {
   const sc = body.querySelector(".calScroll"); if (!sc) return;
-  let a = 420, z = 1320;
-  const evs = [...body.querySelectorAll(".calEv")];
-  if (evs.length) { a = Math.min(...evs.map((e) => +e.dataset.from)) - 30; z = Math.max(...evs.map((e) => +e.dataset.from + +e.dataset.len)) + 30; }
-  a = Math.max(0, a); z = Math.min(1440, Math.max(z, a + 180));
-  let j = 0; ZOOMS.forEach(([h], i) => { if (((z - a) / 60) * h <= sc.clientHeight) j = i; });
-  zoomI = j; HOUR = ZOOMS[j][0]; SNAP = ZOOMS[j][1];
-  try { localStorage.setItem("clock.calZoom", String(j)); } catch {}
-  focusMin = (a + z) / 2; render();
+  zoomAnchor = atMin != null && y != null ? { min: atMin, y: y - sc.getBoundingClientRect().top } : { min: ((sc.scrollTop + sc.clientHeight / 2) / HOUR) * 60, y: sc.clientHeight / 2 };
+  hourGoal = Math.max(HOUR_MIN, Math.min(HOUR_MAX, hourGoal * factor));
+  if (!zoomRaf) zoomRaf = requestAnimationFrame(zoomStep);
+}
+function zoomStep() {
+  zoomRaf = 0;
+  const r = hourGoal / HOUR, done = Math.abs(r - 1) < 0.004;
+  HOUR = done ? hourGoal : HOUR * Math.pow(r, 0.3);
+  SNAP = snapFor(HOUR); focusMin = zoomAnchor.min; focusY = zoomAnchor.y;
+  render(!done);   // while gliding only the grid is redrawn; the last frame is a full render
+  if (!done) zoomRaf = requestAnimationFrame(zoomStep);
+  else { hourGoal = HOUR; try { localStorage.setItem("clock.calHour", String(HOUR)); } catch {} }
 }
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 let addKind = "event"; // mirrors the shared add mode   // what a click or drag on empty calendar space creates
@@ -269,7 +278,7 @@ function grid(days) {
   });
   const allDay = el("div", "calAllDay"); allDay.style.setProperty("--n", days.length); allDay.append(el("span", "calGutter", "all-day"));
   days.forEach((d) => { const c = el("div", "calAllCell"); c.dataset.day = dayKey(d); itemsFor(d).filter((i) => i.from === null).forEach((i) => c.append(chip(i, "calChip"))); allDay.append(c); });
-  const scroll = el("div", "calScroll"), g = el("div", "calGrid"); g.style.setProperty("--n", days.length); g.style.height = HOUR * 24 + "px"; g.style.backgroundSize = `100% ${HOUR}px, 100% ${HOUR / 2}px`;
+  const scroll = el("div", "calScroll"), g = el("div", "calGrid"); g.style.setProperty("--n", days.length); g.style.height = HOUR * 24 + "px"; g.style.backgroundSize = `100% ${HOUR}px, 100% ${HOUR / 2}px`; g.style.setProperty("--hour", HOUR + "px");
   const gut = el("div", "calGutter calHours");
   const labelEvery = HOUR >= 224 ? 15 : HOUR >= 112 ? 30 : 60;   // zoomed in: quarter / half hour labels appear
   { const t0 = el("span", "calEdge calEdgeTop", h12(0)); t0.style.top = "0px"; gut.append(t0); const t1 = el("span", "calEdge calEdgeEnd", h12(0)); t1.style.top = HOUR * 24 + "px"; gut.append(t1); }
@@ -521,7 +530,7 @@ function inboxDrag(ev) {   // follows one event drag; returns {move(e) -> over?,
   };
 }
 
-function render() {
+function render(light) {
   if (busy) return;
   const keepTop = body.querySelector(".calScroll")?.scrollTop;
   body.textContent = "";
@@ -534,6 +543,10 @@ function render() {
   if (page === "stats") body.append(statsView());
   else if (view === "month") body.append(monthView());
   else { const g = grid(days); body.append(g.wrap); scroller = g.scroll; pastShade(); }
+  if (light) {   // zoom animation frame: only the grid changes
+    if (scroller) { scroller.scrollTop = focusMin != null ? Math.max(0, (focusMin / 60) * HOUR - (focusY != null ? focusY : scroller.clientHeight / 2)) : keepTop != null ? keepTop : 0; focusMin = null; focusY = null; }
+    paintPlDraft(); tick(); return;
+  }
   win.querySelectorAll(".calView button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === view)));
   $("#calBtn").setAttribute("aria-pressed", String(!win.hidden && page === "calendar")); $("#statsBtn").setAttribute("aria-pressed", String(!win.hidden && page === "stats"));
   win.querySelector(".calJump").value = dayKey(cursor);
@@ -546,19 +559,15 @@ function render() {
   win.querySelector(".calAddSel").hidden = page !== "calendar";
   win.querySelector(".calAddSel select").value = addKind; win.querySelector(".calViewSel select").value = view;
   if (narrow() && page === "calendar") titleEl.textContent = view === "month" ? new Intl.DateTimeFormat(undefined, { month: "short", year: "numeric" }).format(cursor) : view === "day" ? new Intl.DateTimeFormat(undefined, { weekday: "short", day: "numeric", month: "short" }).format(cursor) : titleEl.textContent.replace(/, \d{4}$/, "");
-  win.querySelectorAll(".calAdd button").forEach((b) => b.addEventListener("click", () => setAddKind(b.dataset.add)));
-  win.querySelector(".calAddSel select").addEventListener("change", (e) => setAddKind(e.target.value));
-  win.querySelector(".calViewSel select").addEventListener("change", (e) => { view = e.target.value; render(); });
-  NARROW.addEventListener("change", () => { win.classList.remove("sideOpen"); if (!win.hidden) render(); });
   win.querySelectorAll(".calPage button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.p === page)));
   if (scroller) {
     const nowPx = ((new Date().getHours() * 60 + new Date().getMinutes()) / 60) * HOUR;
     if (follow && focusMin == null && page === "calendar" && body.querySelector(`.calCol[data-day="${dayKey(new Date())}"]`)) scroller.scrollTop = Math.max(0, nowPx - scroller.clientHeight * 0.4);
-    else scroller.scrollTop = focusMin != null ? Math.max(0, (focusMin / 60) * HOUR - scroller.clientHeight / 2) : keepTop != null ? keepTop : Math.max(0, (new Date().getHours() - 1) * HOUR);
-    focusMin = null;
+    else scroller.scrollTop = focusMin != null ? Math.max(0, (focusMin / 60) * HOUR - (focusY != null ? focusY : scroller.clientHeight / 2)) : keepTop != null ? keepTop : Math.max(0, (new Date().getHours() - 1) * HOUR);
+    focusMin = null; focusY = null;
   }
+  paintPlDraft();
   { const fb = win.querySelector(".calFollow"); fb.hidden = page !== "calendar" || view === "month"; fb.setAttribute("aria-pressed", String(follow)); }
-  { const zb = win.querySelector(".calZoom"); zb.hidden = page !== "calendar" || view === "month"; zb.querySelector("output").textContent = `${SNAP} min`; zb.querySelector("[data-z='-1']").disabled = zoomI === 0; zb.querySelector("[data-z='1']").disabled = zoomI === ZOOMS.length - 1; }
   tick();
 }
 function tick() {   // the red "now" line, in today's column
@@ -793,9 +802,13 @@ function openMenu(e, ev) {
 /** Start-up work of this module. main.js calls it once, in load order. */
 export function init() {
   win = document.createElement("section"); win.id = "calWin"; win.className = "calWin"; win.hidden = true; win.setAttribute("aria-label", "Calendar");
-  win.innerHTML = `<div class="calBar"><button type="button" class="calSideBtn"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>Unscheduled</span></button><div class="calNavGroup" role="group" aria-label="Move through time"><button type="button" class="calNav" data-d="-1" aria-label="Previous">‹</button><button type="button" class="calToday">Today</button><button type="button" class="calNav" data-d="1" aria-label="Next">›</button></div><h2 class="calTitle"></h2><input type="date" class="calJump" aria-label="Jump to a date" title="Jump to a date"><button type="button" class="calFilter" hidden></button><span class="calSpace"></span><div class="calAdd"></div><span class="calMenuSel calAddSel"><select aria-label="Add"><option value="event">+ Event</option><option value="place">+ Place</option></select></span><span class="calMenuSel calViewSel"><select aria-label="View"><option value="day">Day</option><option value="week">Week</option><option value="month">Month</option></select></span><div class="calZoom" role="group" aria-label="Zoom"><button type="button" data-z="-1" aria-label="Zoom out" title="Zoom out (-)">−</button><output title="Minutes per step">15 min</output><button type="button" data-z="1" aria-label="Zoom in" title="Zoom in (+): down to 5-minute steps">+</button><button type="button" data-fit="1" aria-label="Fit the day" title="Fit the day to the screen" style="font-size:12px;width:auto;padding:0 8px">Fit</button></div><button type="button" class="calFollow" aria-pressed="false" title="Follow: keep the red line in view (pauses 30 s after you scroll)">Follow</button><div class="calView seg2" role="group" aria-label="View"><button type="button" data-v="day">Day</button><button type="button" data-v="week">Week</button><button type="button" data-v="month">Month</button></div><button type="button" class="calClose" aria-label="Close calendar">✕</button></div><div class="calLayout"><aside class="calSide" aria-label="Unscheduled"></aside><div class="calBody"></div></div>`;
+  win.innerHTML = `<div class="calBar"><div class="calGrp gSide"><button type="button" class="calSideBtn"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>Unscheduled</span></button></div><div class="calGrp gNav"><div class="calNavGroup" role="group" aria-label="Move through time"><button type="button" class="calNav" data-d="-1" aria-label="Previous">‹</button><button type="button" class="calToday">Today</button><button type="button" class="calNav" data-d="1" aria-label="Next">›</button></div><h2 class="calTitle"></h2><input type="date" class="calJump" aria-label="Jump to a date" title="Jump to a date"><button type="button" class="calFilter" hidden></button></div><span class="calSpace"></span><div class="calGrp gTools"><div class="calAdd"></div><span class="calMenuSel calAddSel"><select aria-label="Add"><option value="event">+ Event</option><option value="place">+ Place</option></select></span><button type="button" class="calFollow" aria-pressed="false" title="Follow: keep the red line in view (pauses 30 s after you scroll)">Follow</button></div><div class="calGrp gView"><span class="calMenuSel calViewSel"><select aria-label="View"><option value="day">Day</option><option value="week">Week</option><option value="month">Month</option></select></span><div class="calView seg2" role="group" aria-label="View"><button type="button" data-v="day">Day</button><button type="button" data-v="week">Week</button><button type="button" data-v="month">Month</button></div><button type="button" class="calClose" aria-label="Close calendar">✕</button></div></div><div class="calLayout"><aside class="calSide" aria-label="Unscheduled"></aside><div class="calBody"></div></div>`;
   document.body.append(win);
   mountAddSwitch(win.querySelector(".calAdd"));
+  win.querySelectorAll(".calAdd button").forEach((b) => b.addEventListener("click", () => setAddKind(b.dataset.add)));
+  win.querySelector(".calAddSel select").addEventListener("change", (e) => setAddKind(e.target.value));
+  win.querySelector(".calViewSel select").addEventListener("change", (e) => { view = e.target.value; render(); });
+  NARROW.addEventListener("change", () => { win.classList.remove("sideOpen"); if (!win.hidden) render(); });
   body = win.querySelector(".calBody"); titleEl = win.querySelector(".calTitle");
   win.querySelector(".calJump").addEventListener("change", (e) => { if (e.target.value) { cursor = dateFromKey(e.target.value); render(); } });
   win.querySelector(".calFilter").addEventListener("click", () => { calCat = null; render(); });
@@ -819,14 +832,14 @@ export function init() {
       if (follow) { if (view === "month") return; if (dayKey(cursor) !== dayKey(new Date()) || !body.querySelector(".calNow")) { cursor = new Date(); render(); } else nowMove(); }
     });
     ["wheel", "touchstart", "pointerdown"].forEach((t) => body.addEventListener(t, () => { followPause = performance.now() + 30000; }, { passive: true })); }
-  win.querySelectorAll(".calZoom button").forEach((b) => b.addEventListener("click", () => (b.dataset.fit ? fitDay() : zoom(+b.dataset.z))));
-  onPinch(body, (dir, y) => { const col = body.querySelector(".calCol"); if (page === "calendar" && col) zoom(dir, minuteAt(col, y)); });   // two fingers on a phone / iPad
+  onPinch(body, () => {}, null, (ratio, y) => { const col = body.querySelector(".calCol"); if (page === "calendar" && view !== "month" && col) zoomBy(ratio, minuteAt(col, y), y); });   // two fingers on a phone / iPad
   // Ctrl + wheel (or pinch on a trackpad) zooms the grid around the pointer
   body.addEventListener("wheel", (e) => {
     const col = body.querySelector(".calCol");
     if (!(e.ctrlKey || e.metaKey) || page !== "calendar" || !col) return;
     e.preventDefault();
-    zoom(e.deltaY < 0 ? 1 : -1, minuteAt(col, e.clientY));
+    const dy = Math.max(-50, Math.min(50, e.deltaY * (e.deltaMode === 1 ? 16 : 1)));
+    zoomBy(Math.exp(-dy * 0.01), minuteAt(col, e.clientY), e.clientY);
   }, { passive: false });
   body.addEventListener("dblclick", (e) => { const pr = e.target.closest && e.target.closest(".calPlace"); if (pr && pr._pb && pr._pb.p.date) { e.preventDefault(); e.stopPropagation(); placeDialog(pr._pb.p.date, pr._pb.p, pr.querySelector(".calPlGrip") || pr); } });
   body.addEventListener("pointerdown", (e) => { if (page !== "calendar") return; if (armedCard() && e.button === 0 && !e.target.closest(".calEv, .calChip, button, select")) { const t = dropTargetAt(e.clientX, e.clientY); if (t) { e.preventDefault(); placeArmed(t.day, t.minute); return; } } if (e.button === 0 && e.target.classList && e.target.classList.contains("calPlGrip")) { const pr = e.target.closest(".calPlace"); if (pr && pr._pb) { startPlaceDrag(e, pr, "move"); return; } } if (addKind === "place" && e.button === 0) { const pr = e.target.closest(".calPlace"); if (pr && pr._pb && !e.target.closest(".calEv")) { const h = e.target.dataset && e.target.dataset.h; startPlaceDrag(e, pr, h === "top" ? "top" : h === "bot" ? "bot" : "move"); return; } } if (e.target.closest(".calGrid")) startGridDrag(e); else startChipDrag(e); });
@@ -855,8 +868,8 @@ export function init() {
     if (win.hidden || e.target.closest("input, select, textarea, .eventSettingsDialog")) return;
     if (e.key === "Escape") closeCalendar();
     else if (e.key === "ArrowLeft") step(-1); else if (e.key === "ArrowRight") step(1);
-    else if ((e.key === "+" || e.key === "=") && page === "calendar") zoom(1);
-    else if ((e.key === "-" || e.key === "_") && page === "calendar") zoom(-1);
+    else if ((e.key === "+" || e.key === "=") && page === "calendar") zoomBy(1.6);
+    else if ((e.key === "-" || e.key === "_") && page === "calendar") zoomBy(1 / 1.6);
     else if ((e.key === "e" || e.key === "p") && page === "calendar" && !e.ctrlKey && !e.metaKey && !e.altKey) setAddKind(e.key === "p" ? "place" : "event");
     else if (e.key === "t") { cursor = new Date(); render(); }
     else if (e.key === "d") { view = "day"; render(); } else if (e.key === "w") { view = "week"; render(); } else if (e.key === "m") { view = "month"; render(); }

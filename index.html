@@ -67,6 +67,7 @@
   <link rel="stylesheet" href="src/styles/views/filter-flyout.css" />
   <link rel="stylesheet" href="src/styles/base/ctlcard.css" />
   <link rel="stylesheet" href="src/styles/layout/auto-hide-bars.css" />
+  <link rel="stylesheet" href="src/styles/windows/habits.css" />
 </head>
 <body>
   <main class="stage">
@@ -138,6 +139,37 @@
       <div class="plList"></div>
     </div>
     <div class="lwFoot"><button type="button" class="btn pri" id="plAddBtn">+ Place</button><button type="button" class="btn" id="plOpenSettings">Display &amp; dragging settings</button></div>
+  </section>
+  <section class="lwin" id="hwin" hidden role="dialog" aria-label="Habits">
+    <div class="lwHead">
+      <div class="lwTitle"><b>Habits</b><small id="hwSummary">Say what you want to do, then place it</small></div>
+      <label class="lwOrder"><span>Order</span><select id="hwOrder" aria-label="Habit order"><option value="category">By category</option><option value="progress">By progress</option><option value="name">By name</option></select></label>
+      <button type="button" class="icon lwClose" id="hwClose" aria-label="Close habits">✕</button>
+    </div>
+    <div class="hwTop" id="hwTop">
+      <div class="hwWeekRow"><div class="hwNav" role="group" aria-label="Week"><button type="button" data-d="-1" aria-label="Previous week">‹</button><button type="button" data-d="0" class="hwToday">Today</button><button type="button" data-d="1" aria-label="Next week">›</button></div><span class="hwWeek" id="hwWeek"></span></div>
+      <div class="hwSum" id="hwSum"><div class="hwRing"><b></b></div><div><div class="hwSumT"></div><div class="hwSumS"></div></div></div>
+      <form class="hwAdd" id="hwForm" autocomplete="off"><div class="hwRow"><input class="hwIn" id="hwIn" type="text" maxlength="80" placeholder="Gym 3x a week 1h" aria-label="New habit"><button type="submit" class="btn pri hwPlus" aria-label="Add habit">Add</button></div><div class="hwHint" id="hwHint"></div></form>
+    </div>
+    <div class="lwBody" id="hwBody"></div>
+    <div class="lwFoot">
+      <button type="button" class="btn pri" id="hwAdd">+ Habit</button>
+      <button type="button" class="btn" id="hwCat">+ Category</button>
+      <button type="button" class="btn" id="hwEdit">Edit categories</button>
+    </div>
+  </section>
+  <section class="lwin" id="htwin" hidden role="dialog" aria-label="Habit tracker">
+    <div class="lwHead">
+      <div class="lwTitle"><b>Habit tracker</b><small id="htSummary">Tick off what you did</small></div>
+      <div class="htSeg" role="group" aria-label="Range"><button type="button" data-v="week" aria-pressed="true">Week</button><button type="button" data-v="month" aria-pressed="false">Month</button></div>
+      <button type="button" class="icon lwClose" id="htClose" aria-label="Close tracker">✕</button>
+    </div>
+    <div class="hwTop">
+      <div class="hwWeekRow"><div class="hwNav" role="group" aria-label="Move through time"><button type="button" data-d="-1" aria-label="Previous">‹</button><button type="button" data-d="0">Today</button><button type="button" data-d="1" aria-label="Next">›</button></div><span class="hwWeek" id="htTitle"></span></div>
+      <div class="htTiles" id="htTiles"></div>
+    </div>
+    <div class="lwBody" id="htBody"></div>
+    <div class="lwFoot"><button type="button" class="btn" id="htOpenHabits">Habits</button><span class="htFootHint">Click a day to tick it · double-click to log minutes</span></div>
   </section>
   <div class="scrim" id="scrim" hidden></div>
   <div class="dragTip" id="dragTip" hidden></div>
@@ -236,6 +268,14 @@
       <button type="button" class="launchBtn" id="manageLabels" title="Manage events">
         <i class="ico b"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17"/></svg></i>
         <span><b>Events</b><small id="manageLabelsSub">Rename, move and delete events</small></span><em aria-hidden="true">›</em>
+      </button>
+      <button type="button" class="launchBtn" id="manageHabits" title="Manage habits">
+        <i class="ico g"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9"/><path d="M8 12l3 3 7-8"/></svg></i>
+        <span><b>Habits</b><small id="manageHabitsSub">Goals you place on the calendar</small></span><em aria-hidden="true">›</em>
+      </button>
+      <button type="button" class="launchBtn" id="manageTracker" title="Habit tracker">
+        <i class="ico b"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="16" rx="3"/><path d="M3.5 9.5h17M8.5 15l2.2 2.2 4.3-4.6"/></svg></i>
+        <span><b>Habit tracker</b><small id="manageTrackerSub">Tick off what you did</small></span><em aria-hidden="true">›</em>
       </button>
       <button type="button" class="launchBtn" id="openUnsched" hidden title="Unscheduled events">
         <i class="ico p"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="11" height="8" rx="2.5"/><rect x="9.5" y="11" width="11" height="8" rx="2.5"/></svg></i>

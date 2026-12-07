@@ -67,6 +67,8 @@ export function init() {
     // plan.dates: one day's own pick (id or "none"); plan.weeks: week start day -> week plan id (or "none"); plan.defaultWeek: used when a week has none;
     // plan.days: the day's editable copy was made from {tpl, sig} (sig = what the copy looked like, to tell whether it was edited)
     labels: [], // {id,name,time,date,allDay,alarm,durationMinutes,durationDays,color,cat,...}
+    habits: [],   // habit goals {id,name,cat,icon,times,per:"day"|"week",minutes}: events scheduled from one carry label.habit = its id
+    habitLog: {},   // what was actually done: { dayKey: { habitId: minutes } } (the Habit tracker)
     cards: [],  // unscheduled events {id,name,cat,pos,ev}: pos = {x,y} (0..1 of the window) while floating, null while parked in the sidebar list; ev = what it becomes once wired to the dial
     timers: [
       { id: "t5", minutes: 5, color: TIMER_COLORS[0] },

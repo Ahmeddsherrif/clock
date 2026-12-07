@@ -48,7 +48,7 @@ function setLabelOrder(order) {
   save();
 }
 
-function handleLabelInput(e) {
+export function handleLabelInput(e) {
   const el = e.target;
   if (el.dataset.cf) {                          // category name / color
     if (el.dataset.cf === "uncategorizedColor") {
