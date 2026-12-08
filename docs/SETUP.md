@@ -38,6 +38,47 @@ The page never saves the key, so the key goes in the address. Bookmark this on e
 Settings > Save & restore should say **Live**. The first time on a device it may ask whether to load the cloud data or replace it with
 this device's data: choose **OK** to load the cloud copy. (If you would rather have the browser remember the key, set `REMEMBER_KEY` to `true` in `src/js/config/environment.js` and push.)
 
+## Real-time sync (under one second)
+
+Apps Script alone cannot do this: every call to it takes a second or more, so two devices only catch up with each other after a few seconds.
+A small free Firebase Realtime Database next to it fixes that. Dragging an event or starting the stopwatch reaches your other devices in about a
+second or less. Apps Script stays the saved copy (Drive history, notebook) and is checked every 5 seconds as a safety net. Without this step nothing
+changes: the page keeps using Apps Script alone.
+
+1. Open <https://console.firebase.google.com>, **Create a project** (any name; Google Analytics is not needed). No payment method is needed for the free Spark plan.
+2. **Build > Realtime Database > Create Database**. Pick the location closest to you (for Egypt: `europe-west1`) and start in **locked mode**.
+3. Open the database's **Rules** tab, paste this over everything, and **Publish**:
+   ```json
+   {
+     "rules": {
+       ".read": false,
+       ".write": false,
+       "clock": {
+         "$secret": {
+           ".read": true,
+           ".write": true,
+           "$kind": {
+             ".validate": "($kind === 'config' || $kind === 'running' || $kind === 'done') && newData.hasChildren(['c', 'j', 't']) && newData.child('j').isString() && newData.child('j').val().length < 3000000"
+           }
+         }
+       }
+     }
+   }
+   ```
+   Your data lives under `/clock/<SHA-256 of your access key>`. The rules let a device read and write below that name, but nobody can list the names,
+   so without your key the data cannot be found.
+4. Copy the database address from the top of the **Data** tab (it looks like `https://NAME-default-rtdb.europe-west1.firebasedatabase.app`) and put it in
+   `src/js/config/environment.js`:
+   ```js
+   const REALTIME_URL = "https://NAME-default-rtdb.europe-west1.firebasedatabase.app";
+   ```
+   (or open a page once with `&rt=<address>` added to its address). Push, and every device picks it up.
+5. Settings > Save & restore should now say **Real-time**.
+
+Limits of the free plan (checked December 2026): 100 devices connected at once, 1 GB stored, about 360 MB downloaded per day. Each change sends the
+whole settings document, at most about three times a second while you drag, so a long dragging session on a big setup counts toward that download
+quota. Only settings/events/stopwatch, running countdowns and check marks use it; the notebook stays on Apps Script.
+
 ## 4. Lively wallpaper
 
 **+ Add wallpaper**, paste the same address (`https://YOUR_USERNAME.github.io/clock/?key=YOUR_ACCESS_KEY`), confirm. Nothing needs to run on your PC.

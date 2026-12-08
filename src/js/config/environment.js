@@ -8,8 +8,13 @@ const REMOTE_URL = "https://script.google.com/macros/s/AKfycbwFV2ILNjs7ulJOXBghY
 const REMOTE_KEY = ""; // the ACCESS_KEY you set in Code.gs
 const REMEMBER_KEY = false; // false: the key is read from the address (?key=...) every time and never saved in the browser
 const REMOTE_STORE = "analogClock.remote.v1";
+/* Real-time channel (Firebase Realtime Database): changes reach your other devices in well under a second instead of
+   waiting for the Apps Script round trip. Paste the database address here, e.g. "https://my-clock-default-rtdb.europe-west1.firebasedatabase.app"
+   (or open the page once with ?rt=<address>). Leave it empty to keep using Apps Script alone. docs/SETUP.md, section 4. */
+const REALTIME_URL = "";
 export let remoteCfg;
 export let isRemote;
+export let realtimeUrl = "";
 
 /** Start-up work of this module. main.js calls it once, in load order. */
 export function init() {
@@ -32,5 +37,9 @@ export function init() {
     }
     return { url, key };
   })();
+  try {
+    const u = new URL((new URLSearchParams(location.search).get("rt") || REALTIME_URL).trim());
+    realtimeUrl = u.protocol === "https:" ? u.origin : "";
+  } catch { realtimeUrl = ""; }
   isRemote = !isAppsScriptRuntime && /^https:\/\/script\.google\.com\//.test(remoteCfg.url) && !!remoteCfg.key;
 }

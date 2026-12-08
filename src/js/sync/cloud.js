@@ -8,6 +8,7 @@ import { handleLive } from "./incoming-changes.js";
 import { state, running, doneState } from "../store/data.js";
 import { todayStr } from "../domain/time.js";
 import { notesJson, notesReady } from "../unscheduled/notebook.js";
+import { rtConnected, rtStart } from "./realtime.js";
 
 /* ------------------------------------------------------------------ *
  *  Cloud sync through Apps Script (Code.gs)
@@ -17,6 +18,7 @@ import { notesJson, notesReady } from "../unscheduled/notebook.js";
  *  exchange(pushes, knownRevs): "here are my changes, and here is what I already have; send me what is newer".
  *    - A change is sent as soon as the current event finishes.
  *    - Every device asks again about every 0.5 s while the page is visible (and at once when you come back to it).
+ *      When the real-time channel (realtime.js) is connected, devices are told instantly instead, and this poll slows to 5 s.
  *    - A push carries the revision it was based on. If someone else saved in between, the server refuses it and sends
  *      their copy back; this page then 3-way merges (merge3, below) and sends the merged result. Nothing is lost.
  *    - Tabs of one browser also talk through BroadcastChannel, which is instantaneous.
@@ -25,7 +27,7 @@ import { notesJson, notesReady } from "../unscheduled/notebook.js";
 const CLOUD_KEY = "analogClock.cloud.v2";
 const CLOUD_BASE = "analogClock.cloudBase.v2.";
 const CLOUD_KINDS = ["config", "running", "done", "notes"];
-const CLOUD_POLL_MS = 500, CLOUD_POLL_HIDDEN_MS = 20000, CLOUD_CHECK_MS = 15000;
+const CLOUD_POLL_MS = 500, CLOUD_POLL_RT_MS = 5000, CLOUD_POLL_HIDDEN_MS = 20000, CLOUD_CHECK_MS = 15000;   // with the real-time channel connected, Apps Script is only a safety net
 export let cloud;
 const gs = (fn, ...args) => isAppsScriptRuntime ? new Promise((resolve, reject) => {
   google.script.run
@@ -66,7 +68,7 @@ function cloudTick() {
   clearTimeout(cloud.timer);
   if (!cloud.on || !cloud.ready) return;
   const hidden = document.visibilityState !== "visible";
-  const delay = cloud.fails ? Math.min(30000, 2000 * 2 ** Math.min(cloud.fails, 4)) : hidden ? CLOUD_POLL_HIDDEN_MS : CLOUD_POLL_MS;
+  const delay = cloud.fails ? Math.min(30000, 2000 * 2 ** Math.min(cloud.fails, 4)) : hidden ? CLOUD_POLL_HIDDEN_MS : rtConnected() ? CLOUD_POLL_RT_MS : CLOUD_POLL_MS;
   cloud.timer = setTimeout(cloudCycle, delay);
 }
 // what is waiting to be sent: everything except kinds that still have cloud news waiting to be merged in
@@ -191,6 +193,7 @@ export async function cloudStart(hadLocalData) {
   try { localStorage.setItem(CLOUD_KEY, JSON.stringify({ linked: true })); } catch {}
   cloud.ready = true;
   cloudPaint();
+  rtStart();   // the real-time channel starts once the cloud copy has been merged in (it ignores what the database already held)
   cloudCycle();
 }
 function cloudPaint(error) {
@@ -204,7 +207,7 @@ function cloudPaint(error) {
   syncNowBtn.classList.remove("off");
   syncNowBtn.title = `Sync now. Live, last checked ${t}`;
   syncLastTimeEl.textContent = `Last sync: ${t}`;
-  setSyncStatus("Live. Changes are sent immediately and checked on other visible devices every half-second.");
+  setSyncStatus(rtConnected() ? "Real-time. Changes reach your other devices within about a second; Google keeps the saved copy." : "Live. Changes are sent immediately and checked on other visible devices every half-second.");
 }
 
 /** Start-up work of this module. main.js calls it once, in load order. */

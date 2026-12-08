@@ -2,7 +2,7 @@
 
 An analog clock with a day planner on its dial: events as arcs, templates and week plans, timers, a stopwatch,
 life gauges and unscheduled cards. It runs as a static page and syncs through a small Google Apps Script
-web app,.
+web app, with an optional real-time channel (Firebase Realtime Database) that makes devices follow each other within a second.
 
 ## Work on it
 
@@ -35,5 +35,5 @@ docs/               setup guide and architecture notes
 
 ## Documentation
 
-- [Setup and operation](docs/SETUP.md): deploy the sync server, publish the page, Google Calendar, troubleshooting.
+- [Setup and operation](docs/SETUP.md): deploy the sync server, publish the page, real-time sync, Google Calendar, troubleshooting.
 - [Architecture](docs/ARCHITECTURE.md): how the parts fit, where to change things, rules to follow, known debt.
