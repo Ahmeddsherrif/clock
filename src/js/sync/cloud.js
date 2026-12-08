@@ -43,7 +43,7 @@ async function remoteCall(fn, args) {
       body: JSON.stringify({ key: remoteCfg.key, pushes: args[0], known: args[1] }),
     });
     const text = await r.text();
-    let out; try { out = JSON.parse(text); } catch { throw new Error("The web app did not answer with data. Check the address and that access is set to Anyone."); }
+    let out; try { out = JSON.parse(text); } catch { throw new Error(`The web app did not answer with data (HTTP ${r.status}). Check the address, that access is set to Anyone, and that you deployed a New version after editing Code.gs.`); }
     if (out && out.error) throw new Error(out.error);
     return out;
   } catch (error) {
@@ -145,11 +145,13 @@ function cloudPersistBase() {
 }
 export async function cloudStart(hadLocalData) {
   if (!cloud.on) return;
-  try { await notesReady(); } catch {}   // the notebook must be loaded before we compare it with the cloud
+  // the notebook must be loaded before we compare it with the cloud, but a stuck load (blocked IndexedDB) must never stop sync from starting
+  try { await Promise.race([notesReady(), new Promise((r) => setTimeout(r, 5000))]); } catch {}
   let res;
   try { res = await gs("exchange", [], { config: 0, running: 0, done: 0, notes: 0 }); }
   catch (error) { cloud.fails++; cloudPaint(error); setTimeout(() => cloudStart(hadLocalData), Math.min(30000, 2000 * cloud.fails)); return; }
-  if (!res || !res.revs) { setSyncStatus("The Apps Script returned an unexpected answer."); return; }
+  if (!res || !res.revs) { cloud.fails++; setSyncStatus("The Apps Script returned an unexpected answer. Retrying…"); setTimeout(() => cloudStart(hadLocalData), Math.min(30000, 2000 * cloud.fails)); return; }
+  if (res.revs.notes === undefined) setSyncStatus("The Apps Script copy of Code.gs is out of date (no notebook sync). Paste the new src/server/Code.gs and use Deploy > Manage deployments > New version.");
   const have = CLOUD_KINDS.filter((k) => res.data && typeof res.data[k] === "string");
   /* The cloud copy is never overwritten from here by a first start. (This used to ask "replace the cloud data with this device's?",
      and a browser that hides dialogs, like Lively's, answered No for you.)

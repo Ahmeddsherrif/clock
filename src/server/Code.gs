@@ -1,7 +1,7 @@
 /**
  * Analog Clock: Apps Script back end.
  *
- * Files in the project:  Code.gs (this file)  +  index.html
+ * Files in the project:  Code.gs (this file)  [+ index.html if the page is also hosted here]
  *
  * The page keeps three kinds of data in sync across every device and tab:
  *   config  = everything you set up (events, categories, gauges, timers, templates, week plans, settings)
@@ -13,15 +13,16 @@
  * reads are fast. The page calls exchange() about once a second; when nothing changed that costs one tiny
  * read of the revision numbers.
  *
- * Deploy:  1. Set ACCESS_KEY below to a long random string (letters and digits only).
+ * Deploy:  1. Store your password (the access key) in Script Properties, not in the code: Project Settings > Script Properties >
+ *             Add property, name ACCESS_KEY, value = your existing key.
  *          2. Deploy > New deployment > Web app
  *             Execute as: Me      Who has access: Anyone   (no Google sign-in; the key is what protects your data)
- *          3. Open  <web app URL>?key=<your ACCESS_KEY>   for the hosted page. A copy of the page hosted elsewhere (GitHub Pages)
+ *          3. Open  <web app URL>?key=<your key>   for the hosted page. A copy of the page hosted elsewhere (GitHub Pages)
  *             talks to the same web app through doPost below, using the same key.
  *          After changing this file use Deploy > Manage deployments > edit > New version.
  */
 
-var ACCESS_KEY = 'CHANGE-ME-to-a-long-random-string';
+var KEY_PROP = 'ACCESS_KEY';   // the name of the Script Property that holds the password
 
 var KINDS = ['config', 'running', 'done', 'notes'];   // notes = the Notebook (sections, pages, pen strokes)
 var MAX_JSON = 8 * 1024 * 1024;   // refuse absurd payloads
@@ -35,7 +36,7 @@ function doGet(e) {
       .setTitle('Analog Clock');
   }
   var action = e.parameter.action ? String(e.parameter.action) : '';
-  if (action === 'calsync' || action === 'calstatus') return calendarWebAction_(action, e.parameter);   // Calendar.gs: the manual calendar-sync "button"
+  if (action === 'ping') return ContentService.createTextOutput(JSON.stringify({ ok: true, kinds: KINDS, doPost: true })).setMimeType(ContentService.MimeType.JSON);   // diagnose: <web app URL>?key=KEY&action=ping
   var page = null;
   try { page = HtmlService.createHtmlOutputFromFile('index').getContent(); } catch (err) { /* no index file: this project is only the sync server */ }
   if (page === null) {
@@ -62,8 +63,16 @@ function doPost(e) {
   return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
 }
 
+function accessKey_() {
+  return String(PropertiesService.getScriptProperties().getProperty(KEY_PROP) || '');
+}
+
 function keyOk_(key) {
-  return ACCESS_KEY.length >= 16 && ACCESS_KEY !== 'CHANGE-ME-to-a-long-random-string' && key === ACCESS_KEY;
+  var good = accessKey_();
+  if (good.length < 16 || good === 'CHANGE-ME-to-a-long-random-string' || key.length !== good.length) return false;
+  var diff = 0;                                   // compare every character, so the time taken does not reveal how much matched
+  for (var i = 0; i < good.length; i++) diff |= good.charCodeAt(i) ^ key.charCodeAt(i);
+  return diff === 0;
 }
 
 /**
@@ -71,7 +80,7 @@ function keyOk_(key) {
  *
  * @param {Array}  pushes  [{k, json, base}]: changes to save; `base` is the revision the change was made on.
  * @param {Object} known   {config, running, done}: the revisions the page already holds.
- * @param {string} key     the ACCESS_KEY from the page address.
+ * @param {string} key     the access key from the page address (compared with the ACCESS_KEY Script Property).
  * @return {Object} {revs, data, accepted, conflicts, ts}
  *   revs      current revision of every kind
  *   data      json of every kind that is newer than `known` (including kinds whose push was refused)
@@ -129,7 +138,6 @@ function exchange(pushes, known, key) {
 /** Optional: run this once from the editor to grant Drive access before the first deployment. */
 function authorize() {
   homeFolder_(PropertiesService.getScriptProperties());
-  CalendarApp.getDefaultCalendar();   // Calendar.gs: also asks for Calendar access (one-way sync app -> Google Calendar)
   return 'ok';
 }
 
@@ -220,11 +228,11 @@ function cacheGet_(k, rev) {
  * this tree is rebuilt incrementally (only changed pages are written) and is never read back.
  */
 var NOTES_ROOT = 'Notebooks (pages as SVG, organised by notebook and section)';
-var MIRROR_BUDGET_MS = 15000;
+var MIRROR_BUDGET_MS = 6000;   // kept short: the mirror runs inside a sync call, and the page gives up after 30 s
 
 function mirrorNotes_(props, rev) {
   if (!rev || Number(props.getProperty('mirror_rev')) === rev) return;
-  var lock = LockService.getScriptLock();
+  var lock = LockService.getUserLock();             // NOT the script lock: exchange() takes that one to save, and a slow Drive mirror must never make other devices' saves wait
   if (!lock.tryLock(500)) return;                    // another call is mirroring: it will finish or the next call retries
   try {
     var t0 = Date.now();

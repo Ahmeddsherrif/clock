@@ -2,7 +2,7 @@
 
 An analog clock with a day planner on its dial: events as arcs, templates and week plans, timers, a stopwatch,
 life gauges and unscheduled cards. It runs as a static page and syncs through a small Google Apps Script
-web app, with an optional one-way copy to Google Calendar.
+web app,.
 
 ## Work on it
 
@@ -25,7 +25,7 @@ serve.bat           local preview (Windows)
 src/
   js/               the code, one module per file, grouped by feature (main.js starts it)
   styles/           CSS by feature
-  server/           Apps Script: Code.gs (device sync), Calendar.gs (calendar copy)
+  server/           Apps Script: Code.gs (device sync)
 tools/
   serve.ps1         the web server behind serve.bat
   tests/            unit tests, and browser tests in tests/e2e

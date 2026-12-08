@@ -4,18 +4,18 @@ The page (`index.html`) is hosted on GitHub Pages and works on every device, inc
 Google Apps Script web app (data lives in your Google Drive). A secret **access key** is the only thing that unlocks your data.
 The key is never stored in the page's code, in GitHub, or in the browser.
 
-Files: `index.html` and `src/js`, `src/styles` (the page), `src/server/Code.gs` (the sync server), `src/server/Calendar.gs` (optional calendar copy).
+Files: `index.html` and `src/js`, `src/styles` (the page), `src/server/Code.gs` (the sync server).
 The page needs a web server: it cannot be opened from disk, and it cannot be hosted inside Apps Script.
 
 ## 1. Deploy the sync server (Apps Script)
 
 1. Go to <https://script.google.com> and click **New project**.
-2. Paste `src/server/Code.gs` over the default file (it must contain the `doPost` function: the sync stops working without it). Change `ACCESS_KEY` to a long random string (letters and digits only, 16+ characters). Write it down.
+2. Paste `src/server/Code.gs` over the default file (it must contain the `doPost` function: the sync stops working without it). Do not put your key in the code: open **Project Settings > Script Properties > Add script property**, name it `ACCESS_KEY` and set the value to a long random string (letters and digits only, 16+ characters). Write it down.
 3. Select the `authorize` function, click **Run**, and accept the permission prompt.
 4. **Deploy > New deployment > Web app**. Set **Execute as: Me** and **Who has access: Anyone**. Click **Deploy** and copy the Web app URL
    (`https://script.google.com/macros/s/XXXX/exec`).
 
-Check: `WEB_APP_URL?key=YOUR_ACCESS_KEY` should say the sync server is running. The clock itself is hosted on GitHub Pages (step 2), so the Apps Script project needs only `Code.gs` (and `Calendar.gs` if you want the calendar copy).
+Check: `WEB_APP_URL?key=YOUR_ACCESS_KEY` should say the sync server is running. The clock itself is hosted on GitHub Pages (step 2), so the Apps Script project needs only `Code.gs`.
 
 ## 2. Publish on GitHub Pages
 
@@ -42,23 +42,6 @@ this device's data: choose **OK** to load the cloud copy. (If you would rather h
 
 **+ Add wallpaper**, paste the same address (`https://YOUR_USERNAME.github.io/clock/?key=YOUR_ACCESS_KEY`), confirm. Nothing needs to run on your PC.
 
-## Google Calendar (one way: app -> calendar)
-
-Everything you do in the app is copied to Google Calendar. Nothing is ever read back from the calendar, and `index.html` is not involved at all.
-
-1. In the same Apps Script project add a second file **Calendar.gs** (paste `src/server/Calendar.gs`) and replace `Code.gs` with `src/server/Code.gs` (only `doGet` and `authorize` changed; `exchange` is untouched, so device sync behaves exactly as before).
-2. Project Settings: check **Time zone** is the one your devices use (events are written in it).
-3. Select `calendarSetup` and **Run**, accept the Calendar permission. It creates the 1-minute trigger and does the first sync.
-4. **Deploy > Manage deployments > pencil > New version > Deploy** (the address stays the same, no new HTML deployment).
-
-What you get: one calendar per category ("Clock · Work", coloured like the category; events without one go to "Clock · No category"). An alarm is a 5 minute entry. The notification (countdown arc) is the calendar's pop-up reminder, as many minutes before the start as the arc is long; alarms and events with the chime on also get a pop-up at the start. An event past midnight becomes two entries on the same day, as on the dial. Past days are never deleted from the calendar.
-
-The two syncs are independent:
-- **App sync** (the button in the page): unchanged.
-- **Calendar sync**: automatic (about a minute after a change, then within a couple of seconds while you keep editing), or press it yourself by opening `WEB_APP_URL?key=YOUR_ACCESS_KEY&action=calsync` (bookmark it). Add `&full=1` to also repair anything changed by hand in the calendar. `&action=calstatus` shows the last sync and any error.
-
-Not synced: timers, stopwatch, gauges, the "show on the clock" checkboxes. Stop the automatic sync with `calendarStop`.
-
 ## Auto refresh after you publish
 
 Every open copy of the page (browsers, phones, the Lively wallpaper) reloads itself shortly after you push a change.
@@ -77,7 +60,7 @@ and also every few minutes in any case, it compares the page, scripts and styles
 ## Updating
 
 - **Page changes:** edit `index.html` or the files in `src/`, check them with `serve.bat`, commit and push. Pages updates in about a minute.
-- **Code.gs / Calendar.gs changes:** paste from `src/server/` into Apps Script, then **Deploy > Manage deployments > pencil > New version > Deploy**. The address stays the same.
+- **Code.gs changes:** paste from `src/server/Code.gs` into Apps Script, then **Deploy > Manage deployments > pencil > New version > Deploy**. The address stays the same.
 
 ## Troubleshooting
 
@@ -102,4 +85,4 @@ For things that need a time later. They are part of the synced settings, so they
 - **Detach:** right-click an event on the clock (hold it on a touch screen), or open its settings, and choose **Detach**. It peels off the dial as a floating card and remembers its length, notification and sound, so wiring it back restores it.
 - **Settings:** *Settings > Unscheduled > Floating events* (tap to add, where new ones start, what a wired event becomes, move all to the list, delete all) and the eye menu's *Floating events* switch. Simple view and clock-only view hide the cards.
 
-Nothing changes in `Code.gs` or `Calendar.gs`.
+Nothing changes in `Code.gs`.

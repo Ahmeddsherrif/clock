@@ -61,7 +61,7 @@ export function init() {
     cloud.manual = true;
     syncNowBtn.classList.add("busy");
     while (cloud.busy) await new Promise((r) => setTimeout(r, 120));
-    cloud.revs = { config: 0, running: 0, done: 0 };   // ask for everything, whatever the revisions say
+    cloud.revs = { config: 0, running: 0, done: 0, notes: 0 };   // ask for everything, whatever the revisions say
     cloud.manual = true;
     await cloudCycle();
     toast(cloud.fails ? "Sync failed: " + syncStatusEl.textContent : "Synced " + new Date().toLocaleTimeString());
