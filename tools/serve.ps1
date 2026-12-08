@@ -10,7 +10,7 @@ try { $listener.Start() }
 catch { Write-Host "Could not use port $Port (is another copy running?). Try: serve.bat 9000"; exit 1 }
 
 Write-Host "Clock running at http://localhost:$Port/   Close this window to stop."
-Write-Host "Add ?key=YOUR_ACCESS_KEY to the address to sync."
+Write-Host "Add ?db=YOUR_FIREBASE_URL&key=YOUR_KEY to the address to sync."
 Start-Process "http://localhost:$Port/"
 
 while ($listener.IsListening) {

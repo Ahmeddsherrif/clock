@@ -1,13 +1,11 @@
 import { uid } from "../core/constants.js";
 import { cloudSend } from "./cloud.js";
-import { rtSend } from "./realtime.js";
 
 export let live;
 export const post = (msg) => {
   const m = Object.assign({ from: live.id }, msg);
   try { if (live.bc) live.bc.postMessage(m); } catch {}
-  rtSend(m);     // the fast lane to the other devices (realtime.js)
-  cloudSend(m);  // the durable copy in Google (cloud.js)
+  cloudSend(m);  // the other devices, through Firebase (cloud.js)
 };
 
 /** Start-up work of this module. main.js calls it once, in load order. */

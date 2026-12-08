@@ -35,7 +35,7 @@ export function init() {
   loadStoredFile().then(refreshUI);
   localRestore.then((restored) => {
     if (!cloud.on) {
-      setSyncStatus("Local mode. To sync, fill in REMOTE_URL and REMOTE_KEY near the top of this file's script, or open the page with ?url=…&key=… added to the address.");
+      setSyncStatus("Local mode. To sync, open the page with ?db=<Firebase database address>&key=<your key> added to the address.");
       return;
     }
     setSyncStatus("Connecting to the cloud…");

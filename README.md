@@ -1,8 +1,8 @@
 # Analog Clock
 
 An analog clock with a day planner on its dial: events as arcs, templates and week plans, timers, a stopwatch,
-life gauges and unscheduled cards. It runs as a static page and syncs through a small Google Apps Script
-web app, with an optional real-time channel (Firebase Realtime Database) that makes devices follow each other within a second.
+life gauges and unscheduled cards. It runs as a static page and syncs through Firebase Realtime Database, so devices follow each other within a second.
+No server code, and no address or key is stored in the code base or the browser: both are passed in the page address.
 
 ## Work on it
 
@@ -25,7 +25,6 @@ serve.bat           local preview (Windows)
 src/
   js/               the code, one module per file, grouped by feature (main.js starts it)
   styles/           CSS by feature
-  server/           Apps Script: Code.gs (device sync)
 tools/
   serve.ps1         the web server behind serve.bat
   tests/            unit tests, and browser tests in tests/e2e
@@ -35,5 +34,5 @@ docs/               setup guide and architecture notes
 
 ## Documentation
 
-- [Setup and operation](docs/SETUP.md): deploy the sync server, publish the page, real-time sync, Google Calendar, troubleshooting.
+- [Setup and operation](docs/SETUP.md): Firebase setup, publish the page, Lively wallpaper, troubleshooting.
 - [Architecture](docs/ARCHITECTURE.md): how the parts fit, where to change things, rules to follow, known debt.

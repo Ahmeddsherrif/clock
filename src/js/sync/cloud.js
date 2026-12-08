@@ -1,162 +1,199 @@
 import { same } from "../domain/merge.js";
-import { isAppsScriptRuntime, isRemote, remoteCfg } from "../config/environment.js";
+import { syncConfigured, syncCfg } from "../config/environment.js";
 import { sanitize } from "../state/sanitize.js";
 import { loadProblem } from "../state/load-and-backups.js";
 import { liveSeen, liveBase } from "./agreed-copies.js";
 import { syncNowBtn, setSyncStatus, syncLastTimeEl } from "./sync-controls.js";
 import { handleLive } from "./incoming-changes.js";
+import { live } from "./tab-channel.js";
 import { state, running, doneState } from "../store/data.js";
 import { todayStr } from "../domain/time.js";
 import { notesJson, notesReady } from "../unscheduled/notebook.js";
-import { rtConnected, rtStart } from "./realtime.js";
 
 /* ------------------------------------------------------------------ *
- *  Cloud sync through Apps Script (Code.gs)
+ *  Cloud sync: Firebase Realtime Database only (plain HTTPS + server-sent events, no SDK, no server code)
  *
- *  The server keeps ONE copy of each kind of data ("config" = everything you set up, "running" = running timers,
- *  "done" = today's checked-off events) plus a revision number per kind. This page talks to it with a single call,
- *  exchange(pushes, knownRevs): "here are my changes, and here is what I already have; send me what is newer".
- *    - A change is sent as soon as the current event finishes.
- *    - Every device asks again about every 0.5 s while the page is visible (and at once when you come back to it).
- *      When the real-time channel (realtime.js) is connected, devices are told instantly instead, and this poll slows to 5 s.
- *    - A push carries the revision it was based on. If someone else saved in between, the server refuses it and sends
- *      their copy back; this page then 3-way merges (merge3, below) and sends the merged result. Nothing is lost.
- *    - Tabs of one browser also talk through BroadcastChannel, which is instantaneous.
- *    - The last copy this device agreed with the cloud is kept, so edits made offline merge in on the next open.
+ *  Layout:  /clock/<your key>/<kind>  (the database rules only allow it when <your key> equals the accessKey stored in the database)  =  { c: writer id, j: the JSON text, t: server time }
+ *  kinds:   config (events, settings), running (countdowns), done (check marks), notes (notebook)
+ *
+ *    - A change is PUT straight away (throttled per kind while something is being dragged; the last one always goes out).
+ *    - Every device holds one open event stream and is told the moment anything changes.
+ *    - What arrives goes through handleLive() exactly like news from another tab: 3-way merge against the last copy
+ *      this device shared with the database, the "wait while I am dragging" rule, and the sanitize() gate.
+ *      Two devices that write at once both receive the other's copy, merge, and send the merged result: nothing is lost.
+ *    - The last shared copy is kept on this device, so edits made offline merge in on the next open.
+ *  The database address and the key come from the page address (?db=...&key=...) and are never stored or hard-coded.
  * ------------------------------------------------------------------ */
-const CLOUD_KEY = "analogClock.cloud.v2";
-const CLOUD_BASE = "analogClock.cloudBase.v2.";
-const CLOUD_KINDS = ["config", "running", "done", "notes"];
-const CLOUD_POLL_MS = 500, CLOUD_POLL_RT_MS = 5000, CLOUD_POLL_HIDDEN_MS = 20000, CLOUD_CHECK_MS = 15000;   // with the real-time channel connected, Apps Script is only a safety net
+const CLOUD_KEY = "analogClock.cloud.v3";        // { linked, fp }  fp = one-way fingerprint of db+key (not usable to reach the data)
+const CLOUD_BASE = "analogClock.cloudBase.v3.";
+const KINDS = ["config", "running", "done", "notes"];
+const SEND_GAP_MS = { config: 350, running: 100, done: 100, notes: 1500 };   // minimum time between two sends of one kind
+const CHECK_MS = 15000, WATCHDOG_MS = 20000, SILENT_MS = 75000;              // the database sends a keep-alive about every 30 s
 export let cloud;
-const gs = (fn, ...args) => isAppsScriptRuntime ? new Promise((resolve, reject) => {
-  google.script.run
-    .withSuccessHandler(resolve)
-    .withFailureHandler((e) => reject(new Error(e && e.message ? e.message : String(e))))[fn](...args, String(window.__ACCESS_KEY || ""));
-}) : remoteCall(fn, args);
-// same call as google.script.run, made over HTTPS (text/plain keeps it a "simple" request, so the browser sends no preflight)
-async function remoteCall(fn, args) {
-  if (fn !== "exchange") throw new Error("Unknown call " + fn);
-  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 30000);
-  try {
-    const r = await fetch(remoteCfg.url, {
-      method: "POST", redirect: "follow", signal: ctl.signal,
-      headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify({ key: remoteCfg.key, pushes: args[0], known: args[1] }),
-    });
-    const text = await r.text();
-    let out; try { out = JSON.parse(text); } catch { throw new Error(`The web app did not answer with data (HTTP ${r.status}). Check the address, that access is set to Anyone, and that you deployed a New version after editing Code.gs.`); }
-    if (out && out.error) throw new Error(out.error);
-    return out;
-  } catch (error) {
-    throw new Error(error && error.name === "AbortError" ? "The web app took too long to answer" : error.message || String(error));
-  } finally { clearTimeout(timer); }
+const rt = { base: "", es: null, tree: {}, baselined: false, seen: {}, agreed: {}, sentAt: {}, timers: {}, inflight: new Set(), lastEvent: 0, retryT: 0 };
+
+const isObj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+async function sha256Hex(text) {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 const curJson = (k) => (k === "notes" ? notesJson() : JSON.stringify(k === "config" ? state : k === "running" ? running : doneState));
-const checking = (k) => { const t = cloud.check.get(k); return !!t && Date.now() - t < CLOUD_CHECK_MS; };
+const checking = (k) => { const t = cloud.check.get(k); return !!t && Date.now() - t < CHECK_MS; };
+const validNode = (n) => isObj(n) && typeof n.j === "string" && typeof n.t === "number";
+const persistBase = (k, json) => { try { localStorage.setItem(CLOUD_BASE + k, json); } catch {} };
 
+/* ---------------------------------------------------------------- sending */
 export function cloudSend(m) {   // newest copy of each kind only
-  if (!cloud.on || !CLOUD_KINDS.includes(m.k) || typeof m.json !== "string") return;
-  cloud.q.set(m.k, { k: m.k, json: m.json });
-  if (cloud.ready) cloudSoon(0);
+  if (!cloud.on || !KINDS.includes(m.k) || typeof m.json !== "string") return;
+  cloud.q.set(m.k, m.json);
+  if (cloud.ready) schedule(m.k, Math.max(0, SEND_GAP_MS[m.k] - (Date.now() - (rt.sentAt[m.k] || 0))));
 }
-function cloudSoon(ms) {
-  if (cloud.flushT) return;
-  cloud.flushT = setTimeout(() => { cloud.flushT = 0; cloudCycle(); }, ms);
+function schedule(k, ms) {
+  if (rt.timers[k] || rt.inflight.has(k) || !cloud.q.has(k)) return;
+  rt.timers[k] = setTimeout(() => { rt.timers[k] = 0; flush(k); }, ms);
 }
-function cloudTick() {
-  clearTimeout(cloud.timer);
+async function flush(k) {
   if (!cloud.on || !cloud.ready) return;
-  const hidden = document.visibilityState !== "visible";
-  const delay = cloud.fails ? Math.min(30000, 2000 * 2 ** Math.min(cloud.fails, 4)) : hidden ? CLOUD_POLL_HIDDEN_MS : rtConnected() ? CLOUD_POLL_RT_MS : CLOUD_POLL_MS;
-  cloud.timer = setTimeout(cloudCycle, delay);
-}
-// what is waiting to be sent: everything except kinds that still have cloud news waiting to be merged in
-const cloudSendable = () => [...cloud.q.keys()].filter((k) => !checking(k));
-export async function cloudCycle() {
-  if (!cloud.on || !cloud.ready) return;
-  if (cloud.busy) { cloud.again = true; return; }
-  cloud.busy = true;
+  if (checking(k)) return schedule(k, 300);   // news from the database is waiting to be merged in: send the merged copy, not this one
+  const json = cloud.q.get(k);
+  if (json === undefined || rt.inflight.has(k)) return;
+  cloud.q.delete(k); rt.inflight.add(k); rt.sentAt[k] = Date.now();
+  syncNowBtn.classList.add("busy");
+  let retryIn = 0;
   try {
-    do {
-      cloud.again = false;
-      const list = [];
-      for (const k of cloudSendable()) { list.push(cloud.q.get(k)); cloud.q.delete(k); }
-      if (list.length || cloud.manual) syncNowBtn.classList.add("busy");
-      let res;
-      try {
-        res = await gs("exchange", list.map((m) => ({ k: m.k, json: m.json, base: cloud.revs[m.k] | 0 })), cloud.revs);
-      } catch (error) {   // keep the changes for the next try (unless something newer arrived meanwhile)
-        for (const m of list) if (!cloud.q.has(m.k)) cloud.q.set(m.k, m);
-        throw error;
-      }
-      if (!res || typeof res !== "object" || !res.revs) throw new Error("The Apps Script returned an unexpected answer.");
-      cloudApply(res, list);
-      cloud.fails = 0; cloud.lastOk = Date.now();
-      cloudPersistBase();
-      cloudPaint();
-    } while (cloud.again || cloudSendable().length);
+    const body = JSON.stringify({ c: live.id, j: json, t: { ".sv": "timestamp" } });
+    const res = await fetch(`${rt.base}/${k}.json`, {
+      method: "PUT", body, keepalive: body.length < 60000,   // keepalive lets a change still go out while the tab is closing
+      headers: { "Content-Type": "text/plain;charset=UTF-8" },   // a "simple" request: no preflight round trip
+    });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    rt.agreed[k] = json; persistBase(k, json);
+    cloud.fails = 0; cloud.lastOk = Date.now(); paint();
   } catch (error) {
-    cloud.fails++;
-    cloudPaint(error);
+    if (!cloud.q.has(k)) cloud.q.set(k, json);   // keep it for the retry (unless something newer is already waiting)
+    cloud.fails++; retryIn = Math.min(8000, 400 * 2 ** Math.min(cloud.fails, 5));
+    paint(error);
   } finally {
-    cloud.busy = false; cloud.manual = false;
-    syncNowBtn.classList.remove("busy");
-    cloudTick();
+    rt.inflight.delete(k);
+    if (!rt.inflight.size) syncNowBtn.classList.remove("busy");
+    schedule(k, retryIn || Math.max(0, SEND_GAP_MS[k] - (Date.now() - rt.sentAt[k])));
   }
 }
-function cloudApply(res, list) {
-  const accepted = new Set(res.accepted || []);
-  const sent = Object.fromEntries(list.map((m) => [m.k, m.json]));
-  for (const k of CLOUD_KINDS) {
-    cloud.revs[k] = Number(res.revs[k]) || 0;
-    if (res.data && typeof res.data[k] === "string") cloudIncoming(k, res.data[k]);
-    else if (accepted.has(k) && typeof sent[k] === "string") { cloud.server[k] = sent[k]; cloud.dirty.add(k); }
-  }
+function flushAllNow() {   // going to the background: send everything now
+  for (const k of cloud.q.keys()) { clearTimeout(rt.timers[k]); rt.timers[k] = 0; flush(k); }
 }
-// the cloud holds something newer than what this device has: merge it in (handleLive -> receive -> LIVE_APPLY)
-function cloudIncoming(k, json) {
-  const prev = cloud.server[k];   // the last copy this device agreed with the cloud: the true common ancestor for the merge
-  cloud.server[k] = json; cloud.dirty.add(k);
+
+/* -------------------------------------------------------------- receiving */
+// the database holds something this device may lack: merge it in (handleLive -> receive -> LIVE_APPLY)
+function incoming(k, json) {
+  const prev = rt.agreed[k];   // the last copy this device shared with the database: the true common ancestor for the merge
+  rt.agreed[k] = json; persistBase(k, json);
   let nothingNew = json === liveSeen[k];
   if (k === "done") { try { if (JSON.parse(json).date !== todayStr()) nothingNew = true; } catch { nothingNew = true; } }
-  if (nothingNew) { cloud.check.delete(k); cloudCompare(k); return; }
+  if (nothingNew) { cloud.check.delete(k); compare(k); return; }
   cloud.check.set(k, Date.now());
-  // publish() resets liveBase to our own latest edit (right for BroadcastChannel, where delivery is certain). A push to
-  // the cloud can be refused, so merge against what the cloud last held, or our unsent edits would look "unchanged".
-  if (typeof prev === "string") liveBase[k] = prev;
+  if (typeof prev === "string") liveBase[k] = prev;   // an unsent edit must still count as "ours"
   handleLive({ from: "cloud", k, json });
 }
-// if this device holds something the cloud lacks (offline edits, a merge result), send it
-function cloudCompare(k) {
+// if this device holds something the database lacks (offline edits, a merge result), send it
+function compare(k) {
   try {
     const cur = curJson(k);
-    if (!cloud.server[k] || !same(JSON.parse(cur), JSON.parse(cloud.server[k]))) cloudSend({ k, json: cur });
+    if (typeof rt.agreed[k] !== "string" || !same(JSON.parse(cur), JSON.parse(rt.agreed[k]))) cloudSend({ k, json: cur });
   } catch {}
 }
 // called by LIVE_APPLY once a kind has been merged in
 export function queueCloudSync(k) {
   if (!cloud.on || !k || !cloud.check.has(k)) return;
   cloud.check.delete(k);
-  cloudCompare(k);
-  if (cloud.q.size) cloudSoon(60);
+  compare(k);
 }
-function cloudPersistBase() {
-  for (const k of cloud.dirty) { try { if (typeof cloud.server[k] === "string") localStorage.setItem(CLOUD_BASE + k, cloud.server[k]); } catch {} }
-  cloud.dirty.clear();
+function setAt(path, data) {   // apply one event of the stream to our copy of the tree
+  const parts = path.split("/").filter(Boolean);
+  if (!parts.length) { rt.tree = isObj(data) ? data : {}; return; }
+  let node = rt.tree;
+  for (const part of parts.slice(0, -1)) { if (!isObj(node[part])) node[part] = {}; node = node[part]; }
+  const last = parts[parts.length - 1];
+  if (data === null) delete node[last]; else node[last] = data;
+}
+function onStream(type, event) {
+  rt.lastEvent = Date.now();
+  let msg; try { msg = JSON.parse(event.data); } catch { return; }
+  if (!msg || typeof msg.path !== "string") return;
+  if (type === "put") setAt(msg.path, msg.data);
+  else if (isObj(msg.data)) for (const [key, value] of Object.entries(msg.data)) setAt(msg.path.replace(/\/$/, "") + "/" + key, value);
+  deliver();
+}
+function deliver() {
+  if (!cloud.ready) return;
+  for (const k of KINDS) {
+    const node = rt.tree[k];
+    if (!validNode(node)) continue;
+    const id = node.t + "|" + node.c;
+    if (!rt.baselined) { rt.seen[k] = id; continue; }   // what the database held at connect time was already merged by start()
+    if (id === rt.seen[k]) continue;
+    const newer = !rt.seen[k] || node.t >= Number(rt.seen[k].split("|")[0]);
+    rt.seen[k] = id;
+    if (!newer || node.c === live.id) continue;          // an older copy, or our own write coming back
+    incoming(k, node.j);
+  }
+  rt.baselined = true;
+}
+
+/* ------------------------------------------------------------- connection */
+function closeStream() {
+  clearTimeout(rt.retryT); rt.retryT = 0;
+  if (rt.es) { try { rt.es.close(); } catch {} rt.es = null; }
+  cloud.connected = false;
+}
+function connect() {
+  if (!cloud.on) return;
+  closeStream();
+  let es;
+  try { es = new EventSource(rt.base + ".json"); } catch { return retry(); }
+  rt.es = es; rt.lastEvent = Date.now();
+  es.onopen = () => { cloud.connected = true; cloud.fails = 0; rt.lastEvent = Date.now(); paint(); };
+  es.addEventListener("put", (e) => onStream("put", e));
+  es.addEventListener("patch", (e) => onStream("patch", e));
+  es.addEventListener("keep-alive", () => { rt.lastEvent = Date.now(); });
+  const lost = () => { if (rt.es === es) { try { es.close(); } catch {} rt.es = null; cloud.connected = false; paint(new Error("stream closed")); retry(); } };
+  es.addEventListener("cancel", lost);        // the rules refused the stream
+  es.addEventListener("auth_revoked", lost);
+  es.onerror = () => { cloud.connected = false; if (es.readyState === 2) lost(); };   // 0 = the browser is already reconnecting by itself
+}
+function retry() {
+  if (rt.retryT) return;
+  cloud.fails++;
+  rt.retryT = setTimeout(() => { rt.retryT = 0; connect(); }, Math.min(15000, 1000 * 2 ** Math.min(cloud.fails, 4)));
+}
+function wake() {
+  if (!cloud.on || !cloud.ready) return;
+  if (!rt.es || rt.es.readyState === 2) { cloud.fails = 0; connect(); }
+  for (const k of cloud.q.keys()) schedule(k, 0);
+}
+
+/* ----------------------------------------------------------------- start */
+async function getTree() {
+  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 30000);
+  try {
+    const r = await fetch(rt.base + ".json", { signal: ctl.signal });
+    if (!r.ok) throw new Error(r.status === 401 || r.status === 403 ? "the database rules refused access (see docs/SETUP.md)" : "HTTP " + r.status);
+    const out = await r.json();
+    return isObj(out) ? out : {};
+  } catch (error) {
+    throw new Error(error && error.name === "AbortError" ? "the database took too long to answer" : error.message || String(error));
+  } finally { clearTimeout(timer); }
 }
 export async function cloudStart(hadLocalData) {
   if (!cloud.on) return;
+  await cloud.keyReady;
   // the notebook must be loaded before we compare it with the cloud, but a stuck load (blocked IndexedDB) must never stop sync from starting
   try { await Promise.race([notesReady(), new Promise((r) => setTimeout(r, 5000))]); } catch {}
-  let res;
-  try { res = await gs("exchange", [], { config: 0, running: 0, done: 0, notes: 0 }); }
-  catch (error) { cloud.fails++; cloudPaint(error); setTimeout(() => cloudStart(hadLocalData), Math.min(30000, 2000 * cloud.fails)); return; }
-  if (!res || !res.revs) { cloud.fails++; setSyncStatus("The Apps Script returned an unexpected answer. Retrying…"); setTimeout(() => cloudStart(hadLocalData), Math.min(30000, 2000 * cloud.fails)); return; }
-  if (res.revs.notes === undefined) setSyncStatus("The Apps Script copy of Code.gs is out of date (no notebook sync). Paste the new src/server/Code.gs and use Deploy > Manage deployments > New version.");
-  const have = CLOUD_KINDS.filter((k) => res.data && typeof res.data[k] === "string");
-  /* The cloud copy is never overwritten from here by a first start. (This used to ask "replace the cloud data with this device's?",
-     and a browser that hides dialogs, like Lively's, answered No for you.)
+  let tree;
+  try { tree = await getTree(); }
+  catch (error) { cloud.fails++; paint(error); setTimeout(() => cloudStart(hadLocalData), Math.min(30000, 2000 * cloud.fails)); return; }
+  const have = KINDS.filter((k) => validNode(tree[k]));
+  /* The cloud copy is never overwritten from here by a first start:
        - blank or unreadable start: the cloud copy simply replaces it
        - this device has events or templates of its own and was never linked: they are merged INTO the cloud copy (the cloud wins any clash), nothing is lost */
   let firstMerge = null;
@@ -165,7 +202,7 @@ export async function cloudStart(hadLocalData) {
     if (loadProblem || (!mineHasData && !cloud.linked)) liveBase.config = "";   // take the cloud copy as it is
     else if (!cloud.linked) {
       try {
-        const cloudCfg = JSON.parse(res.data.config), merged = JSON.parse(JSON.stringify(cloudCfg));
+        const cloudCfg = JSON.parse(tree.config.j), merged = JSON.parse(JSON.stringify(cloudCfg));
         for (const list of ["labels", "templates", "weekPlans"]) {   // what you made on this device that the cloud lacks
           const ids = new Set((cloudCfg[list] || []).map((x) => x && x.id));
           const extra = (state[list] || []).filter((x) => x && !ids.has(x.id));
@@ -175,57 +212,86 @@ export async function cloudStart(hadLocalData) {
       } catch {}
     }
   }
-  for (const k of CLOUD_KINDS) {
-    cloud.revs[k] = Number(res.revs[k]) || 0;
+  cloud.ready = true;   // sends may flow from here on
+  for (const k of KINDS) {
     if (have.includes(k)) {
+      const node = tree[k];
+      rt.seen[k] = node.t + "|" + node.c;
       let saved = null; try { saved = localStorage.getItem(CLOUD_BASE + k); } catch {}
-      if (saved && !(k === "config" && (loadProblem || liveBase.config === ""))) liveBase[k] = saved;   // last copy agreed with the cloud: offline edits are merged, not overwritten
+      if (saved && !(k === "config" && (loadProblem || liveBase.config === ""))) liveBase[k] = saved;   // last copy shared with the cloud: offline edits are merged, not overwritten
       cloud.q.delete(k);
       if (k === "config" && firstMerge) {
         liveBase.config = "";
-        cloud.server.config = res.data.config; cloud.dirty.add("config");
+        rt.agreed.config = node.j; persistBase("config", node.j);
         cloud.check.set("config", Date.now());
         handleLive({ from: "cloud", k, json: firstMerge });   // applied, then sent back to the cloud as the merged copy
-      } else cloudIncoming(k, res.data[k]);
-    } else if (!(k === "config" && loadProblem)) cloud.q.set(k, { k, json: curJson(k) });
+      } else incoming(k, node.j);
+    } else if (!(k === "config" && loadProblem)) cloudSend({ k, json: curJson(k) });
   }
   cloud.linked = true;
-  try { localStorage.setItem(CLOUD_KEY, JSON.stringify({ linked: true })); } catch {}
-  cloud.ready = true;
-  cloudPaint();
-  rtStart();   // the real-time channel starts once the cloud copy has been merged in (it ignores what the database already held)
-  cloudCycle();
+  rt.baselined = false;   // the stream's first event is the tree we just merged: note it, do not merge it again
+  try { localStorage.setItem(CLOUD_KEY, JSON.stringify({ linked: true, fp: cloud.fp })); } catch {}
+  cloud.lastOk = Date.now(); cloud.fails = 0;
+  paint();
+  connect();
+  setInterval(() => { if (rt.es && Date.now() - rt.lastEvent > SILENT_MS) connect(); }, WATCHDOG_MS);
 }
-function cloudPaint(error) {
-  if (error) {
+
+/** The round-arrows button: pull everything from the database, merge it, and send whatever it lacks. */
+export async function cloudSyncNow() {
+  if (!cloud.on || !cloud.ready) return;
+  syncNowBtn.classList.add("busy");
+  try {
+    const tree = await getTree();
+    for (const k of KINDS) {
+      if (validNode(tree[k])) { rt.seen[k] = tree[k].t + "|" + tree[k].c; incoming(k, tree[k].j); }
+      else cloudSend({ k, json: curJson(k) });
+    }
+    for (const k of cloud.q.keys()) { clearTimeout(rt.timers[k]); rt.timers[k] = 0; await flush(k); }
+    cloud.fails = 0; cloud.lastOk = Date.now(); paint();
+  } catch (error) { cloud.fails++; paint(error); }
+  finally { if (!rt.inflight.size) syncNowBtn.classList.remove("busy"); }
+}
+
+function paint(error) {
+  if (!syncNowBtn) return;
+  if (error || (cloud.fails && !cloud.connected)) {
     syncNowBtn.classList.add("off");
-    setSyncStatus(`Can't reach the cloud (${error.message}). Your changes are kept and will be sent when it's back.`);
+    setSyncStatus(`Can't reach the cloud${error ? ` (${error.message})` : ""}. Your changes are kept and will be sent when it's back.`);
     syncNowBtn.title = "Offline. Retrying…";
     return;
   }
-  const t = new Date(cloud.lastOk).toLocaleTimeString();
+  const t = new Date(cloud.lastOk || Date.now()).toLocaleTimeString();
   syncNowBtn.classList.remove("off");
-  syncNowBtn.title = `Sync now. Live, last checked ${t}`;
+  syncNowBtn.title = `Sync now. Live, last synced ${t}`;
   syncLastTimeEl.textContent = `Last sync: ${t}`;
-  setSyncStatus(rtConnected() ? "Real-time. Changes reach your other devices within about a second; Google keeps the saved copy." : "Live. Changes are sent immediately and checked on other visible devices every half-second.");
+  setSyncStatus(cloud.connected ? "Live through Firebase. Changes reach your other devices within about a second." : "Connecting to the cloud…");
 }
 
 /** Start-up work of this module. main.js calls it once, in load order. */
 export function init() {
   cloud = {
-    on: isAppsScriptRuntime || isRemote, ready: false, linked: false,
-    revs: { config: 0, running: 0, done: 0, notes: 0 },   // the server revision each kind of ours is based on
-    server: {},                                  // kind -> the last json the cloud is known to hold
-    check: new Map(),                            // kind -> time: news from the cloud is waiting to be merged in
-    dirty: new Set(), q: new Map(),              // kinds whose bookmark must be stored / changes waiting to be sent
-    busy: false, again: false, fails: 0, timer: 0, flushT: 0, manual: false, lastOk: 0,
+    on: syncConfigured, ready: false, linked: false, connected: false, fp: "",
+    q: new Map(),            // kind -> json waiting to be sent
+    check: new Map(),        // kind -> time: news from the cloud is waiting to be merged in
+    fails: 0, lastOk: 0,
+    get busy() { return rt.inflight.size > 0; },
   };
-  try { const m = JSON.parse(localStorage.getItem(CLOUD_KEY)); cloud.linked = !!(m && m.linked); } catch {}
-  window.__clockBusy = () => !!cloud.on && !cloud.fails && (cloud.busy || cloud.q.size > 0); // read by the auto-refresh: wait while changes are being sent (if the cloud is unreachable they are kept on this device and sent after the reload)
-  addEventListener("online", () => cloudCycle());
-  addEventListener("focus", () => cloudCycle());
+  if (!cloud.on) return;
+  // the fingerprint of the address + key is derived once; a changed address or key starts from a clean link
+  const ready = (async () => {
+    rt.base = `${syncCfg.db}/clock/${encodeURIComponent(syncCfg.key)}`;
+    cloud.fp = (await sha256Hex("fp|" + syncCfg.db + "|" + syncCfg.key)).slice(0, 16);
+    let meta = null; try { meta = JSON.parse(localStorage.getItem(CLOUD_KEY)); } catch {}
+    if (meta && meta.fp === cloud.fp) cloud.linked = !!meta.linked;
+    else { for (const k of KINDS) { try { localStorage.removeItem(CLOUD_BASE + k); } catch {} } }
+  })();
+  cloud.keyReady = ready;
+  window.__clockBusy = () => !!cloud.on && !cloud.fails && (rt.inflight.size > 0 || cloud.q.size > 0); // read by the auto-refresh: wait while changes are being sent
+  addEventListener("online", wake);
+  addEventListener("focus", wake);
   document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible") cloudCycle();
-    else if (cloud.q.size) { clearTimeout(cloud.flushT); cloud.flushT = 0; cloudCycle(); }   // going to the background: send now
+    if (document.visibilityState === "visible") wake();
+    else flushAllNow();
   });
 }

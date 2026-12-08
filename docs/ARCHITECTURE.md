@@ -3,12 +3,12 @@
 ## The parts
 
 ```
- browser (any device)                       Google
+ browser (any device)                       Firebase Realtime Database
  +------------------------------+           +---------------------------------+
- | index.html                   |  HTTPS    | Code.gs      doPost / exchange  |
- |  boot     auto refresh       | <-------> |   revisions in Script Properties|
- |  app      state, dial, sync  |           |   JSON files in Drive           |
- |  ui       dropdowns, drawers |           |                                 |
+ | index.html                   |  HTTPS    | /clock/<SHA-256 of key>/<kind>  |
+ |  boot     auto refresh       |  PUT +    |   { c: writer, j: json, t: ts } |
+ |  app      state, dial, sync  |  event    |                                 |
+ |  ui       dropdowns, drawers |  stream   |                                 |
  |  localStorage + IndexedDB    |           |                                 |
  +------------------------------+           +---------------------------------+
 ```
@@ -19,7 +19,7 @@
 
 ## Data
 
-Three kinds are saved and synced, each as one JSON document:
+Four kinds are saved and synced (`notes` is the notebook), each as one JSON document:
 
 | kind      | holds                                                            | variable    |
 |-----------|------------------------------------------------------------------|-------------|
@@ -32,7 +32,7 @@ A change flows like this:
 ```
 user action -> mutate state -> save() -> localStorage + IndexedDB copy
                                       -> other tabs (BroadcastChannel / storage event)
-                                      -> cloud: exchange(pushes, knownRevisions)
+                                      -> cloud: PUT to Firebase (src/js/sync/cloud.js)
 news from a tab or the cloud -> merge3(base, mine, theirs) -> sanitize() -> refreshUI()
 ```
 

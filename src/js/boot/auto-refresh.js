@@ -5,12 +5,11 @@
  *  and stylesheet it loaded are re-checked and compared with what is running. No version number to bump.
  *  Re-checking also refreshes the browser's cache, so the reload gets the new files together.
  *  It waits for a quiet moment (no typing, no open editor, nothing unsent) and never reloads twice in a row for the same version.
- *  Not used inside Apps Script, and  ?autorefresh=0  in the address turns it off.
+ *  ?autorefresh=0  in the address turns it off.
  * ------------------------------------------------------------------ */
 (() => {
   const CHECK_MS = 60000, IDLE_MS = 20000, FIRST_MS = 15000, FULL_EVERY = 5;   // a full comparison at least every 5th check
-  const h = location.hostname;
-  if (!/^https?:$/.test(location.protocol) || /(^|\.)(googleusercontent\.com|google\.com)$/.test(h)) return;
+  if (!/^https?:$/.test(location.protocol)) return;
   if (new URLSearchParams(location.search).get("autorefresh") === "0") return;
 
   const hash = (str) => {   // two 32-bit FNV-style hashes: plenty to tell two versions of a page apart

@@ -540,17 +540,13 @@
         <p class="grp">Sync</p>
         <div class="card">
           <p class="note syncLast" id="syncLastTime">Last sync: never</p>
-          <p class="note" id="syncStatus" role="status" aria-live="polite">Local mode. Sign in with Google to open the Apps Script web app in your default browser.</p>
-          <div id="signInBox">
-          <input type="url" class="txt" id="webAppUrl" placeholder="Web app address: https://script.google.com/macros/s/…/exec" autocomplete="off" spellcheck="false" aria-label="Apps Script web app address" />
-          <div class="row"><button type="button" class="btn wide" id="signInBtn">Sign in with Google</button></div>
-        </div>
+          <p class="note" id="syncStatus" role="status" aria-live="polite">Local mode. Open the page with ?db=…&key=… in the address to sync through Firebase.</p>
         </div>
         <p class="note">Saved on this device and shared live with your other devices. The round-arrows button (bottom right) forces a sync.</p>
         <p class="grp">Restore</p>
         <div class="card">
           <div id="snapList" class="snapList"></div>
-          <p class="note">Automatic copies of your settings and events on this device. The cloud also keeps older versions in Google Drive (Manage versions).</p>
+          <p class="note">Automatic copies of your settings and events on this device.</p>
         </div>
         <p class="grp">Backup</p>
         <div class="card">
