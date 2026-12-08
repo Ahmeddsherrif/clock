@@ -13,12 +13,12 @@ import { toast } from "../components/toast.js";
 import { state } from "../store/data.js";
 import { editingTpl } from "../schedule/day-view.js";
 import { dayKey } from "../domain/time.js";
-import { mountPlacePicker } from "../places/place-picker.js";
+import { placeChoices } from "../places/places.js";
 
 /* The one event form: the add pop-up and the event settings are both built from it, so they cannot drift apart.
    `model` is the event itself (settings) or a draft (add); onChange(field) runs after the model has been updated. */
 const LENGTHS = [["Alarm", 0], ["15m", 15], ["30m", 30], ["1h", 60], ["2h", 120]];
-export function eventForm(model, { isNew = false, unscheduled = false, onChange = () => {} } = {}) {
+export function eventForm(model, { isNew = false, unscheduled = false, onChange = () => {}, pool = null, onPool = () => {} } = {}) {
   const d = mkEl("div", "evForm", `
     <label class="evField"><span>Name</span>${pfxRowHTML({ max: MAX_NAME, placeholder: "Event name", aria: "Event name", preAttrs: 'data-f="pre"', nmAttrs: 'data-f="name"' })}</label>
     <div class="evGrid">
@@ -27,8 +27,19 @@ export function eventForm(model, { isNew = false, unscheduled = false, onChange 
     </div>
     <div class="evPresets" role="group" aria-label="Length"></div>
     <div class="qCats" data-catpicker role="group" aria-label="Category"></div>
-    <div class="evPlaceRow" title="Where it happens. A timed event puts its place on the clock if none is there. Alarms have no place."><span>Place</span><div class="qCats evPlace" role="group" aria-label="Place"></div></div>
     <div class="evPri" role="group" aria-label="Priority"><span>Priority</span><button type="button" class="evPriBtn u" data-pri="urg" aria-pressed="false" title="Has a deadline soon">Urgent</button><button type="button" class="evPriBtn i" data-pri="imp" aria-pressed="false" title="Matters for your goals">Important</button></div>
+    ${pool && editingTpl ? `<div class="evPool" role="group" aria-label="Weekly pool">
+      <div class="evPoolHead"><span>Weekly pool</span><small data-pnote></small></div>
+      <div class="evPoolGrid">
+        <label class="evField"><span>Sessions per week</span><input type="number" min="1" max="7" step="1" inputmode="numeric" placeholder="Off" data-p="times" aria-label="Sessions per week" /></label>
+        <label class="evField"><span>Minutes per session</span><input type="number" min="5" max="720" step="5" inputmode="numeric" data-p="minutes" aria-label="Minutes per session" /></label>
+      </div>
+      <details class="evPoolOpt"><summary>Rules (optional)</summary>
+        <label class="evField evChk"><input type="checkbox" data-p="noSplit" aria-label="Keep in one piece" /><span>Keep in one piece (no splitting)</span></label>
+        <label class="evField"><span>Only in place</span><select data-p="place" aria-label="Only in place"></select></label>
+        <div class="evPoolGrid"><label class="evField"><span>Only from</span><input type="time" data-p="from" aria-label="Only from" /></label><label class="evField"><span>Until</span><input type="time" data-p="to" aria-label="Until" /></label></div>
+      </details>
+    </div>` : ""}
     <details class="evMore"${isNew ? "" : " open"}>
       <summary>More options</summary>
       <div class="evNotify">
@@ -61,6 +72,20 @@ export function eventForm(model, { isNew = false, unscheduled = false, onChange 
   view();
   // an unscheduled event has no time: whatever depends on one stays in sight, dimmed and out of reach
   if (unscheduled) [".evGrid", ".evPresets", ".evNotify"].forEach((s) => { const el = $(s, d); el.inert = true; el.classList.add("evOff"); });
+  if (unscheduled && pool && editingTpl && String(model.id || "").startsWith("quota_")) {   // a weekly habit has no time of its own: hide what does not apply, weekly fields first
+    [".evGrid", ".evPresets", ".evNotify"].forEach((s) => { const el = $(s, d); if (el) el.hidden = true; });
+    const pe = $(".evPool", d), nameField = $("[data-f=name]", d) && $("[data-f=name]", d).closest(".evField, label");
+    if (pe && nameField) nameField.after(pe);
+  }
+  if (pool && editingTpl) {   // a pool is "N sessions a week, M minutes each"; it waits in Unscheduled for every template until all N are placed
+    const pn = $("[data-p=times]", d), pm = $("[data-p=minutes]", d), note = $("[data-pnote]", d);
+    pn.value = pool.times; pm.value = pool.minutes;
+    { const o = $("[data-p=noSplit]", d), pl = $("[data-p=place]", d), fr = $("[data-p=from]", d), to = $("[data-p=to]", d);
+      o.checked = !!pool.noSplit; fr.value = pool.from || ""; to.value = pool.to || "";
+      pl.append(new Option("Anywhere", "")); placeChoices().forEach((c) => pl.append(new Option(c.name, c.name))); if (pool.place && ![...pl.options].some((x) => x.value === pool.place)) pl.append(new Option(pool.place, pool.place)); pl.value = pool.place || ""; }
+    note.textContent = pool.note || "Set the sessions to make a pool";
+    d.addEventListener("change", (e) => { const p = e.target.dataset && e.target.dataset.p; if (!p) return; pool[p] = e.target.type === "checkbox" ? e.target.checked : e.target.value.trim(); onPool(p); });
+  }
   const priBtns = $$(".evPriBtn", d), paintPri = () => priBtns.forEach((b) => b.setAttribute("aria-pressed", String(!!model[b.dataset.pri])));
   paintPri();
   $(".evPri", d).addEventListener("click", (e) => { const b = e.target.closest(".evPriBtn"); if (!b) return; model[b.dataset.pri] = !model[b.dataset.pri]; paintPri(); onChange("pri"); });
@@ -93,8 +118,6 @@ export function eventForm(model, { isNew = false, unscheduled = false, onChange 
     if (e.target.dataset.f === "name" && !isNew) e.target.value = splitPrefix(model.name).rest;
   });
   const placeOff = () => (unscheduled ? !!model.placeOff : !!model.alarm);   // an alarm is a moment, and a place is at least 5 minutes
-  const pp = mountPlacePicker($(".evPlace", d), { get: () => model.place || "", set: (v) => { model.place = v; if (v && !unscheduled && model.alarm) { model.alarm = false; model.durationMinutes = model.durationMinutes > 0 ? model.durationMinutes : 30; q("durationMinutes").value = String(model.durationMinutes); view(); } pp.render(); onChange(v && !unscheduled ? "length" : "place"); }, off: placeOff });
-  d.addEventListener("input", (e) => { if (!e.target.closest(".evPlace")) pp.render(); }); presets.addEventListener("click", () => pp.render());
   mountCatPicker($("[data-catpicker]", d), {
     get: () => model.cat,
     set: (id) => { model.cat = id; onChange("cat"); },
@@ -158,7 +181,7 @@ export function groupEl(g) {
   if (!lwEdit && !closed) {
     if (!g.items.length) items.appendChild(mkEl("p", "lgEmpty", "No events here yet. Use + to add one."));
     g.items.forEach((l) => {
-    const row = mkEl("div", "lrow", `<i></i><span class="rowLabel"><span class="category"></span><button type="button" class="eventName"></button></span><span class="t"></span><span class="eventRowActions"><button type="button" class="eventAction" data-event-settings>${GEAR_ICON}</button><button type="button" class="eventAction deleteEventAction" data-event-delete>×</button></span>`);
+    const row = mkEl("div", "lrow", `<i></i><span class="rowLabel"><span class="category"></span><button type="button" class="eventName"></button></span><span class="t"></span><span class="eventRowActions"><button type="button" class="eventAction" data-event-settings>${GEAR_ICON}</button><button type="button" class="eventAction unschedEventAction" data-event-unsched>−</button><button type="button" class="eventAction deleteEventAction" data-event-delete>×</button></span>`);
       row.dataset.id = l.id;
       const labelCategory = state.categories.find((category) => category.id === l.cat);
       $(".category", row).textContent = g.isSequence
@@ -169,6 +192,7 @@ export function groupEl(g) {
       $(".eventName", row).setAttribute("aria-label", `${l.name || "event"}, press Enter to rename`); $(".eventName", row).title = "Double-click to rename, or press Enter";
       $("[data-event-settings]", row).setAttribute("aria-label", `Edit settings for ${l.name || "event"}`);
       $("[data-event-delete]", row).setAttribute("aria-label", `Delete ${l.name || "event"}`);
+      { const u = $("[data-event-unsched]", row); u.setAttribute("aria-label", `Unschedule ${l.name || "event"}`); u.title = "Unschedule: it floats on the screen until you set a time"; }
       $(".t", row).textContent = l.allDay ? "All day" : fmt12(l.time);
       items.appendChild(row);
     });

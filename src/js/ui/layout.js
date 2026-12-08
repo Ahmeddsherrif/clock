@@ -26,14 +26,13 @@ function bottomBar() {
   const bar = $("#modeRail"); if (!bar) return;
   const make = (key, label, icon, run) => { const b = mkEl("button", "", svg(icon) + `<span>${label}</span>`); b.type = "button"; b.dataset.k = key; b.title = label; b.addEventListener("click", run); return b; };
   const today = $('[data-m="normal"]', bar), notes = $('[data-m="notes"]', bar);
-  ["design"].forEach((m) => { const b = $(`[data-m="${m}"]`, bar); if (b) b.hidden = true; });
   const sep = $(".railSep", bar); if (sep) sep.remove();
   today.addEventListener("click", () => leaveWindows());
   const cal = make("cal", "Calendar", '<rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17"/>', () => { leaveWindows(); openCalendar("calendar"); });
   const stats = make("stats", "Stats", '<path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/>', () => { leaveWindows(); openCalendar("stats"); });
   today.after(cal); notes.after(stats);   // no Add button here: quick add stays on the / key
   const sync = () => {
-    const page = $("#calBtn").getAttribute("aria-pressed") === "true" || modeOn("design") ? "cal" : $("#statsBtn").getAttribute("aria-pressed") === "true" ? "stats" : shown("#nbWin") ? "notes" : "now";
+    const page = $("#calBtn").getAttribute("aria-pressed") === "true" ? "cal" : $("#statsBtn").getAttribute("aria-pressed") === "true" ? "stats" : shown("#nbWin") ? "notes" : "now";
     const want = { cal: page === "cal", stats: page === "stats" };
     const mark = (b, on) => { if (b.getAttribute("aria-current") !== String(on)) b.setAttribute("aria-current", String(on)); };   // only on a change: this bar is observed
     [cal, stats].forEach((b) => mark(b, want[b.dataset.k])); mark(today, page === "now"); mark(notes, page === "notes");
@@ -112,17 +111,17 @@ function nowNext() {
 function groupSettings() {
   const main = $("#setMain"); if (!main) return;
   const q = (s) => $(s, main);
-  const simple = q(":scope > .row.top"), size = q(".sizeRow"), launch = q(".launch");
+  const simple = q(":scope > .row.top"), size = q(".sizeRow");
   const secs = Object.fromEntries(["secDisplay", "secEvents", "secPlaces", "secSound", "secTimer", "secLoose", "secGeneral", "secData"].map((id) => [id, $("#" + id)]));
-  if (!launch || Object.values(secs).some((s) => !s)) return;
+  if (Object.values(secs).some((s) => !s)) return;
   const old = [...main.children];
   const title = (t) => mkEl("p", "pLabel", t);
   const list = (...ids) => { const d = mkEl("div", "secList"); d.append(...ids.map((i) => secs[i])); return d; };
-  const next = [simple, size, title("Open"), launch, title("Appearance"), list("secDisplay", "secEvents", "secPlaces"), title("Alerts and timers"), list("secSound", "secTimer"), title("Behavior"), list("secLoose", "secGeneral"), title("Sync and data"), list("secData")].filter(Boolean);
+  const next = [simple, size, title("Clock, events and places"), list("secDisplay", "secEvents", "secPlaces"), title("Planning"), list("secLoose"), title("Alerts and timers"), list("secSound", "secTimer"), title("Controls and device"), list("secGeneral"), title("Sync and data"), list("secData")].filter(Boolean);
   main.append(...next);
   old.forEach((e) => { if (!next.includes(e) && (e.matches(".pLabel") || (e.matches(".secList") && !e.children.length))) e.remove(); });
   const rename = (id, t) => { const b = $(`#${id} > summary b`); if (b) b.textContent = t; };
-  rename("secDisplay", "Face and readouts"); rename("secEvents", "Events on the clock"); rename("secLoose", "Unscheduled"); rename("secGeneral", "Controls and device"); rename("secPlaces", "Places on the clock");
+  rename("secDisplay", "Clock face"); rename("secEvents", "Events on the clock"); rename("secLoose", "Unscheduled"); rename("secGeneral", "Keyboard, mouse and calendar"); rename("secPlaces", "Places on the clock");
   const u = $("#openUnsched b"); if (u) u.textContent = "Unscheduled";
 }
 

@@ -161,3 +161,22 @@ body.placePillsHover .arcs .place:hover .plLead { opacity: .7; }
 
 /* Event mode: places are look-only, so they do not show a grab cursor */
 body:not(.addPlaceMode) .arcs .placeBand, body:not(.addPlaceMode) .arcs .placeHit, body:not(.addPlaceMode) .arcs .placeEdgeHit { cursor: default; }
+
+/* place pill controls: gear, - (unschedule) and x (delete) on hover, like an event pill */
+.arcs .plLbBtn { display: none; cursor: pointer; color: #aeb6c6; }
+.arcs .placeLbl:hover .plLbBtn, .arcs .plLbBtn:hover { display: block; }
+.arcs .plLbBtnBg { fill: #1a1e26; stroke: rgba(200,204,214,.4); stroke-width: .25; filter: drop-shadow(0 .3px .6px rgba(0,0,0,.6)); }
+.arcs .plLbBtnIc * { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.arcs .plLbBtn:hover { color: #fff; }
+.arcs .plLbBtn:hover .plLbBtnBg { fill: #2a3040; stroke: rgba(230,234,244,.7); }
+.arcs .plLbDel:hover { color: #ffb4b4; }
+.arcs .plLbDel:hover .plLbBtnBg { fill: #4a1f1f; stroke: #ff9a9a; }
+
+/* editing a place pill in place (double-click): the pill's look with the name boxes and the gear inside it */
+.plEditPill { position: fixed; z-index: 9999; display: flex; align-items: center; gap: 8px; box-sizing: border-box; padding: 0 8px 0 12px; border-radius: 999px; color: var(--c); border: 1px solid color-mix(in srgb, var(--c) 72%, transparent); background: color-mix(in srgb, var(--c) 22%, #111419); box-shadow: 0 6px 20px rgba(0,0,0,.55); }
+.plEditPill .pepPin { flex: none; filter: drop-shadow(0 0 2px currentColor); }
+.plEditPill .pepTime { color: #d3d8e4; font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.plEditPill .pepAp { padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; color: color-mix(in srgb, var(--c) 22%, #e6e8ee); background: color-mix(in srgb, var(--c) 28%, rgba(200,204,214,.30)); border: 1px solid color-mix(in srgb, var(--c) 30%, rgba(200,204,214,.45)); }
+.plEditPill .pepGear { flex: none; width: 26px; height: 26px; padding: 0; display: grid; place-items: center; border: 0; border-radius: 50%; background: transparent; color: #cfd5e3; cursor: pointer; }
+.plEditPill .pepGear:hover, .plEditPill .pepGear:focus-visible { background: rgba(255,255,255,.12); color: #fff; outline: none; }
+.plEditPill .pepGear svg { width: 16px; height: 16px; }

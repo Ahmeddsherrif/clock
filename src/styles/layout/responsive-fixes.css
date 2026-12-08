@@ -96,11 +96,6 @@ body .stWin .stHead { padding-left: max(14px, env(safe-area-inset-left)); }
 .ctlGroup .labeled .ctlLbl { font-size: 9.5px; line-height: 1; color: var(--muted); font-weight: 600; letter-spacing: .02em; }
 .ctlGroup .labeled:hover .ctlLbl, .ctlGroup .labeled[aria-pressed="true"] .ctlLbl { color: var(--text); }
 .ctlGroup + .ctlGroup { margin-top: 4px; padding-top: 6px !important; border-top: 1px solid rgba(255,255,255,.07) !important; }
-
-/* ---------- v100: tool column on phones / short screens, Day row ---------- */
-.agenda .tplQuickRow { min-width: 0; }
-.agenda .tplQuickRow .dd, .agenda .tplQuickRow select { flex: 1 1 0; min-width: 0; }
-.agenda .tplQuickRow > .btn, .agenda .tplQuickRow > .usAdd { flex: none; }
 .agenda .card .usHead, .agenda .schedHead { flex: none; }
 
 /* portrait / tablet: the tools form one compact icon row in the top bar */
@@ -136,15 +131,9 @@ body .stWin .stHead { padding-left: max(14px, env(safe-area-inset-left)); }
   .ctlGroup .eye, .ctlGroup .gear, .ctlGroup .syncBtn, .gear { width: 30px !important; height: 30px !important; }
   .controls .controlsToggle { width: 36px; height: 36px; }
 }
-
-/* Day picker + "+" share a row without overlapping, at any sidebar width */
-.agCard.schedCard > .tplQuickRow { min-width: 0; overflow: hidden; }
-.agCard.schedCard > .tplQuickRow .dd, .agCard.schedCard > .tplQuickRow .ddBtn { min-width: 0; max-width: 100%; }
-.agCard.schedCard > .schedHead { flex: none; justify-self: end; }
+.agCard.schedCard > .schedHead { flex: none; }
 .agTabs button { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .agTabs em { flex: none; }
-.agCard.schedCard > .schedHead, .schedCard:has(.tplQuickRow[hidden]) > .schedHead { grid-column: 2 !important; grid-row: 1; }
-.agCard.schedCard > .tplQuickRow[hidden] ~ .schedHead { grid-column: 2 !important; }
 
 /* Inbox page: the sidebar menu button steps aside; on narrow screens a List | Today menu shows one pane at a time */
 body:has(.stWin:not([hidden])) .agendaToggle { display: none !important; }

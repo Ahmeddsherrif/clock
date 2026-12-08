@@ -10,9 +10,9 @@ import { save } from "../sync/persistence.js";
 import { dayKey, dateFromKey } from "../domain/time.js";
 import { $ } from "../core/constants.js";
 import { toast } from "../components/toast.js";
-import { analyse, dayNeed, needDays, hm, wkStart, weekKeys, placed, sum, catColor, openHabits } from "./habits.js";
+import { analyse, dayNeed, needDays, hm, wkStart, weekKeys, placed, sum, catColor, activeHabits } from "./habits.js";
 
-let win, body, summary, titleEl, railBtn, launchSub, view = "week", ref = new Date(), pop = null;
+let win, body, summary, titleEl, railBtn, launchSub, view = "week", ref = new Date(), pop = null, lastHit = "", pressT = 0, pressed = false;
 const isOpen = () => !!win && !win.hidden;
 const OTHERS = ["#lwin", "#twin", "#wwin", "#pwin", "#panel", "#hwin"];
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
@@ -21,6 +21,7 @@ const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + 
 const NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 function setLog(k, id, min) {
+  lastHit = k + "|" + id;
   if (!state.habitLog) state.habitLog = {};
   const L = state.habitLog, m = Math.max(0, Math.min(1440, Math.round(Number(min) || 0)));
   if (m > 0) (L[k] || (L[k] = {}))[id] = m;
@@ -44,7 +45,7 @@ function cellState(h, k) {
 
 function render() {
   if (!state.habits) return;
-  const habits = state.habits, wk = weekKeys(new Date()), metNow = habits.filter((h) => analyse(h, wk.map((k) => logOf(k, h.id))).met).length;
+  const habits = activeHabits(), wk = weekKeys(new Date()), metNow = habits.filter((h) => analyse(h, wk.map((k) => logOf(k, h.id))).met).length;
   if (launchSub) launchSub.textContent = habits.length ? `${metNow} of ${habits.length} goal${habits.length === 1 ? "" : "s"} met this week` : "Tick off what you did";
   if (!isOpen()) return;
   const keys = view === "week" ? weekKeys(ref) : Array.from({ length: new Date(ref.getFullYear(), ref.getMonth() + 1, 0).getDate() }, (_, i) => dayKey(new Date(ref.getFullYear(), ref.getMonth(), i + 1)));
@@ -55,10 +56,10 @@ function render() {
   const doneDays = rows.reduce((a, r) => a + r.mins.filter((m) => m >= dayNeed(r.h)).length, 0);
   const metWeek = view === "week" ? rows.filter((r) => r.a.met).length : null, best = Math.max(0, ...habits.map(streak));
   win.querySelector("#htTiles").innerHTML = "";
-  [[view === "week" ? "Goals met" : "Habits", view === "week" ? `${metWeek}/${habits.length}` : String(habits.length)], ["Days done", String(doneDays)], ["Best streak", best ? `${best} wk` : "–"]].forEach(([l, v]) => { const t = el("div", "htTile"); t.append(el("small", "", l), el("b", "", v)); win.querySelector("#htTiles").append(t); });
-  summary.textContent = habits.length ? (view === "week" ? `${metWeek} of ${habits.length} goals met this week` : `${doneDays} habit days this month`) : "No habits yet";
+  [[view === "week" ? "Goals met" : "Routines", view === "week" ? `${metWeek}/${habits.length}` : String(habits.length)], ["Days done", String(doneDays)], ["Best streak", best ? `${best} wk` : "–"]].forEach(([l, v]) => { const t = el("div", "htTile"); t.append(el("small", "", l), el("b", "", v)); win.querySelector("#htTiles").append(t); });
+  summary.textContent = habits.length ? (view === "week" ? `${metWeek} of ${habits.length} goals met this week` : `${doneDays} routine days this month`) : "No routines yet";
   const keep = body.scrollTop; body.textContent = "";
-  if (!habits.length) { const p = el("div", "htEmpty"); p.append(el("p", "", "Add a habit first, then tick it off here."), Object.assign(el("button", "btn pri", "Open habits"), { type: "button", onclick: openHabits })); body.append(p); return; }
+  if (!habits.length) { const p = el("div", "htEmpty"); p.append(el("b", "", "No routines yet"), el("p", "", "In Design mode, add a routine under Routines or an event to a day, and it shows up here, ready to tick off.")); body.append(p); return; }
   const grid = el("div", "htGrid " + view); grid.style.setProperty("--n", String(keys.length));
   const head = el("div", "htRow htHead"); head.append(el("span", "htName"));
   keys.forEach((k) => { const d = dateFromKey(k), c = el("span", "htDay" + (k === dayKey() ? " today" : ""), view === "week" ? NAMES[d.getDay()] : String(d.getDate())); if (view === "week") c.append(el("i", "", String(d.getDate()))); head.append(c); });
@@ -77,15 +78,20 @@ function render() {
         const future = k > dayKey(); c.disabled = future && !st;
         c.title = `${h.name} · ${f.format(dateFromKey(k))}: ${mins[i] ? hm(mins[i]) : "nothing logged"} of ${hm(dayNeed(h))}${st === "plan" ? " · planned" : st === "miss" ? " · planned, not done" : ""}\nClick to tick · double-click to log minutes`;
         if (view === "week" && mins[i]) c.textContent = st === "done" ? "✓" : hm(mins[i]);
+        else if (st === "miss") c.textContent = view === "week" ? "!" : "";
+        if (st === "done" && view === "month") c.textContent = "✓";
+        if (lastHit === k + "|" + h.id) c.classList.add("pop");
+        c.setAttribute("aria-pressed", String(st === "done"));
+        c.setAttribute("aria-label", `${h.name}, ${f.format(dateFromKey(k))}: ${st === "done" ? "done" : mins[i] ? hm(mins[i]) + " logged" : st === "miss" ? "planned, not done" : st === "plan" ? "planned" : "not done"}`);
         r.append(c);
       });
       const res = el("span", "htRes" + (a && a.met ? " met" : ""));
-      if (view === "week") { res.append(el("b", "", `${a.qual}/${a.nd}`)); const s = streak(h); if (s) res.append(el("small", "", `🔥 ${s}w`)); res.title = `${a.qual} of ${a.nd} days done${s ? ` · ${s} week${s === 1 ? "" : "s"} in a row` : ""}`; }
+      if (view === "week") { res.append(el("b", "", `${a.qual}/${a.nd}`)); const bar = el("i", "htMeter"); bar.style.setProperty("--p", String(Math.min(100, Math.round((a.qual / a.nd) * 100)))); res.append(bar); const s = streak(h); if (s) res.append(el("small", "", `🔥 ${s}w`)); res.title = `${a.qual} of ${a.nd} days done${s ? ` · ${s} week${s === 1 ? "" : "s"} in a row` : ""}`; }
       else res.append(el("b", "", String(mins.filter((m) => m >= dayNeed(h)).length)));
       r.append(res); grid.append(r);
     });
   });
-  body.append(grid); body.scrollTop = keep;
+  body.append(grid); body.scrollTop = keep; lastHit = "";
 }
 
 /* ---- logging ---- */
@@ -125,21 +131,21 @@ const toggle = () => (isOpen() ? closeTracker() : openTracker());
 export function init() {
   win = $("#htwin"); body = $("#htBody"); summary = $("#htSummary"); titleEl = $("#htTitle"); launchSub = $("#manageTrackerSub");
   if (!state.habitLog) state.habitLog = {};
-  const grp = $(".habRail");
-  railBtn = el("button", "eye labeled habRailBtn"); railBtn.type = "button"; railBtn.id = "trkBtn"; railBtn.title = "Habit tracker: tick off what you did"; railBtn.setAttribute("aria-label", "Habit tracker"); railBtn.setAttribute("aria-pressed", "false"); railBtn.setAttribute("aria-expanded", "false");
-  railBtn.innerHTML = `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="16" rx="3"/><path d="M3.5 9.5h17M8.5 15l2.2 2.2 4.3-4.6"/></svg><em class="mlbl">Tracker</em>`;
-  if (grp) grp.append(railBtn); else ($(".controlIcons") || document.body).append(railBtn);
-  railBtn.addEventListener("click", toggle);
-  $("#manageTracker").addEventListener("click", openTracker);
+  const mt = $("#manageTracker"); if (mt) mt.addEventListener("click", openTracker);
+  document.addEventListener("habits-changed", () => render());
   $("#htClose").addEventListener("click", closeTracker);
-  $("#htOpenHabits").addEventListener("click", () => openHabits());
   win.querySelector(".htSeg").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) { view = b.dataset.v === "month" ? "month" : "week"; render(); } });
   win.querySelector(".hwNav").addEventListener("click", (e) => {
     const b = e.target.closest("button"); if (!b) return; const n = Number(b.dataset.d);
     if (!n) ref = new Date(); else if (view === "week") ref = addDays(wkStart(ref), 7 * n); else ref = new Date(ref.getFullYear(), ref.getMonth() + n, 1);
     render();
   });
-  body.addEventListener("click", (e) => { const c = e.target.closest(".htCell"); if (c && !c.disabled && e.detail < 2) tick(c); });
+  body.addEventListener("pointerdown", (e) => {
+    const c = e.pointerType === "touch" ? e.target.closest(".htCell") : null; pressed = false; clearTimeout(pressT);
+    if (c && !c.disabled) pressT = setTimeout(() => { pressed = true; if (navigator.vibrate) navigator.vibrate(12); minutesPop(c); }, 450);
+  });
+  ["pointerup", "pointercancel", "pointermove"].forEach((t) => body.addEventListener(t, () => clearTimeout(pressT)));
+  body.addEventListener("click", (e) => { const c = e.target.closest(".htCell"); if (pressed) { pressed = false; return; } if (c && !c.disabled && e.detail < 2) tick(c); });
   body.addEventListener("dblclick", (e) => { const c = e.target.closest(".htCell"); if (c && !c.disabled) { closePop(); minutesPop(c); } });
   body.addEventListener("contextmenu", (e) => { const c = e.target.closest(".htCell"); if (c && !c.disabled) { e.preventDefault(); minutesPop(c); } });
   const mo = new MutationObserver(() => { if (isOpen() && OTHERS.some((s) => { const e = $(s); return e && !e.hidden; })) closeTracker(); });

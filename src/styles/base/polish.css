@@ -21,12 +21,19 @@
 }
 @media (hover: none) { .ag .eventAction { opacity: .7; } }
 .agGroup.nowGroup, .agGroup.upcomingGroup, .agGroup.pastGroup { cursor: pointer; display: flex; align-items: center; gap: 6px; user-select: none; -webkit-user-select: none; }
-.agGroup.nowGroup::before, .agGroup.upcomingGroup::before, .agGroup.pastGroup::before, .usHead #usTitle::before { content: "▾"; display: inline-block; width: 12px; font-size: 10px; color: var(--muted); transition: transform .15s; }
-.agGroup.folded::before, .unsched.folded #usTitle::before { transform: rotate(-90deg); }
+.agGroup.nowGroup::before,
+.agGroup.upcomingGroup::before,
+.agGroup.pastGroup::before,
+.usHead #usTitle::before,
+.usHead #plUsTitle::before { content: "▾"; display: inline-block; width: 12px; font-size: 10px; color: var(--muted); transition: transform .15s; }
+.agGroup.folded::before,
+.unsched.folded #usTitle::before,
+.unsched.folded #plUsTitle::before { transform: rotate(-90deg); }
 .pastGroup .pastToggle { margin-left: auto; }
 .foldedRow { display: none !important; }
 .unsched.folded :is(.usList, .usEmpty) { display: none; }
-.usHead #usTitle { cursor: pointer; }
+.usHead #usTitle,
+.usHead #plUsTitle { cursor: pointer; }
 
 /* the mode bar */
 .modeRail { position: fixed; z-index: 9; left: 50%; bottom: calc(12px + env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; align-items: center; gap: 2px; padding: 4px; background: color-mix(in srgb, var(--panel) 92%, transparent); border: 1px solid var(--line); border-radius: 999px; box-shadow: var(--elev-1); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); transition: opacity .4s; }
@@ -71,7 +78,8 @@ body.calOpen .calScroll, body.calOpen .stWrap { padding-bottom: 72px; }
   border: 1px solid rgba(255,255,255,.08); border-radius: 18px;
   box-shadow: 0 14px 36px -16px rgba(0,0,0,.85), inset 0 1px 0 rgba(255,255,255,.04);
 }
-#agList { gap: 1px; overflow: visible; }
+#agList,
+#plSchedList { gap: 1px; overflow: visible; }
 /* section captions: quiet uppercase label with a hairline */
 .agGroup { display: flex; align-items: center; gap: 8px; padding: 10px 6px 4px; font-size: 10.5px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); }
 .agGroup::after { content: ""; flex: 1; height: 1px; background: rgba(255,255,255,.07); }
@@ -100,7 +108,8 @@ body.calOpen .calScroll, body.calOpen .stWrap { padding-bottom: 72px; }
   border-left: 3px solid color-mix(in srgb, var(--c, #7b9cff) 75%, transparent);
   box-shadow: none; transition: background .15s, border-color .15s;
 }
-#agList { gap: 4px; } .usList { gap: 4px; }
+#agList,
+#plSchedList { gap: 4px; } .usList { gap: 4px; }
 .ag:hover, .us:hover { background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.1); border-left-color: var(--c, #7b9cff); }
 .us { display: flex; align-items: center; }
 .us[data-pri] { box-shadow: none; border-left-color: #7b9cff; }
@@ -121,14 +130,11 @@ body.calOpen .calScroll, body.calOpen .stWrap { padding-bottom: 72px; }
 .usHead b { cursor: pointer; }
 .usHead::before { content: none; }
 .usCount { height: 16px; min-width: 16px; font-size: 10.5px; background: rgba(255,255,255,.08); }
-.usStress, .usAdd { height: 26px; margin-left: 0; }
-.usStress { margin-left: auto; padding: 0 10px; font-size: 11px; }
+.usAdd { height: 26px; margin-left: 0; }
 .usAdd { width: 26px; font-size: 18px; }
 .usSub { padding: 8px 6px 2px; }
 .usEmpty { padding: 10px 12px; border: 1px dashed rgba(255,255,255,.12); border-radius: 12px; text-align: center; font-size: 12px; line-height: 1.45; }
 .usNew .txt { border-radius: 12px; }
-.tplQuickRow { gap: 8px; padding: 2px 4px 8px; }
-.tplQuickRow > span { font-size: 10.5px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; }
 
 /* ===== list header fills its row; scheduled and unscheduled share one header and one + ===== */
 .agOrder { margin-left: 0; }
@@ -141,8 +147,12 @@ body.calOpen .calScroll, body.calOpen .stWrap { padding-bottom: 72px; }
 
 /* ===== responsive fixes: nothing in the list squashes or overlaps; the card scrolls instead ===== */
 .agendaBody { max-height: calc(100vh - 190px); max-height: calc(100dvh - 190px); overflow-y: auto; overscroll-behavior: contain; }
-.agendaBody > *, #agList > *, .usList > * { flex-shrink: 0; }
-#agList { flex: none; overflow: visible; min-height: auto; }
+.agendaBody > *,
+#agList > *,
+.usList > *,
+#plSchedList > * { flex-shrink: 0; }
+#agList,
+#plSchedList { flex: none; overflow: visible; min-height: auto; }
 .unsched { flex: none; }
 .usList { flex: none; max-height: none; overflow: visible; }
 .side { width: min(300px, calc(100vw - 110px)); }
@@ -163,8 +173,10 @@ body.calOpen .calScroll, body.calOpen .stWrap { padding-bottom: 72px; }
 .unsched.agCard { margin-top: 0; border: 1px solid rgba(255,255,255,.08); }
 .unsched.agCard.drop { box-shadow: 0 0 0 2px var(--accent); }
 .usHead b::before { content: none; }
-#schedTitle::before { content: "▾"; display: inline-block; width: 12px; font-size: 10px; color: var(--muted); transition: transform .15s; }
-.schedCard.folded #schedTitle::before { transform: rotate(-90deg); }
+#schedTitle::before,
+#plSchedTitle::before { content: "▾"; display: inline-block; width: 12px; font-size: 10px; color: var(--muted); transition: transform .15s; }
+.schedCard.folded #schedTitle::before,
+.schedCard.folded #plSchedTitle::before { transform: rotate(-90deg); }
 .schedCard.folded > :not(.schedHead) { display: none !important; }
 .schedCard.folded, .unsched.folded { padding-bottom: 4px; }
 .schedHead, .usHead { padding-top: 4px; }
@@ -177,9 +189,6 @@ body.calOpen .calScroll, body.calOpen .stWrap { padding-bottom: 72px; }
 .usAdd { background: color-mix(in srgb, var(--accent) 16%, transparent); border-color: color-mix(in srgb, var(--accent) 45%, transparent); color: var(--accent); }
 .usAdd:hover, .usAdd:focus-visible { background: color-mix(in srgb, var(--accent) 30%, transparent); }
 .schedHead .usAdd { margin-left: auto; }
-.usStress { background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.1); }
-.tplQuickRow { padding: 4px 6px; border-radius: 12px; background: rgba(255,255,255,.04); margin-bottom: 2px; }
-.tplQuickRow:not([hidden]) { display: flex; }
 /* section captions inside the scheduled card */
 .agGroup { padding: 10px 2px 4px; font-size: 10px; opacity: .8; }
 .agGroup.sectionCategoryGroup { padding-left: 2px; text-transform: none; letter-spacing: .02em; font-size: 11.5px; font-weight: 600; color: var(--text); opacity: .6; }
@@ -216,11 +225,20 @@ body.calOpen .calScroll, body.calOpen .stWrap { padding-bottom: 72px; }
 .agTabs button[aria-selected="true"] { color: var(--text); background: color-mix(in srgb, var(--accent) 22%, #1d2028); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent); }
 .agTabs em { font-style: normal; min-width: 18px; height: 18px; padding: 0 5px; display: inline-grid; place-items: center; border-radius: 9px; background: rgba(255,255,255,.09); font-size: 11px; font-weight: 600; }
 .agTabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-.agendaBody[data-tab="sched"] #unsched, .agendaBody[data-tab="unsched"] #schedCard { display: none; }
+.agendaBody[data-tab="sched"] #unsched,
+.agendaBody[data-tab="unsched"] #schedCard,
+.agendaBody[data-tab="sched"] #plUnsched,
+.agendaBody[data-tab="unsched"] #plSchedCard { display: none; }
 /* the tab names the list, so the card header only keeps its buttons */
-#schedTitle, #usTitle, #schedCount, #usCount { display: none !important; }
+#schedTitle,
+#usTitle,
+#schedCount,
+#usCount,
+#plSchedTitle,
+#plUsTitle,
+#plSchedCount,
+#plUsCount { display: none !important; }
 .schedHead, .usHead { justify-content: flex-end; }
-.usStress { margin-left: 0; }
 
 /* the list grows when the gauges are folded or hidden, and shrinks to leave room when they are open */
 .agendaBody { max-height: max(180px, calc(100vh - 160px - var(--gaugesH, 0px))); max-height: max(180px, calc(100dvh - 160px - var(--gaugesH, 0px))); }
@@ -257,12 +275,8 @@ body.calOpen .calScroll, body.calOpen .stWrap { padding-bottom: 72px; }
 .agendaBody > .agTabs::before, .agendaBody > .agTabs::after { content: none !important; display: none !important; }
 .agendaBody > .agTabs { box-shadow: none !important; margin-bottom: 8px; }
 
-/* idle (mouse still, wherever it rests): the whole side chrome fades back; any mouse move brings it right back */
-.readout, .agOrder, .agBar, .agTabs, .schedHead, .tplQuickRow, .ctlGroup .eye, .ctlGroup .gear, .ctlGroup .syncBtn, .dock > * { transition: opacity .6s ease; }
-.idle .readout,
-.idle .agenda :is(.agOrder, .agBar, .agTabs, .schedHead, .tplQuickRow),
-.idle .ctlGroup :is(.eye, .gear, .syncBtn),
-.idle .dock :is(.stopwatchToggle:not(.running), .addTimerBtn, .comp:not(.running)) { opacity: .3 !important; }
+/* idle (mouse still, wherever it rests): the whole side chrome fades back; any mouse move brings it right back */.readout, .agOrder, .agBar, .agTabs, .schedHead, .ctlGroup .eye, .ctlGroup .gear, .ctlGroup .syncBtn, .dock > * { transition: opacity .6s ease; }
+.idle .readout, .idle .ctlGroup :is(.eye, .gear, .syncBtn), .idle .dock :is(.stopwatchToggle:not(.running), .addTimerBtn, .comp:not(.running)) { opacity: .3 !important; }
 .idle .ctlGroup .eye[aria-pressed="true"] { opacity: .5 !important; }
 
 /* floating events and the top Event / Place bar fade at idle too */

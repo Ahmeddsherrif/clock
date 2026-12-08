@@ -46,5 +46,11 @@ export function restylePrefixes(oldParts, newParts = prefixParts()) {
     const name = joinPrefix(sp.pre, sp.rest, newParts).slice(0, 120);
     if (name !== x.name) { x.name = name; changed = true; }
   });
+  (state.templates || []).forEach((t) => {
+    const sp = splitPrefix(t.name, oldParts);
+    if (!sp.pre) return;
+    const name = joinPrefix(sp.pre, sp.rest, newParts).slice(0, 100);
+    if (name !== t.name) { t.name = name; changed = true; }
+  });
   return changed;
 }

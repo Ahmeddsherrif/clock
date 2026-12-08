@@ -6,7 +6,6 @@ import { qCat, setQCat, qModel, setQModel, qForm, quick } from "./category-picke
 import { nextFive } from "../windows/window-state.js";
 import { eventForm } from "./event-form.js";
 import { toast } from "../components/toast.js";
-import { tplBar } from "../templates/day-instances.js";
 import { state } from "../store/data.js";
 import { isPlaceMode } from "../ui/add-mode.js";
 import { addPlaceAt } from "../places/places.js";
@@ -22,7 +21,7 @@ export function openQuick(time, x, y) {
   quick.hidden = false;
   const w = quick.offsetWidth, h = quick.offsetHeight;
   quick.style.left = Math.max(8, x + 12 + w > innerWidth - 8 ? x - 12 - w : x + 12) + "px";   // beside the pointer, never under it
-  const topMin = !tplBar.hidden ? tplBar.offsetHeight + 24 : 8;   // keep clear of the design bar
+  const topMin = 8;
   quick.style.top = Math.min(Math.max(topMin, y - h / 2), Math.max(topMin, innerHeight - h - 8)) + "px";
   $("[data-f=name]", qForm).focus();
 }

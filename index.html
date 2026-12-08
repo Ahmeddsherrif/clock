@@ -51,6 +51,7 @@
   <link rel="stylesheet" href="src/styles/events/unscheduled.css" />
   <link rel="stylesheet" href="src/styles/events/stressors.css" />
   <link rel="stylesheet" href="src/styles/dial/places.css" />
+  <link rel="stylesheet" href="src/styles/dial/place-side.css" />
   <link rel="stylesheet" href="src/styles/dial/organize.css" />
   <link rel="stylesheet" href="src/styles/components/tooltip.css" />
   <link rel="stylesheet" href="src/styles/windows/notebook.css" />
@@ -66,8 +67,10 @@
   <link rel="stylesheet" href="src/styles/windows/fullscreen.css" />
   <link rel="stylesheet" href="src/styles/views/filter-flyout.css" />
   <link rel="stylesheet" href="src/styles/base/ctlcard.css" />
+  <link rel="stylesheet" href="src/styles/base/usbulk.css" />
   <link rel="stylesheet" href="src/styles/layout/auto-hide-bars.css" />
   <link rel="stylesheet" href="src/styles/windows/habits.css" />
+  <link rel="stylesheet" href="src/styles/layout/bottom-bar.css" />
 </head>
 <body>
   <main class="stage">
@@ -115,20 +118,22 @@
       </div>
       <div class="agendaBody" id="agendaBody" data-tab="sched">
         <div class="agCard schedCard" id="schedCard">
-        <div class="usHead schedHead"><b id="schedTitle">Scheduled</b><span class="usCount" id="schedCount" hidden>0</span><button type="button" class="usAdd" id="agAdd" title="Add a scheduled event" aria-label="Add an event">+</button></div>
-        <div class="tplQuickRow" id="tplQuickRow" hidden><span>Day</span><select id="tplQuick" aria-label="Template for today"></select><div class="tplQuickActs"><button type="button" class="btn" id="tplPeek" title="Hold to see the plain template; let go to come back" aria-label="Hold to compare with the template"></button><button type="button" class="btn" id="tplReset" title="Put today back exactly as its template" aria-label="Apply the template again">Reset</button><button type="button" class="btn" id="tplQuickEdit" hidden title="Design this template">Template</button></div><small class="tplHint" id="tplQuickHint" hidden></small></div>
+        <div class="usHead schedHead"><b id="schedTitle">Scheduled</b><span class="usCount" id="schedCount" hidden>0</span><button type="button" class="btn usBulk" id="agUnschedAll" title="Take every scheduled event of this day off the clock; they float where they are">Unschedule all</button><button type="button" class="btn danger usBulk" id="agClearAll" title="Delete every scheduled event of this day">Delete scheduled</button><button type="button" class="usAdd" id="agAdd" title="Add a scheduled event" aria-label="Add an event">+</button></div>
         <ul id="agList"></ul>
         <p class="agEmpty" id="agEmpty" hidden>Nothing planned yet.</p>
         </div>
         <div class="unsched agCard" id="unsched" aria-label="Unscheduled events">
-          <div class="usHead"><b id="usTitle">Unscheduled</b><span class="usCount" id="usCount" hidden>0</span><button type="button" class="usAdd" id="usAdd" title="Jot an event with no time yet" aria-label="Add an unscheduled event">+</button></div>
+          <div class="usHead"><b id="usTitle">Unscheduled</b><span class="usCount" id="usCount" hidden>0</span><button type="button" class="btn usBulk" id="looseDock" title="Move every floating event back into the list">Dock all</button><button type="button" class="btn danger usBulk" id="looseClear" title="Delete every unscheduled event">Delete unscheduled</button><button type="button" class="usAdd" id="usAdd" title="Jot an event with no time yet" aria-label="Add an unscheduled event">+</button></div>
           <ul class="usList" id="usList" aria-labelledby="usTitle"></ul>
+          <p class="note" id="looseCount"></p>
           <p class="usEmpty" id="usEmpty">No time yet? Double-click empty space on the screen, or press +, and just write it. Drag it onto the clock to set the time.</p>
         </div>
       </div>
+      </div>
     </section>
   </div>
-  <div class="tplBar" id="tplBar" hidden role="status"><span class="tplBarLbl" id="tplBarLbl">Designing</span><select id="tplBarPick" aria-label="Template being designed"></select><span class="tplScrub" title="Drag the hour hand to see how the day unfolds. Changes belong to the template, not to any day."><span class="tplScrubLbl">Clock at</span><b id="tplScrubTime">12:00 AM</b><button type="button" class="btn" id="tplScrubReset" title="Put the clock back on midnight" disabled>Midnight</button></span><div class="tplBarBtns"><button type="button" class="btn" id="tplApply" title="Make today use this template">Use today</button><button type="button" class="btn pri" id="tplDone">Done</button></div></div>
+  <button type="button" class="tplX" id="tplClose" aria-label="Close design" title="Close design (saves the day)">✕</button>
+  <div class="tplBar" id="tplBar" hidden role="status"><span class="tplBarLbl" id="tplBarLbl">Designing</span><select id="tplBarPick" aria-label="Day being designed"></select><span class="tplScrub" title="Drag the hour hand to see how the day unfolds. Changes belong to the day, not to any date."><span class="tplScrubLbl">Clock at</span><b id="tplScrubTime">12:00 AM</b><button type="button" class="btn" id="tplScrubReset" title="Put the clock back on midnight" disabled>Midnight</button></span><div class="tplBarBtns"><button type="button" class="btn pri" id="tplDone">Done</button></div></div>
   <section class="lwin" id="pwin" hidden role="dialog" aria-label="Places">
     <div class="lwHead">
       <div class="lwTitle"><b>Places</b><small class="plCount">Where you are during the day</small></div>
@@ -140,27 +145,9 @@
     </div>
     <div class="lwFoot"><button type="button" class="btn pri" id="plAddBtn">+ Place</button><button type="button" class="btn" id="plOpenSettings">Display &amp; dragging settings</button></div>
   </section>
-  <section class="lwin" id="hwin" hidden role="dialog" aria-label="Habits">
+  <section class="lwin" id="htwin" hidden role="dialog" aria-label="Routines">
     <div class="lwHead">
-      <div class="lwTitle"><b>Habits</b><small id="hwSummary">Say what you want to do, then place it</small></div>
-      <label class="lwOrder"><span>Order</span><select id="hwOrder" aria-label="Habit order"><option value="category">By category</option><option value="progress">By progress</option><option value="name">By name</option></select></label>
-      <button type="button" class="icon lwClose" id="hwClose" aria-label="Close habits">✕</button>
-    </div>
-    <div class="hwTop" id="hwTop">
-      <div class="hwWeekRow"><div class="hwNav" role="group" aria-label="Week"><button type="button" data-d="-1" aria-label="Previous week">‹</button><button type="button" data-d="0" class="hwToday">Today</button><button type="button" data-d="1" aria-label="Next week">›</button></div><span class="hwWeek" id="hwWeek"></span></div>
-      <div class="hwSum" id="hwSum"><div class="hwRing"><b></b></div><div><div class="hwSumT"></div><div class="hwSumS"></div></div></div>
-      <form class="hwAdd" id="hwForm" autocomplete="off"><div class="hwRow"><input class="hwIn" id="hwIn" type="text" maxlength="80" placeholder="Gym 3x a week 1h" aria-label="New habit"><button type="submit" class="btn pri hwPlus" aria-label="Add habit">Add</button></div><div class="hwHint" id="hwHint"></div></form>
-    </div>
-    <div class="lwBody" id="hwBody"></div>
-    <div class="lwFoot">
-      <button type="button" class="btn pri" id="hwAdd">+ Habit</button>
-      <button type="button" class="btn" id="hwCat">+ Category</button>
-      <button type="button" class="btn" id="hwEdit">Edit categories</button>
-    </div>
-  </section>
-  <section class="lwin" id="htwin" hidden role="dialog" aria-label="Habit tracker">
-    <div class="lwHead">
-      <div class="lwTitle"><b>Habit tracker</b><small id="htSummary">Tick off what you did</small></div>
+      <div class="lwTitle"><b>Routines</b><small id="htSummary">Tick off what you did</small></div>
       <div class="htSeg" role="group" aria-label="Range"><button type="button" data-v="week" aria-pressed="true">Week</button><button type="button" data-v="month" aria-pressed="false">Month</button></div>
       <button type="button" class="icon lwClose" id="htClose" aria-label="Close tracker">✕</button>
     </div>
@@ -169,7 +156,7 @@
       <div class="htTiles" id="htTiles"></div>
     </div>
     <div class="lwBody" id="htBody"></div>
-    <div class="lwFoot"><button type="button" class="btn" id="htOpenHabits">Habits</button><span class="htFootHint">Click a day to tick it · double-click to log minutes</span></div>
+    <div class="lwFoot"><span class="htFootHint">Click a day to tick it · double-click or long-press to log minutes</span></div>
   </section>
   <div class="scrim" id="scrim" hidden></div>
   <div class="dragTip" id="dragTip" hidden></div>
@@ -208,8 +195,8 @@
         </div>
         <div class="ctlGroup modeDock" id="modeDock" role="group" aria-label="Mode" hidden>
           <button type="button" class="eye modeBtn" data-mode="normal" aria-label="Normal: today, live" title="Normal: today, live" aria-pressed="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg><em class="mlbl">Today</em></button>
-          <button type="button" class="eye modeBtn" data-mode="design" aria-label="Design: build reusable day templates" title="Design: build reusable day templates" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg><em class="mlbl">Design</em></button>
-          <button type="button" class="eye" id="plannerBtn" aria-label="Planner: pick a template for each weekday" title="Planner: pick a template for each weekday"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9h18M8 2.5v3M16 2.5v3M7.5 13h2M11 13h2M14.5 13h2M7.5 17h2M11 17h2"/></svg><em class="mlbl">Planner</em></button>
+          <button type="button" class="eye modeBtn" data-mode="design" aria-label="Design: build reusable days" title="Design: build reusable days" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg><em class="mlbl">Design</em></button>
+          <button type="button" class="eye" id="plannerBtn" aria-label="Planner: pick a day for each weekday" title="Planner: pick a day for each weekday"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9h18M8 2.5v3M16 2.5v3M7.5 13h2M11 13h2M14.5 13h2M7.5 17h2M11 17h2"/></svg><em class="mlbl">Planner</em></button>
         </div>
         <div class="ctlGroup" role="group" aria-label="Overview">
           <button type="button" class="eye" id="calBtn" aria-label="Calendar" title="Calendar and statistics: day, week and month overview" aria-haspopup="dialog" aria-expanded="false" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01"/></svg></button>
@@ -263,90 +250,63 @@
       <div class="sizeEnds" aria-hidden="true"><span>Narrower</span><span>Wider</span></div>
     </div>
 
-    <p class="pLabel">Manage your content</p>
-    <div class="launch">
-      <button type="button" class="launchBtn" id="manageLabels" title="Manage events">
-        <i class="ico b"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17"/></svg></i>
-        <span><b>Events</b><small id="manageLabelsSub">Rename, move and delete events</small></span><em aria-hidden="true">›</em>
-      </button>
-      <button type="button" class="launchBtn" id="manageHabits" title="Manage habits">
-        <i class="ico g"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9"/><path d="M8 12l3 3 7-8"/></svg></i>
-        <span><b>Habits</b><small id="manageHabitsSub">Goals you place on the calendar</small></span><em aria-hidden="true">›</em>
-      </button>
-      <button type="button" class="launchBtn" id="manageTracker" title="Habit tracker">
-        <i class="ico b"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="16" rx="3"/><path d="M3.5 9.5h17M8.5 15l2.2 2.2 4.3-4.6"/></svg></i>
-        <span><b>Habit tracker</b><small id="manageTrackerSub">Tick off what you did</small></span><em aria-hidden="true">›</em>
-      </button>
-      <button type="button" class="launchBtn" id="openUnsched" hidden title="Unscheduled events">
-        <i class="ico p"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="11" height="8" rx="2.5"/><rect x="9.5" y="11" width="11" height="8" rx="2.5"/></svg></i>
-        <span><b>Unscheduled</b><small id="setUnschedSub">Events waiting for a time</small></span><em aria-hidden="true">›</em>
-      </button>
-      <button type="button" class="launchBtn" id="managePlaces" title="Manage places">
-        <i class="ico l"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.500C19 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.600"/></svg></i>
-        <span><b>Places</b><small class="plCount">Where you are during the day</small></span><em aria-hidden="true">›</em>
-      </button>
-    
-      <button type="button" class="launchBtn" id="manageTemplates" title="Manage templates">
-        <i class="ico g"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="12.5" height="12.5" rx="3"/><path d="M8 20h8.5a3.5 3.5 0 0 0 3.5-3.5V8"/></svg></i>
-        <span><b>Templates</b><small id="setTplSub">Design your typical days</small></span><em aria-hidden="true">›</em>
-      </button>
-      <button type="button" class="launchBtn" id="openWeekPlanner" hidden title="Week planner">
-        <i class="ico o"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="16" rx="3"/><path d="M3.5 9.5h17M8 13h2M12 13h2M8 16.5h2M12 16.5h2"/></svg></i>
-        <span><b>Week</b><small id="setWeekSub">Choose which template each day uses</small></span><em aria-hidden="true">›</em>
-      </button>
-    </div>
-
     <p class="pLabel">Appearance &amp; places</p>
     <div class="secList">
       <details name="sec" class="sec" id="secDisplay">
-        <summary><i class="ico c"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="12" rx="2.5"/><path d="M8 20h8M12 16.5V20"/></svg></i><span><b>Clock face</b><small>Readouts, hands and numbers</small></span></summary>
+        <summary><i class="ico c"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="12" rx="2.5"/><path d="M8 20h8M12 16.5V20"/></svg></i><span><b>Clock face</b><small>Readouts, hands, numbers, colours and bars</small></span></summary>
         <div class="body">
-        <p class="grp">Readouts</p>
+<p class="grp">Readouts</p>
         <div class="card">
           <label class="row"><span>Digital time</span><input type="checkbox" class="sw" data-k="display.digital" /></label>
           <label class="row"><span>"Time left" text</span><input type="checkbox" class="sw" data-k="display.countdown" /></label>
         </div>
-        <p class="grp">Hands &amp; arcs</p>
+<p class="grp">Hands &amp; arcs</p>
         <div class="card">
           <label class="row"><span>Smooth second hand</span><input type="checkbox" class="sw" data-k="display.smoothSeconds" /></label>
           <label class="row"><span>Filled arcs</span><input type="checkbox" class="sw" data-k="display.fillArcs" /></label>
         </div>
-        <p class="grp">Hour numbers</p>
+<p class="grp">Hour numbers</p>
         <div class="card">
           <label class="row"><span>12-hour clock</span><input type="checkbox" class="sw" data-k="display.numbers12" /></label>
           <label class="row"><span>24-hour clock</span><input type="checkbox" class="sw" data-k="display.numbers24" /></label>
           <label class="row"><span>Use AM/PM on 24-hour clock</span><input type="checkbox" class="sw" data-k="display.ampm24" /></label>
         </div>
-        </div>
-      </details>
-      <details name="sec" class="sec" id="secEvents">
-        <summary><i class="ico g"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="5"/><path d="M12 2.5a9.5 9.5 0 0 1 9.5 9.5M12 21.5A9.5 9.5 0 0 1 2.5 12"/></svg></i><span><b>Events on the dial</b><small>Placement, lines, pills and now glow</small></span></summary>
-        <div class="body">
-        <p class="grp">Placement</p>
+        <p class="grp">Colours</p>
         <div class="card">
-          <div class="row col"><span>Inside the dial</span><div class="lvSeg" data-pick="display.insideHalf" role="group" aria-label="Inside the dial"><button type="button" data-v="am">AM</button><button type="button" data-v="pm">PM</button></div></div>
-          <p class="note">The other half of the day sits outside.</p>
+          <label class="row"><span>All events in one colour (Event button blue)</span><input type="checkbox" class="sw" data-k="display.eventMono" /></label>
+          <label class="row"><span>All places in one colour (Place button amber)</span><input type="checkbox" class="sw" data-k="display.placeMono" /></label>
+          <p class="note">Off: events use their category colour and places their own. Applies to the clock and the calendar.</p>
         </div>
-        <p class="grp">Line style</p>
-        <div class="card">
-          <div class="row col"><span>AM lines</span><div class="lvSeg" data-pick="display.amLine" role="group" aria-label="AM lines"><button type="button" data-v="solid"><i class="ln solid" aria-hidden="true"></i>Solid</button><button type="button" data-v="dashed"><i class="ln dashed" aria-hidden="true"></i>Dashed</button><button type="button" data-v="dotted"><i class="ln dotted" aria-hidden="true"></i>Dotted</button></div></div>
-          <div class="row col"><span>PM lines</span><div class="lvSeg" data-pick="display.pmLine" role="group" aria-label="PM lines"><button type="button" data-v="solid"><i class="ln solid" aria-hidden="true"></i>Solid</button><button type="button" data-v="dashed"><i class="ln dashed" aria-hidden="true"></i>Dashed</button><button type="button" data-v="dotted"><i class="ln dotted" aria-hidden="true"></i>Dotted</button></div></div>
-        </div>
-        <p class="grp">Name pills</p>
-        <div class="card">
-          <label class="row"><span>Show pills only on hover</span><input type="checkbox" class="sw" data-k="display.pillsOnHover" /></label>
-          <p class="note">Hides the name pills (like Bus and Code). Point at an event's arc or head, or tap it, to show its pill.</p>
-        </div>
-        <p class="grp">Bars</p>
+<p class="grp">Bars</p>
         <div class="card">
           <label class="row"><span>Auto-hide top, bottom and right bars</span><input type="checkbox" class="sw" data-k="display.autoHideBars" /></label>
           <p class="note">Like the Windows taskbar: the bars slide away and come back when you move the pointer to the top, bottom or right edge of the screen.</p>
         </div>
-        <p class="grp">Past events</p>
+        </div>
+      </details>
+      <details name="sec" class="sec" id="secEvents">
+        <summary><i class="ico g"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="5"/><path d="M12 2.5a9.5 9.5 0 0 1 9.5 9.5M12 21.5A9.5 9.5 0 0 1 2.5 12"/></svg></i><span><b>Events on the dial</b><small>Placement, lines, pills, names and now glow</small></span></summary>
+        <div class="body">
+<p class="grp">Placement</p>
+        <div class="card">
+          <div class="row col"><span>Inside the dial</span><div class="lvSeg" data-pick="display.insideHalf" role="group" aria-label="Inside the dial"><button type="button" data-v="am">AM</button><button type="button" data-v="pm">PM</button></div></div>
+          <p class="note">The other half of the day sits outside.</p>
+        </div>
+<p class="grp">Line style</p>
+        <div class="card">
+          <div class="row col"><span>AM lines</span><div class="lvSeg" data-pick="display.amLine" role="group" aria-label="AM lines"><button type="button" data-v="solid"><i class="ln solid" aria-hidden="true"></i>Solid</button><button type="button" data-v="dashed"><i class="ln dashed" aria-hidden="true"></i>Dashed</button><button type="button" data-v="dotted"><i class="ln dotted" aria-hidden="true"></i>Dotted</button></div></div>
+          <div class="row col"><span>PM lines</span><div class="lvSeg" data-pick="display.pmLine" role="group" aria-label="PM lines"><button type="button" data-v="solid"><i class="ln solid" aria-hidden="true"></i>Solid</button><button type="button" data-v="dashed"><i class="ln dashed" aria-hidden="true"></i>Dashed</button><button type="button" data-v="dotted"><i class="ln dotted" aria-hidden="true"></i>Dotted</button></div></div>
+        </div>
+<p class="grp">Name pills</p>
+        <div class="card">
+          <label class="row"><span>Show pills only on hover</span><input type="checkbox" class="sw" data-k="display.pillsOnHover" /></label>
+          <p class="note">Hides the name pills (like Bus and Code). Point at an event's arc or head, or tap it, to show its pill.</p>
+        </div>
+<p class="grp">Past events</p>
         <div class="card">
           <label class="row"><span>Hide automatically</span><input type="checkbox" class="sw" data-k="display.hidePast" /></label>
         </div>
-        <p class="grp">Now glow</p>
+<p class="grp">Now glow</p>
         <div class="lv" id="liveCard">
           <div class="lvHead">
             <span class="lvPrev" aria-hidden="true"><i></i></span>
@@ -369,14 +329,19 @@
               <div class="lvChips" role="group" aria-label="Where the glow shows"><button type="button" class="lvChip" data-live-toggle="livePillars">Pillars</button><button type="button" class="lvChip" data-live-toggle="liveArc">Arc &amp; label</button><button type="button" class="lvChip" data-live-toggle="liveList">Event list</button></div></div>
           </div>
         </div>
+<p class="grp">Event names</p>
+        <div class="card">
+          <div class="row pfxFmt"><span>Prefix style</span><span class="pfxFmtCtl"><input type="text" class="txt" data-k="display.prefixBefore" maxlength="12" autocomplete="off" aria-label="Text before the prefix" /><b class="pfxVar" title="The prefix itself: it cannot be edited" aria-label="prefix (fixed)">prefix</b><input type="text" class="txt" data-k="display.prefixAfter" maxlength="12" autocomplete="off" aria-label="Text after the prefix" /></span></div>
+          <p class="note">The highlighted word stands for each event's prefix. Change the text around it, e.g. <b>prefix -</b> or <b>prefix/</b>. Saved and synced with your other settings; names already written are updated.</p>
+        </div>
         </div>
       </details>
       <details name="sec" class="sec" id="secPlaces">
         <summary><i class="ico l"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.500C19 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.600"/></svg></i><span><b>Places</b><small class="plCount">Where you are during the day</small></span></summary>
         <div class="body">
-        <p class="grp">Your places</p>
+<p class="grp">Your places</p>
         <div class="card"><div class="row"><button type="button" class="btn wide" id="plManageBtn">Open places manager</button></div></div>
-        <p class="grp">Show</p>
+<p class="grp">Show</p>
         <div class="card">
           <label class="row"><span>Places on the clock</span><input type="checkbox" class="sw" data-k="display.showPlaces" /></label>
           <label class="row"><span>“You are here” chip</span><input type="checkbox" class="sw" data-k="display.placeChip" /></label>
@@ -384,18 +349,18 @@
           <label class="row"><span>Names on the bands</span><input type="checkbox" class="sw" data-k="display.placeNames" /></label>
           <label class="row"><span>Show pills only on hover</span><input type="checkbox" class="sw" data-k="display.placePillsOnHover" /></label>
         </div>
-        <p class="grp">Planned days</p>
+<p class="grp">Planned days</p>
         <div class="card">
-          <div class="row col"><span>Normal events on a day that uses a template</span><div class="lvSeg" data-pick="display.plannedDay" role="group" aria-label="Normal events on planned days"><button type="button" data-v="keep">Keep them</button><button type="button" data-v="replace">Use the template's only</button></div></div>
-          <p class="plNote">“Use the template's only” hides normal recurring events and places on planned days. Nothing is deleted; things made for that one date always stay.</p>
+          <div class="row col"><span>Normal events on a date that uses a day</span><div class="lvSeg" data-pick="display.plannedDay" role="group" aria-label="Normal events on planned days"><button type="button" data-v="keep">Keep them</button><button type="button" data-v="replace">Use the day's only</button></div></div>
+          <p class="plNote">“Use the day's only” hides normal recurring events and places on planned days. Nothing is deleted; things made for that one date always stay.</p>
         </div>
-        <p class="grp">Look</p>
+<p class="grp">Look</p>
         <div class="card">
           <div class="row col"><span>Colour strength</span><div class="lvSeg" data-pick="display.placeStrength" role="group" aria-label="Colour strength"><button type="button" data-v="soft">Soft</button><button type="button" data-v="medium">Medium</button><button type="button" data-v="vivid">Vivid</button></div></div>
           <label class="row"><span>Hash the inside band</span><input type="checkbox" class="sw" data-k="display.placeHatch" /></label>
           <p class="note">The band inside the clock is hashed like its AM/PM line style (Events on the dial → Line style). Solid lines give a plain fill.</p>
         </div>
-        <p class="grp">Dragging</p>
+<p class="grp">Dragging</p>
         <div class="card">
           <div class="row col"><span>Snap to</span><div class="lvSeg" data-pick="display.placeSnap" role="group" aria-label="Snap to"><button type="button" data-v="1">1 min</button><button type="button" data-v="5">5 min</button><button type="button" data-v="10">10 min</button><button type="button" data-v="15">15 min</button><button type="button" data-v="30">30 min</button></div></div>
           <p class="note">Drag a band's outer edge to move it, or either end to stretch it.</p>
@@ -409,7 +374,7 @@
       <details name="sec" class="sec" id="secSound">
         <summary><i class="ico o"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16v-5a6 6 0 1 1 12 0v5l1.5 2h-15L6 16z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg></i><span><b>Sounds</b><small>Chime, quiet hours and alerts</small></span></summary>
         <div class="body">
-        <p class="grp">Interval chime</p>
+<p class="grp">Interval chime</p>
         <div class="card">
           <label class="row"><span>Chime</span><input type="checkbox" class="sw" data-k="chime.enabled" /></label>
           <div class="seg" id="intervalSeg" role="group" aria-label="Chime interval">
@@ -436,14 +401,14 @@
             <label class="row"><span>Flash clock on chime</span><input type="checkbox" class="sw" data-k="chime.flash" /></label>
           </details>
         </div>
-        <p class="grp">Quiet hours</p>
+<p class="grp">Quiet hours</p>
         <div class="card">
           <label class="row"><span>Mute interval chimes</span><input type="checkbox" class="sw" data-k="chime.quiet.enabled" /></label>
           <div class="row"><span>From</span><div class="t12" data-k="chime.quiet.from" aria-label="Quiet hours from"></div></div>
           <div class="row"><span>Until</span><div class="t12" data-k="chime.quiet.to" aria-label="Quiet hours to"></div></div>
           <p class="note">Events and timers still sound if you turned that on for them.</p>
         </div>
-        <p class="grp">Default alert sounds</p>
+<p class="grp">Default alert sounds</p>
         <div class="card">
           <label class="row"><span>Events</span><select class="sndsel" data-k="labelSound"></select></label>
           <label class="row"><span>Timers</span><select class="sndsel" data-k="timerSound"></select></label>
@@ -453,12 +418,12 @@
       <details name="sec" class="sec" id="secTimer">
         <summary><i class="ico t"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 1.5M9.5 3h5"/></svg></i><span><b>Timers &amp; stopwatch</b><small>Presets and colors</small></span></summary>
         <div class="body">
-        <p class="grp">Appearance</p>
+<p class="grp">Appearance</p>
         <div class="card">
           <label class="row"><span>Show elapsed arc</span><input type="checkbox" class="sw" data-k="display.timerElapsedArc" /></label>
           <label class="row"><span>Stopwatch color</span><input type="color" data-k="display.stopwatchColor" aria-label="Stopwatch color" /></label>
         </div>
-        <p class="grp">Your timers</p>
+<p class="grp">Your timers</p>
         <div class="card">
           <div id="timerList"></div>
           <div class="addTimer">
@@ -479,20 +444,19 @@
       <details name="sec" class="sec" id="secLoose">
         <summary><i class="ico p"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="11" height="8" rx="2.5"/><rect x="9.5" y="11" width="11" height="8" rx="2.5"/></svg></i><span><b>Unscheduled behavior</b><small>Jot now, set the time later</small></span></summary>
         <div class="body">
-        <p class="grp">Adding</p>
+<p class="grp">Adding</p>
         <div class="card">
           <div class="row col"><span>New ones start</span><div class="lvSeg" data-pick="display.looseNew" role="group" aria-label="Where a new unscheduled event starts"><button type="button" data-v="float">Floating</button><button type="button" data-v="list">In the list</button></div></div>
           <label class="row"><span>Show floating cards</span><input type="checkbox" class="sw" data-k="display.vis.floaters" /></label>
         </div>
-        <p class="grp">Wiring to the clock</p>
+<p class="grp">Wiring to the clock</p>
         <div class="card">
           <div class="row col"><span>A wired event becomes</span><div class="lvSeg" data-pick="display.looseWire" role="group" aria-label="What a wired event becomes"><button type="button" data-v="alarm">An alarm</button><button type="button" data-v="event">30 min event</button></div></div>
           <p class="note">Drag a card onto the dial. Inside the ring is one half of the day, outside the ring is the other (see Events on the dial &gt; Placement). On the 24-hour dial there is only one.</p>
         </div>
-        <p class="grp">Tidy</p>
+<p class="grp">Tidy</p>
         <div class="card">
-          <div class="row pair"><button type="button" class="btn" id="looseDock">Move all to the list</button><button type="button" class="btn danger" id="looseClear">Delete all</button></div>
-          <p class="note" id="looseCount"></p>
+<p class="note">Dock all and Delete all now live in the Unscheduled tab of the left sidebar.</p>
         </div>
         <p class="note">Right-click an event on the clock (or hold it on a touch screen) and choose Unschedule to turn it back into a floating card. Unscheduled events are not copied to Google Calendar until they have a time.</p>
         </div>
@@ -500,12 +464,7 @@
       <details name="sec" class="sec" id="secGeneral">
         <summary><i class="ico b"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="3"/><path d="M6.500 10h.01M10 10h.01M14 10h.01M17.500 10h.01M8 14h8"/></svg></i><span><b>Controls &amp; device</b><small>Shortcuts, mouse, touch and screen</small></span></summary>
         <div class="body">
-        <p class="grp">Event names</p>
-        <div class="card">
-          <div class="row pfxFmt"><span>Prefix style</span><span class="pfxFmtCtl"><input type="text" class="txt" data-k="display.prefixBefore" maxlength="12" autocomplete="off" aria-label="Text before the prefix" /><b class="pfxVar" title="The prefix itself: it cannot be edited" aria-label="prefix (fixed)">prefix</b><input type="text" class="txt" data-k="display.prefixAfter" maxlength="12" autocomplete="off" aria-label="Text after the prefix" /></span></div>
-          <p class="note">The highlighted word stands for each event's prefix. Change the text around it, e.g. <b>prefix -</b> or <b>prefix/</b>. Saved and synced with your other settings; names already written are updated.</p>
-        </div>
-        <p class="grp">Keyboard</p>
+<p class="grp">Keyboard</p>
         <div class="card">
           <label class="row"><span>Keyboard shortcuts</span><input type="checkbox" class="sw" data-k="display.shortcuts" /></label>
           <div class="row keyRow"><span>Simple view</span><span class="keys"><kbd>S</kbd></span></div>
@@ -515,16 +474,16 @@
           <div class="row keyRow"><span>Reset zoom</span><span class="keys"><kbd>0</kbd></span></div>
           <p class="note">Esc, Enter and the arrow keys always work.</p>
         </div>
-        <p class="grp">Mouse &amp; touch</p>
+<p class="grp">Mouse &amp; touch</p>
         <div class="card">
           <label class="row"><span>Double-click empty space to add</span><input type="checkbox" class="sw" data-k="display.looseTap" /></label>
           <p class="note">Off: pills stay where they are. You can still drag an event's arc to change its time.</p>
         </div>
-        <p class="grp">Calendar</p>
+<p class="grp">Calendar</p>
         <div class="card">
           <label class="row"><span>Calendar week starts on</span><select class="wkSel" data-k="display.weekStart" aria-label="First day of the week"><option value="0">Sunday</option><option value="1">Monday</option><option value="2">Tuesday</option><option value="3">Wednesday</option><option value="4">Thursday</option><option value="5">Friday</option><option value="6">Saturday</option></select></label>
         </div>
-        <p class="grp">This device</p>
+<p class="grp">This device</p>
         <div class="card">
           <label class="row"><span>Keep screen awake</span><input type="checkbox" class="sw" data-k="display.keepAwake" /></label>
         </div>
@@ -537,18 +496,18 @@
       <details name="sec" class="sec" id="secData">
         <summary><i class="ico s"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18a4.5 4.5 0 1 1 .9-8.9A6 6 0 0 1 19 11a3.5 3.5 0 0 1-.5 7H7z"/></svg></i><span><b>Sync &amp; backup</b><small>Devices, copies and reset</small></span></summary>
         <div class="body">
-        <p class="grp">Sync</p>
+<p class="grp">Sync</p>
         <div class="card">
           <p class="note syncLast" id="syncLastTime">Last sync: never</p>
           <p class="note" id="syncStatus" role="status" aria-live="polite">Local mode. Open the page with ?db=…&key=… in the address to sync through Firebase.</p>
         </div>
         <p class="note">Saved on this device and shared live with your other devices. The round-arrows button (bottom right) forces a sync.</p>
-        <p class="grp">Restore</p>
+<p class="grp">Restore</p>
         <div class="card">
           <div id="snapList" class="snapList"></div>
           <p class="note">Automatic copies of your settings and events on this device.</p>
         </div>
-        <p class="grp">Backup</p>
+<p class="grp">Backup</p>
         <div class="card">
           <div class="row pair">
             <button type="button" class="btn" id="exportBtn">Export JSON</button>
@@ -590,50 +549,50 @@
   </section>
 
   <!-- templates window -->
-  <section class="lwin toolWin" id="twin" hidden role="dialog" aria-label="Manage templates">
+  <section class="lwin toolWin" id="twin" hidden role="dialog" aria-label="Days">
     <div class="lwHead">
-      <div class="lwTitle"><b>Manage templates</b><small id="twSummary">Design your typical days</small></div>
-      <button type="button" class="icon lwClose" id="twClose" aria-label="Close templates">✕</button>
+      <div class="lwTitle"><b>Days</b><small id="twSummary">Design your typical days</small></div>
+      <button type="button" class="icon lwClose" id="twClose" aria-label="Close days">✕</button>
     </div>
     <div class="lwBody" id="twBody">
       <div class="todayCard">
-        <div class="todayTop"><span><b>Today</b><small id="tplTodayHint"></small></span><select id="tplToday" aria-label="Template for today"></select></div>
-        <div class="tplActs"><button type="button" class="btn" id="tplResetBtn">Reset to template</button><button type="button" class="btn" id="tplUpdateBtn">Update template from today</button><button type="button" class="btn" id="tplSaveBtn">Save as new template</button></div>
-        <p class="twNote">Every day gets its own copy of its template, so changing today never changes the template.</p>
+        <div class="todayTop"><span><b>Today</b><small id="tplTodayHint"></small></span><select id="tplToday" aria-label="Day for today"></select></div>
+        <div class="tplActs"><button type="button" class="btn" id="tplResetBtn">Reset day</button><button type="button" class="btn" id="tplUpdateBtn">Update day from today</button><button type="button" class="btn" id="tplSaveBtn">Save as new day</button></div>
+        <p class="twNote">Every date gets its own copy of its day, so changing today never changes the day.</p>
       </div>
-      <p class="pLabel inWin">Your templates</p>
+      <p class="pLabel inWin">Your days</p>
       <div class="tplList" id="tplList"></div>
     </div>
     <div class="lwFoot twFoot">
-      <input type="text" class="txt" id="tplNewName" maxlength="40" placeholder="New template name" autocomplete="off" aria-label="New template name" />
+      <input type="text" class="txt" id="tplNewName" maxlength="40" placeholder="New day name" autocomplete="off" aria-label="New day name" />
       <button type="button" class="btn pri" id="tplNew">Create &amp; design</button>
     </div>
   </section>
 
   <!-- week planner window -->
-  <section class="lwin toolWin" id="wwin" hidden role="dialog" aria-label="Week planner">
+  <section class="lwin toolWin" id="wwin" hidden role="dialog" aria-label="Weeks">
     <div class="lwHead">
-      <div class="lwTitle"><b>Week planner</b><small id="wwSummary">Plan which template each day uses</small></div>
-      <button type="button" class="icon lwClose" id="wwClose" aria-label="Close week planner">✕</button>
+      <div class="lwTitle"><b>Weeks</b><small id="wwSummary">Plan which day each weekday uses</small></div>
+      <button type="button" class="icon lwClose" id="wwClose" aria-label="Close weeks">✕</button>
     </div>
-    <div class="wwTabs" hidden><div class="seg" role="group" aria-label="Week planner view"><button type="button" id="wwTabPlanner" aria-pressed="true">Planner</button><button type="button" id="wwTabPlans" aria-pressed="false">Week plans</button></div></div>
+    <div class="wwTabs" hidden><div class="seg" role="group" aria-label="Weeks view"><button type="button" id="wwTabPlanner" aria-pressed="true">Planner</button><button type="button" id="wwTabPlans" aria-pressed="false">Weeks</button></div></div>
     <div class="lwBody" id="wwBody">
       <div id="wwPlannerView">
-        <p class="twNote">Pick the template each weekday uses. It repeats every week; a day you set from the calendar header still wins.</p>
+        <p class="twNote">Paint days onto your week, then adjust single days. A day you set from the calendar header still wins.</p>
         <div class="wwDays" id="wwDays"></div>
         <div hidden>
-        <label class="row inCard"><span><b>Default week</b><small>Used for any week you have not assigned</small></span><select id="wkDefault" aria-label="Default week plan"></select></label>
+        <label class="row inCard"><span><b>Default week</b><small>Used for any week you have not assigned</small></span><select id="wkDefault" aria-label="Default week"></select></label>
         <p class="pLabel inWin">Coming weeks</p>
         <div class="tplPlanner" id="tplPlanner"></div>
         </div>
       </div>
       <div id="wwPlansView" hidden>
-        <p class="twNote">A week plan says which template each weekday uses, for example Mon–Thu Work day and Fri–Sat Off day. Assign plans to weeks in the Planner tab.</p>
+        <p class="twNote">A week says which day each weekday uses, for example Mon–Thu Work day and Fri–Sat Off day. Assign plans to weeks in the Planner tab.</p>
         <div class="tplList" id="wkList"></div>
       </div>
     </div>
     <div class="lwFoot twFoot" id="wwFoot" hidden>
-      <input type="text" class="txt" id="wkNewName" maxlength="40" placeholder="New week plan name" autocomplete="off" aria-label="New week plan name" />
+      <input type="text" class="txt" id="wkNewName" maxlength="40" placeholder="New week name" autocomplete="off" aria-label="New week name" />
       <button type="button" class="btn pri" id="wkNew">Create</button>
     </div>
   </section>

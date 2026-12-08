@@ -8,7 +8,17 @@ html, body { touch-action: pan-x pan-y; }   /* no browser pinch-zoom: two finger
 
 /* phones and tablets: smooth inertial scrolling, no rubber-banding of the page behind a window, text that keeps its size when rotated */
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
-.calScroll, .stWrap, .calMonthGrid, .lwBody, .eventSettingsBody, .panel, .agenda, #agList, .stList, .stTl { -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+.calScroll,
+.stWrap,
+.calMonthGrid,
+.lwBody,
+.eventSettingsBody,
+.panel,
+.agenda,
+#agList,
+.stList,
+.stTl,
+#plSchedList { -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
 .calScroll { touch-action: pan-y; }
 @media (pointer: coarse) {
   input[type="text"], input[type="search"], input[type="number"], input[type="date"], input:not([type]), select, textarea { font-size: max(16px, 1em); }   /* iOS zooms the page into smaller fields */

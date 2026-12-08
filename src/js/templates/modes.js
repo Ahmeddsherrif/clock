@@ -1,9 +1,7 @@
-import { uid } from "../core/constants.js";
 import { editingTpl, setScrubMin, setScrubDirty } from "../schedule/day-view.js";
-import { startEditTpl, stopEditTpl } from "./actions.js";
+import { startEditTpl, startBlankTpl, stopEditTpl } from "./actions.js";
 import { dayStatus } from "./manager-views.js";
 import { refreshUI } from "../settings/refresh-ui.js";
-import { save } from "../sync/persistence.js";
 import { toast } from "../components/toast.js";
 import { state } from "../store/data.js";
 
@@ -12,7 +10,7 @@ import { state } from "../store/data.js";
    Design  reusable templates, independent of any date (editingTpl). */
 const MODES = [
   ["normal", "Normal", "Today's clock, live"],
-  ["design", "Design", "Build reusable templates, not tied to any day"],
+  ["design", "Design", "Build reusable days, not tied to any date"],
 ];
 const ICON = {
   normal: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
@@ -28,10 +26,7 @@ export function setMode(mode) {
     return;
   }
   if (mode === "design") {
-    const st = dayStatus();
-    let id = st.used && state.templates.some((t) => t.id === st.used) ? st.used : (state.templates[0] || {}).id;
-    if (!id) { const t = { id: uid(), name: "Day 1" }; state.templates.push(t); save(); id = t.id; }
-    startEditTpl(id);
+    startBlankTpl();   // Design opens on a blank day; pick another from the sidebar
     return;
   }
 }
@@ -41,4 +36,5 @@ export function init() {
   document.querySelectorAll("#modeDock .modeBtn").forEach((b) => b.addEventListener("click", () => setMode(b.dataset.mode !== "normal" && b.getAttribute("aria-pressed") === "true" ? "normal" : b.dataset.mode)));   // one click enters Design; a click on the lit one leaves it
 
   document.getElementById("tplDone").addEventListener("click", () => { if (editingTpl) stopEditTpl(); });
+  document.getElementById("tplClose").addEventListener("click", () => { if (editingTpl) stopEditTpl(); });
 }

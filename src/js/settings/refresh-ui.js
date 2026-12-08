@@ -102,6 +102,8 @@ export function init() {
     if (el.dataset.k === "simpleView") applyView();
     if (el.dataset.k === "display.vis.floaters") applyVis();
     if (el.dataset.k === "display.fillArcs") layoutLabels();
+    if (el.dataset.k === "display.eventMono") { eventsChanged(); buildFace(); applyLiveFx(); renderCards(); renderLabelList(); }
+    if (el.dataset.k === "display.placeMono") document.dispatchEvent(new CustomEvent("place-mono"));
     if (el.dataset.k === "display.pillsOnHover" || el.dataset.k === "display.placePillsOnHover" || el.dataset.k === "display.autoHideBars") applyView();
     if (el.dataset.k.startsWith("display.place") || el.dataset.k === "display.showPlaces") renderPlaces();
     if (el.dataset.k.startsWith("display.live")) { applyLiveFx(); updatePastEventDim(clockNow()); }

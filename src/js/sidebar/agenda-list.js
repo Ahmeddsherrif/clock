@@ -1,3 +1,4 @@
+import { detachEvent } from "../unscheduled/cards-model.js";
 import { paintName } from "../core/prefix.js";
 import { toMin } from "../domain/time.js";
 import { eventSection, eventTimeText, eventIsPast } from "../domain/events.js";
@@ -51,19 +52,21 @@ export function buildAgenda() {
     const li = document.createElement("li");
     if (part) li.dataset.part = String(partIndex);
     li.className = "ag"; li.dataset.id = l.id; li.style.setProperty("--c", eventColor(l));
-    li.innerHTML = `<button type="button" class="ck"></button><div class="nm"><span class="cat"></span><button type="button" class="eventName"></button><small class="st"></small></div><span class="tm"></span><button type="button" class="eventAction" data-event-settings>${GEAR_ICON}</button><button type="button" class="eventAction deleteEventAction" data-event-delete>×</button>`;
+    li.innerHTML = `<button type="button" class="ck"></button><div class="nm"><span class="cat"></span><button type="button" class="eventName"></button><small class="st"></small></div><span class="tm"></span><span class="agActs"><button type="button" class="eventAction" data-event-settings>${GEAR_ICON}</button><button type="button" class="eventAction unschedEventAction" data-event-unsched>−</button><button type="button" class="eventAction deleteEventAction" data-event-delete>×</button></span>`;
     const category = state.categories.find((c) => c.id === l.cat);
     $(".cat", li).textContent = showCategory ? (category ? category.name : "No category") : "";
     paintName($(".eventName", li), l.name || "Event");
     $(".eventName", li).setAttribute("aria-label", `${l.name || "event"}, press Enter to rename`); $(".eventName", li).title = "Double-click to rename, or press Enter";
     $("[data-event-settings]", li).setAttribute("aria-label", `Edit settings for ${l.name || "event"}`);
     $("[data-event-delete]", li).setAttribute("aria-label", `Delete ${l.name || "event"}`);
+    { const u = $("[data-event-unsched]", li); u.setAttribute("aria-label", `Unschedule ${l.name || "event"}`); u.title = "Unschedule: it floats on the screen until you set a time"; }
     $(".tm", li).textContent = part ? partTime(part) : eventTimeText(l);
     li.append(placeChips(l, part));
     if (state.display.labelOrder !== "priority") { const pt = priTags(l); if (pt) $(".nm", li).append(pt); }   // the group says it when grouped by priority
     li.dataset.pri = priKey(l);
     li.classList.toggle("allDay", l.allDay);
     li.classList.toggle("isAlarm", !!l.alarm);
+    li.classList.toggle("isHabit", !!l.habit);
     li.classList.toggle("past", isPast);
     agList.appendChild(li);
     agRefs.push({ l, li, part, st: $(".st", li), ck: $(".ck", li), past: isPast, sec });
@@ -212,6 +215,7 @@ export function init() {
     if (!li) return;
     const id = li.dataset.id;
     if (e.target.closest("[data-event-settings]")) openEventSettings(id, e.target.closest("[data-event-settings]"));
+    else if (e.target.closest("[data-event-unsched]")) detachEvent(id);
     else if (e.target.closest("[data-event-delete]")) deleteEvent(id);
     else if (e.target.closest(".ck")) toggleDone(id);
   });

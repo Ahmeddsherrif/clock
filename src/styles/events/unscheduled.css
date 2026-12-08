@@ -101,9 +101,6 @@ body.wiring .wireSvg { display: block; }
 .us[data-pri] { box-shadow: inset 3px 0 0 #7b9cff; }
 .us[data-pri="u"] { box-shadow: inset 3px 0 0 #ffa94d; }
 .us[data-pri="ui"] { box-shadow: inset 3px 0 0 #ff5d5d; }
-.usStress { margin-left: auto; height: 28px; padding: 0 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: var(--text); font: inherit; font-size: 11px; letter-spacing: .04em; text-transform: none; cursor: pointer; }
-.usStress:hover, .usStress:focus-visible { background: var(--panel-2); }
-.usStress + .usAdd { margin-left: 0; }
 .us.floating .fcBtn[data-a="float"] { color: var(--accent); }
 .us.floating::after { content: ""; position: absolute; right: 4px; top: 4px; width: 5px; height: 5px; border-radius: 50%; background: var(--accent); opacity: .7; }
 .usSub { list-style: none; padding: 8px 6px 2px; color: var(--muted); font-size: 10.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
@@ -111,3 +108,20 @@ body.wiring .wireSvg { display: block; }
 /* unscheduled rows: same gear + delete buttons as scheduled events */
 .us .usAct { display: flex; }
 .us .usAct .eventAction { width: 30px; height: 30px; border-radius: 10px; }
+
+/* "−": unschedule a scheduled event (it floats in place) / park a floating one in the list; "×" deletes */
+.chipU { right: 14px; }
+.fc:hover > .chipU, .fc:focus-within > .chipU, .mark:hover > .chipU, .mark:focus-within > .chipU { display: grid; }
+.chipU:hover, .chipU:focus-visible { background: color-mix(in srgb, var(--accent) 28%, var(--panel)); color: var(--text); border-color: var(--accent); }
+.fc.lifting > .chipU, .mark.drag > .chipU { display: none; }
+@media (hover: none) { .fc > .chipU, .mark > .chipU { right: 18px; } }
+.unschedEventAction { font-weight: 700; }
+.unschedEventAction:hover, .unschedEventAction:focus-visible { background: color-mix(in srgb, var(--accent) 22%, transparent); color: var(--text); }
+.us:not(.floating) .unschedEventAction { display: none; }
+
+.poolBar { position: absolute; left: 8px; right: 8px; bottom: 1px; height: 3px; border-radius: 3px; background: rgba(255,255,255,.1); overflow: hidden; pointer-events: none; }
+.poolBar i { display: block; height: 100%; border-radius: 3px; background: linear-gradient(90deg, var(--c, var(--accent)), color-mix(in srgb, var(--c, var(--accent)) 60%, #fff)); transition: width .3s ease; }
+.us.usQuota { padding-bottom: 9px; }
+.allowedRing { position: absolute; inset: 0; border-radius: 50%; pointer-events: none; z-index: 6; -webkit-mask: radial-gradient(circle, transparent 0 60%, #000 62% 100%); mask: radial-gradient(circle, transparent 0 60%, #000 62% 100%); animation: allowedIn .15s ease-out; }
+@keyframes allowedIn { from { opacity: 0; } to { opacity: 1; } }
+.wireTip.bad, .wireTip.bad small { color: #ff8a8a; }

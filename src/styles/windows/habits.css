@@ -124,3 +124,104 @@ body.habDrag #hwin { pointer-events: none; opacity: .28; transition: opacity .15
 .htQ:hover { border-color: var(--accent); }
 .htPopBtns { display: flex; justify-content: space-between; gap: 8px; }
 @media (max-width: 700px) { .htRow { grid-template-columns: 96px repeat(var(--n), minmax(0, 1fr)) 44px; } .htName small, .htName em { display: none; } }
+
+/* ---- habits as events: actions, sessions, filters ---- */
+.hwTools { display: flex; flex-direction: column; gap: 8px; padding: 2px 0 8px; }
+.hwQ { height: 34px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line); background: #0c0e12; color: var(--text); font: 500 13px/1 inherit; outline: none; }
+.hwQ:focus { border-color: var(--accent); }
+.hwFilters { display: flex; flex-wrap: wrap; gap: 6px; }
+.hwChip { height: 28px; padding: 0 11px; border-radius: 99px; border: 1px solid var(--line); background: var(--panel-2); color: var(--muted); font: 600 12px/1 inherit; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.hwChip em { font-style: normal; font-size: 11px; opacity: .8; }
+.hwChip:hover { color: var(--text); }
+.hwChip[aria-pressed="true"] { color: var(--text); background: color-mix(in srgb, var(--accent) 22%, transparent); border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
+.hwSug { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 4px; scrollbar-width: none; }
+.hwSug .qc { flex: none; white-space: nowrap; }
+.hwEmpty { text-align: center; padding: 22px 12px; color: var(--muted); }
+.hwEmpty b { display: block; color: var(--text); font-size: 15px; margin-bottom: 4px; }
+.hwEmpty .hwSug { flex-wrap: wrap; justify-content: center; overflow: visible; }
+.habCard { grid-template-columns: auto auto 1fr auto; }
+.habFreq { color: var(--muted); font-size: 11.5px; }
+.habStreak { margin-left: auto; font-size: 11.5px; font-weight: 700; color: #ffb454; white-space: nowrap; }
+.habCard.paused { opacity: .55; }
+.habCard.paused .habBar i { background: #5d6472; }
+.habPips i.now { outline: 1.5px solid var(--text); outline-offset: 1px; }
+.habAct { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; padding: 2px 4px 0 8px; }
+.habBtn { height: 28px; padding: 0 10px; border-radius: 9px; border: 1px solid rgba(255,255,255,.1); background: rgba(255,255,255,.04); color: #c9d0de; font: 600 11.5px/1 inherit; cursor: pointer; }
+.habBtn:hover { background: rgba(255,255,255,.1); color: #fff; }
+.habBtn.tick.on { background: color-mix(in srgb, var(--on) 22%, transparent); border-color: color-mix(in srgb, var(--on) 60%, transparent); color: var(--on); }
+.habBtn.sess { margin-left: auto; background: transparent; border-color: transparent; color: var(--muted); }
+.habSess { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 4px; padding: 6px 4px 2px 8px; border-top: 1px solid rgba(255,255,255,.07); margin-top: 4px; cursor: default; }
+.habS { display: grid; grid-template-columns: 76px 1fr auto; align-items: center; gap: 8px; font-size: 12px; padding: 4px 6px; border-radius: 9px; background: rgba(255,255,255,.03); }
+.habS b { font-weight: 650; } .habS span { color: var(--muted); }
+.habSA { display: inline-flex; gap: 4px; }
+.habSB { height: 24px; padding: 0 8px; border-radius: 7px; border: 0; background: rgba(255,255,255,.07); color: #d3d9e6; font: 600 11px/1 inherit; cursor: pointer; }
+.habSB:hover { background: rgba(255,255,255,.15); } .habSB.x:hover { background: rgba(255,93,93,.25); color: #ff9d9d; }
+.habSNone { margin: 2px 0; color: var(--muted); font-size: 11.5px; }
+.habField { display: flex; flex-direction: column; gap: 6px; font-size: 10.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.habField .qCats { text-transform: none; letter-spacing: 0; font-weight: 500; }
+.habIcons { display: flex; flex-wrap: wrap; gap: 4px; }
+.habIc { width: 30px; height: 30px; border-radius: 9px; border: 1px solid transparent; background: rgba(255,255,255,.05); font-size: 16px; cursor: pointer; }
+.habIc.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 20%, transparent); }
+.habEd .habBtn { height: 32px; } .habEd .habDel { grid-column: 1 / -1; }
+.usHabit .usHabEst { color: var(--muted); font-weight: 500; }
+.fcTime .ftDay { margin-top: 6px; }
+.fcTime .ftDays { flex-wrap: wrap; }
+.fcTime .ftDays .qc[aria-pressed="true"] { background: color-mix(in srgb, var(--accent) 24%, transparent); border-color: var(--accent); }
+
+/* ---------- habit events: a "repeat" icon sets them apart from normal events ---------- */
+:root { --habitIcon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M17 2l4 4-4 4M3 11v-1a4 4 0 0 1 4-4h14M7 22l-4-4 4-4M21 13v1a4 4 0 0 1-4 4H3'/%3E%3C/svg%3E"); }
+.ag.isHabit .eventName::before, .lrow.plRow.isHabit .eventName::before, .us.isHabit .usName::before, .us.usHabit .usName::before,
+.stCard.isHabit .stName::before,
+.calEv.isHabit > b::before, .calChip.isHabit > b::before {
+  content: ""; display: inline-block; width: 1em; height: 1em; margin-inline-end: .35em; vertical-align: -.12em; background: var(--c);
+  -webkit-mask: var(--habitIcon) center / contain no-repeat; mask: var(--habitIcon) center / contain no-repeat;
+}
+/* on filled calendar blocks the icon follows the text colour so it stays readable */
+.calEv.isHabit > b::before, .calChip.isHabit > b::before { background: currentColor; }
+
+/* weekly pools in Design: a pool with every session placed is dimmed (it can still be deleted or get one back by unscheduling) */
+.us.usQuota.usSpent { opacity: .5; }
+.us.usQuota .usName { overflow-wrap: anywhere; }
+
+
+/* ===== Habit UX polish ===== */
+/* weekly progress under the goal count */
+.htMeter { display: block; width: 100%; height: 3px; margin-top: 3px; border-radius: 99px; background: rgba(255,255,255,.1); overflow: hidden; position: relative; }
+.htMeter::after { content: ""; position: absolute; inset: 0 auto 0 0; width: calc(var(--p) * 1%); border-radius: inherit; background: var(--g, var(--accent)); transition: width .3s cubic-bezier(.2,.8,.2,1); }
+.htRes.met .htMeter::after { background: var(--on); }
+/* today's column is easier to find */
+.htCell.today:not(.done) { background-color: color-mix(in srgb, var(--accent) 9%, transparent); }
+/* state is never colour alone: a missed day carries a mark, a planned day stays dashed */
+.htCell.miss { color: #ff8a7d; font-size: 14px; font-weight: 800; }
+.htGrid.month .htCell.done { font-size: 11px; }
+/* ticking feels like something happened */
+.htCell.pop { animation: htPop .28s cubic-bezier(.2,1.4,.4,1); }
+@keyframes htPop { 0% { transform: scale(.8); } 60% { transform: scale(1.12); } 100% { transform: scale(1); } }
+/* keyboard focus + bigger touch targets */
+.htCell:focus-visible, .habBtn:focus-visible, .hwChip:focus-visible, .htSeg button:focus-visible, .hwNav button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (pointer: coarse) { .htCell { height: 44px; } .htGrid.month .htCell { height: 32px; } .habBtn, .hwChip { height: 36px; } }
+/* readable secondary text, calmer empty state */
+.htTile small, .habFreq, .htName small { color: #9aa3b5; }
+.htEmpty { justify-items: center; text-align: center; padding: 36px 16px; }
+.htEmpty b { color: var(--text); font-size: 15px; }
+.htEmpty p { max-width: 36ch; margin: 0; line-height: 1.5; }
+/* goal met: the tile earns a quiet highlight */
+.htTile:has(b:only-child) { transition: border-color .2s; }
+@media (prefers-reduced-motion: reduce) { .htCell.pop { animation: none; } .htCell, .habCard, .habBar i, .htMeter::after { transition: none; } }
+
+/* dial pills: a routine keeps its own icon (event dot or alarm clock) and gets the repeat icon underneath it as an add-on */
+.mark.isHabit i { display: flex; flex-direction: column; align-items: center; gap: .2em; width: auto; height: auto; border-radius: 0; background: none; box-shadow: none; }
+.mark.isHabit i::before { content: ""; display: block; flex: none; width: .62em; height: .62em; border-radius: 50%; background: var(--c); box-shadow: 0 0 .6em var(--c); }
+.mark.isHabit.isAlarm i::before { width: 1.2em; height: 1.2em; border-radius: 0; box-shadow: none; -webkit-mask: var(--alarmIcon) center / contain no-repeat; mask: var(--alarmIcon) center / contain no-repeat; }
+.mark.isHabit i::after, .mark.isHabit.isAlarm i::after { content: ""; position: static; inset: auto; display: block; flex: none; width: .8em; height: .8em; background: var(--c);
+  -webkit-mask: var(--habitIcon) center / contain no-repeat; mask: var(--habitIcon) center / contain no-repeat; }
+.mark.stack.isHabit i { grid-row: 1 / span 2; }
+
+/* floating cards carry the same icon as the scheduled pill: event ball / alarm clock / place pin, with the repeat icon under it for a routine */
+.fc .fcBar { display: none; }
+.fc .fcIc { flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .2em; width: 1.2em; align-self: center; font-style: normal; }
+.fc .fcIc::before { content: ""; display: block; flex: none; width: .62em; height: .62em; border-radius: 50%; background: var(--c); box-shadow: 0 0 .6em var(--c); }
+.fc.isAlarm .fcIc::before { width: 1.2em; height: 1.2em; border-radius: 0; box-shadow: none; -webkit-mask: var(--alarmIcon) center / contain no-repeat; mask: var(--alarmIcon) center / contain no-repeat; }
+.fc.plFloat .fcIc::before { width: 1.1em; height: 1.1em; border-radius: 0; box-shadow: none; -webkit-mask: var(--pinIcon) center / contain no-repeat; mask: var(--pinIcon) center / contain no-repeat; }
+.fc.isHabit .fcIc::after { content: ""; display: block; flex: none; width: .8em; height: .8em; background: var(--c); -webkit-mask: var(--habitIcon) center / contain no-repeat; mask: var(--habitIcon) center / contain no-repeat; }
+:root { --pinIcon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 21s-6.5-5.7-6.5-11a6.5 6.5 0 0 1 13 0c0 5.3-6.5 11-6.5 11z'/%3E%3Ccircle cx='12' cy='10' r='2.3'/%3E%3C/svg%3E"); }

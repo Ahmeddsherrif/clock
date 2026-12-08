@@ -32,7 +32,8 @@
   .agenda.collapsed .agOrder > span, .agenda.collapsed .agOrder .dd { display: revert; }
   .agenda .agOrder > .agendaToggle ~ span { font-weight: 600; color: var(--text); font-size: 13px; }
   .agendaBody[hidden] { display: flex; }
-  #agList { flex: 1; }
+  #agList,
+#plSchedList { flex: 1; }
   .ag { padding: 8px 6px; }
   .agAdd { padding: 12px 8px; font-size: 15px; }
   .simple .agendaToggle, .simple .gear + .eye { display: none; }

@@ -4,7 +4,7 @@ const RICH = {
   gear: ["Settings", "Clock face, events, sounds, places and your data."],
   dialBtn: ["24-hour view", "Show the whole day in one turn of the dial instead of two."],
   eye: ["Show / hide events", "Hide the event arcs to see just the clock.", "E"],
-  tplModeBtn: ["Mode", "Normal is today's clock, Design builds reusable templates, Plan sets up a future date."],
+  tplModeBtn: ["Mode", "Normal is today's clock, Design builds reusable days, Plan sets up a future date."],
   placeBtn: ["Places", "Where you are during the day, shown as soft bands on the dial."],
   stopwatchToggle: ["Stopwatch", "Start, pause and reset a stopwatch."],
   addTimerBtn: ["Add a timer", "Make a custom countdown and keep it in the dock."],
@@ -25,7 +25,7 @@ export function init() {
     if (!el.getAttribute("aria-label") && !(el.textContent || "").trim()) el.setAttribute("aria-label", t);
   };
   function info(el) {
-    if (el.id === "tplModeBtn") { const m = el.dataset.mode || "normal"; return [`Mode: ${m[0].toUpperCase() + m.slice(1)}`, "Switch between Normal (today), Design (templates) and Plan (a chosen date).", ""]; }
+    if (el.id === "tplModeBtn") { const m = el.dataset.mode || "normal"; return [`Mode: ${m[0].toUpperCase() + m.slice(1)}`, "Switch between Normal (today), Design (days) and Plan (a chosen date).", ""]; }
     if (RICH[el.id]) return [RICH[el.id][0], RICH[el.id][1], RICH[el.id][2] || ""];
     let t = el.dataset.tip || "", key = "";
     if (el.classList.contains("mark")) { const at = t.lastIndexOf(". Drag to place"); if (at > 0) return [t.slice(0, at), t.slice(at + 2), ""]; }   // an event pill: name and time on top, help under it

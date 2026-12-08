@@ -1,3 +1,4 @@
+import { detachEvent } from "../unscheduled/cards-model.js";
 import { isPlaceMode } from "../ui/add-mode.js";
 import { eventsChanged, moveEvent, ensureEventPlace } from "../store/events.js";
 import { fmt12, toMin, fmtHM } from "../domain/time.js";
@@ -170,7 +171,7 @@ export function init() {
     e.preventDefault();
     beginMoveDrag(n, e, pill);
   });
-  marksEl.addEventListener("click", (e) => { const x = e.target.closest(".chipX"); if (x && x.dataset.id) { e.stopPropagation(); hideEventMenu(); deleteEvent(x.dataset.id); } });
+  marksEl.addEventListener("click", (e) => { const x = e.target.closest(".chipX"); if (x && x.dataset.id) { e.stopPropagation(); hideEventMenu(); if (x.classList.contains("chipU")) detachEvent(x.dataset.id); else deleteEvent(x.dataset.id); } });
   marksEl.addEventListener("pointermove", dragMove);
   marksEl.addEventListener("pointerup", endDrag);
   marksEl.addEventListener("pointercancel", endDrag);

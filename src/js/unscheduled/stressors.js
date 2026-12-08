@@ -2,7 +2,7 @@ import { $, MAX_NAME } from "../core/constants.js";
 import { mkEl } from "../core/utils.js";
 import { paintName, splitPrefix, renameRow, pfxRowHTML, startPrefix, rememberPrefix, fullName } from "../core/prefix.js";
 import { fmt12, fmtHM } from "../domain/time.js";
-import { eventColor } from "../state/load-and-backups.js";
+import { eventColor, evMono } from "../state/load-and-backups.js";
 import { save } from "../sync/persistence.js";
 import { toast } from "../components/toast.js";
 import { openEventSettings } from "../events/event-settings.js";
@@ -11,7 +11,7 @@ import { state } from "../store/data.js";
 import { ensureEventPlace } from "../store/events.js";
 import { openPlaceMenu } from "../places/place-picker.js";
 import { placeColorOf, placeChoices } from "../places/places.js";
-import { modeCards, addCard, removeCard, scheduleCard } from "./cards-model.js";
+import { listCards, addCard, isLocked, removeCard, scheduleCard } from "./cards-model.js";
 import { renderCards } from "./cards-view.js";
 import { openTimePop, tpop } from "./popups.js";
 import { openCalendar, calendarOpen, dropTargetAt, showDropGhost, hideDropGhost, dateEvent, showInboxPanel, showCalendarPane } from "../calendar/calendar-view.js";
@@ -33,7 +33,7 @@ let dragged = false;   // a press that turned into a drag is not a click on the 
 let armed = null, newUrg = false, newImp = false, newCat = "", groupBy = "urgency";   // (the grouping now follows state.display.labelOrder, the same group-by as Today)
 const keyOf = (k) => (k.urg ? "u" : "") + (k.imp ? "i" : "") === "iu" ? "ui" : (k.urg ? "u" : "") + (k.imp ? "i" : "");
 const fmtEst = (m) => (m ? (m >= 60 ? `${m / 60}h` : `${m}m`) : "–");
-const cardById = (id) => modeCards().find((k) => k.id === id);
+const cardById = (id) => listCards().find((k) => k.id === id);
 const changed = () => document.dispatchEvent(new Event("filter-changed"));   // the calendar and the inbox share the show / hide picks
 function place(k, day, minute) {
   const len = k.est || (k.ev && k.ev.durationMinutes) || 30, at = Math.min(1435, minute);
@@ -76,7 +76,7 @@ export const inboxElement = () => win;
 export function renderInbox() { render(); }
 function render() {
   if (!win || !calendarOpen()) return;
-  const all = modeCards(), hid = state.display.hiddenCats || [];
+  const all = listCards(), hid = state.display.hiddenCats || [];
   const po = state.display.priOnly || [], cards = all.filter((k) => !hid.includes(k.cat || "") && (!po.length || po.some((f) => (f === "u" ? k.urg : f === "i" ? k.imp : !k.urg && !k.imp))));   // same show / hide as the calendar sidebar
   renderNewCats();
   if (cards.length && !cards.some((k) => k.id === armed)) armed = null;
@@ -95,6 +95,8 @@ function render() {
       cb.innerHTML = "<i></i><span></span>"; cb.lastChild.textContent = cat ? cat.name : "Category"; $(".stAct", li).prepend(cb); }
     { const pn = (k.place || "").trim(), pb = mkEl("button", "stBtn stPlaceBtn" + (pn ? " has" : "")); pb.type = "button"; pb.dataset.a = "place"; pb.title = pn ? `Place: ${pn} (click to change)` : "Set the place"; pb.style.setProperty("--cc", pn ? placeColorOf(pn) : "transparent");
       pb.innerHTML = "<i></i><span></span>"; pb.lastChild.textContent = pn || "Place"; $(".stCatBtn", li).after(pb); }
+    if (k.habit) { li.classList.add("isHabit"); if (isLocked(k)) $('[data-a="del"]', li).remove(); }
+    if (k.virtual) li.querySelectorAll('[data-a="u"], [data-a="i"], [data-a="est"], [data-a="gear"], [data-a="cat"], [data-a="place"]').forEach((x) => x.remove());
     return li;
   };
   syncGroupChips();
@@ -121,7 +123,7 @@ function groupsFor(cards) {
     groups = [...by.values()].sort((x, y) => collator(x.pre, y.pre)).map((g) => ({ ...g, color: eventColor(g.items[0]), items: g.items.sort((x, y) => collator(splitPrefix(x.name).rest, splitPrefix(y.name).rest)) }));
     groups.push({ title: "No prefix", color: "#6b7280", items: none.sort((x, y) => collator(x.name, y.name)) });
   } else if (state.display.labelOrder === "category") {
-    groups = [...state.categories.map((c) => ({ id: c.id, title: c.name, color: c.color })), { id: "", title: "No category", color: state.uncategorizedColor }].map((c) => ({ ...c, items: cards.filter((k) => (k.cat || "") === c.id) }));
+    groups = [...state.categories.map((c) => ({ id: c.id, title: c.name, color: evMono(c.color) })), { id: "", title: "No category", color: evMono(state.uncategorizedColor) }].map((c) => ({ ...c, items: cards.filter((k) => (k.cat || "") === c.id) }));
   } else if (state.display.labelOrder === "priority") {
     groups = GROUPS.map((g) => ({ ...g, cap: g.key === "ui" ? NOW_CAP : 0, items: cards.filter((k) => keyOf(k) === g.key) }));
   } else {   // by place: one group per place name, then the ones with none
@@ -222,7 +224,7 @@ export function init() {
     const k = cardById(li.dataset.id); if (!k || e.target.closest("input")) return;
     const b = e.target.closest("[data-a]");
     if (!b && dragged) return;
-    if (!b && e.target.closest(".stName")) { rename(e.target.closest(".stName"), k); return; }
+    if (!b && !k.virtual && e.target.closest(".stName")) { rename(e.target.closest(".stName"), k); return; }
     if (!b) { armed = armed === k.id ? null : k.id; render(); if (armed) showCalendarPane(); return; }
     const a = b.dataset.a;
     if (a === "u") k.urg = !k.urg; else if (a === "i") k.imp = !k.imp;
@@ -271,10 +273,4 @@ export function init() {
     if (e.key !== "Escape" || !armed || !calendarOpen() || (tpop && !tpop.hidden) || e.target.closest(".stRen, .stIn")) return;
     e.stopImmediatePropagation(); armed = null; render();
   }, true);
-  // the entry point: a button next to "+" in the Unscheduled header
-  const head = $("#unsched .usHead");
-  if (head) {
-    const b = mkEl("button", "usStress", "Plan"); b.type = "button"; b.id = "usStress"; b.title = "Open in the calendar: sort by urgency and plan"; b.setAttribute("aria-label", "Plan in the calendar");
-    head.insertBefore(b, $("#usAdd")); b.addEventListener("click", () => openStressors());
-  }
 }

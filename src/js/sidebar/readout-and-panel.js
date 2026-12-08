@@ -4,7 +4,7 @@ import { layoutLabels } from "../dial/leader-lines.js";
 import { state } from "../store/data.js";
 
 export let rdTime, rdNext;
-export const setText = (el, t) => { if (el.textContent !== t) el.textContent = t; };
+export const setText = (el, t) => { if (el && el.textContent !== t) el.textContent = t; };
 export let lastRd = 0, lastRdReal = 0;
 export let agList, agEmpty;
 let agenda;

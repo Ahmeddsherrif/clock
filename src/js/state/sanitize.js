@@ -50,7 +50,7 @@ export function sanitize(c) {
   out.uncategorizedColor = col(c.uncategorizedColor, D.uncategorizedColor);
   out.templates = (Array.isArray(c.templates) ? c.templates : []).slice(0, 12).map((t) => ({
     id: str(t && t.id, uid(), 20) || uid(),
-    name: str(t && t.name, "Template", 40) || "Template",
+    name: str(t && t.name, "Day", 100) || "Day",
     color: /^#[0-9a-f]{6}$/i.test(t && t.color) ? t.color : "",
     repeatDays: [...new Set((Array.isArray(t && t.repeatDays) ? t.repeatDays : []).filter((x) => Number.isInteger(x) && x >= 0 && x <= 6))].sort(),   // weekdays this template repeats on
   }));
@@ -97,9 +97,11 @@ export function sanitize(c) {
     reminder: bool(l && l.reminder, true),
     windowMin: Math.round(num(l && l.windowMin, 5, 719, 90)),
     chime: bool(l && l.chime, true),
-    place: str(l && l.place, "", 24).trim(),   // the place this event is in (a name); an alarm ignores it
+    place: str(l && l.place, "", 60).trim(),   // the place this event is in (a name); an alarm ignores it
     urg: bool(l && l.urg, false), imp: bool(l && l.imp, false),   // priority: every event can be urgent and / or important
     habit: str(l && l.habit, "", 20),   // the habit this event was scheduled from (counts toward its weekly goal)
+    minMinutes: l && l.quota ? Math.round(num(l.minMinutes, 0, 720, 0)) : 0,   // a pool session can be made longer but not shorter than this
+    quota: str(l && l.quota, "", 20),   // the weekly pool (Design > Unscheduled) this template event was taken from
   }));
   out.labels.forEach(clampToDay);
   // what you actually did: { "2026-12-07": { habitId: minutes } }, kept for about 13 months
@@ -112,18 +114,37 @@ export function sanitize(c) {
       if (Object.keys(day).length) out.habitLog[k] = day;
     } }
   const seenHab = new Set();
-  out.habits = (Array.isArray(c.habits) ? c.habits : []).filter((h) => isRec(h)).slice(0, 40).map((h) => {
+  out.habits = (Array.isArray(c.habits) ? c.habits : []).filter((h) => isRec(h)).slice(0, 500).map((h) => {
     let id = str(h.id, "", 20) || uid();
     while (seenHab.has(id)) id = uid();
     seenHab.add(id);
     return {
       id,
-      name: str(h.name, "Habit", 40).trim() || "Habit",
+      name: str(h.name, "Routine", 40).trim() || "Routine",
       cat: out.categories.some((x) => x.id === h.cat) ? h.cat : (({ body: "c-health", mind: "c-health", learn: "c-work", work: "c-work", play: "c-play", love: "c-love" })[h.group] || ""),   // the same categories as events (an older save had a "group" instead)
       icon: str(h.icon, "", 8),
+      paused: bool(h.paused, false),   // a paused habit stays in the list but is left out of goals and totals
+      at: tm(h.at, ""),   // the usual time of day ("" = none): the schedule pop-up starts there
       per: h.per === "day" ? "day" : "week",
       times: Math.round(num(h.times, 1, h.per === "day" ? 6 : 7, 3)),   // a week goal needs that many DIFFERENT days, so at most 7
       minutes: Math.round(num(h.minutes, 5, 720, 30)),
+    };
+  });
+  const seenQuota = new Set();
+  out.quotas = (Array.isArray(c.quotas) ? c.quotas : []).filter((q) => isRec(q)).slice(0, 30).map((q) => {
+    let id = str(q.id, "", 20) || uid();
+    while (seenQuota.has(id)) id = uid();
+    seenQuota.add(id);
+    return {
+      id,
+      name: str(q.name, "Event", MAX_NAME).trim() || "Event",
+      cat: out.categories.some((x) => x.id === q.cat) ? q.cat : "",
+      times: Math.round(num(q.times, 1, 7, 3)),
+      minutes: Math.round(num(q.minutes, 5, 720, 60)),
+      ...(q.noSplit ? { noSplit: true } : {}),   // optional rules of a habit: keep it in one piece, only in a place, only inside a time window
+      ...(str(q.place, "", 60).trim() ? { place: str(q.place, "", 60).trim() } : {}),
+      ...(/^\d\d:\d\d$/.test(q.from || "") && /^\d\d:\d\d$/.test(q.to || "") ? { from: q.from, to: q.to } : {}),
+      ...(isRec(q.pos) && typeof q.pos.x === "number" && typeof q.pos.y === "number" ? { pos: { x: num(q.pos.x, 0, 1, 0.5), y: num(q.pos.y, 0, 1, 0.5) } } : {}),   // set while the pool floats on the screen
     };
   });
   const seenCard = new Set();
@@ -136,9 +157,11 @@ export function sanitize(c) {
       id,
       name: str(k.name, "Event", MAX_NAME) || "Event",
       cat: out.categories.some((x) => x.id === k.cat) ? k.cat : "",
-      place: str(k.place, "", 24).trim(),
+      place: str(k.place, "", 60).trim(),
+      habit: str(k.habit, "", 20),   // set when the card is a session of a habit
+      qFrom: str(k.qFrom, "", 40),   // the weekly pool this card was unscheduled from (wiring it back restores the link)
       tpl: out.templates.some((t) => t.id === k.tpl) ? k.tpl : "",   // "" = an ordinary day's unscheduled event; else it belongs to that template only
-      urg: bool(k.urg, false), imp: bool(k.imp, false), est: [0, 5, 15, 30, 60, 120].includes(k.est) ? k.est : 0,   // stressor handling: urgent / important flags and a time estimate (0 = none)
+      urg: bool(k.urg, false), imp: bool(k.imp, false), est: k.habit ? Math.round(num(k.est, 0, 720, 0)) : [0, 5, 15, 30, 60, 120].includes(k.est) ? k.est : 0,   // stressor handling: urgent / important flags and a time estimate (0 = none)
       pos: p ? { x: Math.round(num(p.x, 0, 1, 0.5) * 10000) / 10000, y: Math.round(num(p.y, 0, 1, 0.5) * 10000) / 10000 } : null,
       // null for a card jotted down fresh; set when it came from an event (Detach), so wiring it back restores that event's options
       ev: isRec(k.ev) ? {
@@ -216,6 +239,8 @@ export function sanitize(c) {
     weekStart: ["0", "1", "2", "3", "4", "5", "6"].includes(String(d.weekStart)) ? String(d.weekStart) : D.display.weekStart,
     plannedDay: d.plannedDay === "replace" ? "replace" : "keep",
     placeHatch: bool(d.placeHatch, D.display.placeHatch),
+    placeMono: bool(d.placeMono, D.display.placeMono),
+    eventMono: bool(d.eventMono, D.display.eventMono),
     placeStrength: ["soft", "medium", "vivid"].includes(d.placeStrength) ? d.placeStrength : D.display.placeStrength,
     placeSnap: ["1", "5", "10", "15", "30"].includes(String(d.placeSnap)) ? String(d.placeSnap) : D.display.placeSnap,   // a string, like the other segmented picks
     insideHalf: ["am", "pm"].includes(d.insideHalf) ? d.insideHalf : D.display.insideHalf,
@@ -243,14 +268,40 @@ export function sanitize(c) {
   const seenPl = new Set();
   out.places = (Array.isArray(c.places) ? c.places : []).filter((p) => p && typeof p.id === "string" && !seenPl.has(p.id) && seenPl.add(p.id)).slice(0, 60).map((p) => ({
     id: p.id,
-    name: str(p.name, "Place", 24),
+    name: str(p.name, "Place", 60),
     icon: str(p.icon, "", 4),
     enabled: bool(p.enabled, true),
     tpl: typeof p.tpl === "string" && (out.templates || []).some((t) => t.id === p.tpl) ? p.tpl : "",   // a place of a template that no longer exists applies every day
     date: /^\d{4}-\d{2}-\d{2}$/.test(p.date) && !p.tpl ? p.date : "",   // a place made for one planned date only
     color: /^#[0-9a-f]{6}$/i.test(p.color) ? p.color : "#7b9cff",
+    cat: out.categories.some((x) => x.id === p.cat) ? p.cat : "",   // a place has a category, like an event
+    urg: bool(p.urg, false), imp: bool(p.imp, false),   // and a priority, like an event
     start: Math.round(num(p.start, 0, 1439, 0)),
     end: Math.round(num(p.end, 0, 1439, 0)),
+    ...(str(p.quota, "", 20) ? { quota: str(p.quota, "", 20) } : {}),   // a session of a weekly place pool
+  }));
+  const seenPp = new Set();
+  out.placePools = (Array.isArray(c.placePools) ? c.placePools : []).filter((q) => isRec(q) && typeof q.id === "string" && !seenPp.has(q.id) && seenPp.add(q.id)).slice(0, 30).map((q) => ({
+    id: q.id, name: str(q.name, "Place", 60) || "Place",
+    color: /^#[0-9a-f]{6}$/i.test(q.color) ? q.color : "#7b9cff",
+    cat: out.categories.some((x) => x.id === q.cat) ? q.cat : "",
+    urg: bool(q.urg, false), imp: bool(q.imp, false),
+    times: Math.round(num(q.times, 1, 7, 3)), minutes: Math.round(num(q.minutes, 5, 1440, 120)),
+    pos: isRec(q.pos) && typeof q.pos.x === "number" && typeof q.pos.y === "number" ? { x: num(q.pos.x, 0, 1, 0.5), y: num(q.pos.y, 0, 1, 0.5) } : null,
+  }));
+  // unscheduled places {id,name,color,cat,tpl,date,len,pos}: a place with no time yet (docked in the list, or floating at pos)
+  const seenPc = new Set();
+  out.placeCards = (Array.isArray(c.placeCards) ? c.placeCards : []).filter((k) => isRec(k) && typeof k.id === "string" && !seenPc.has(k.id) && seenPc.add(k.id)).slice(0, 60).map((k) => ({
+    id: k.id,
+    name: str(k.name, "Place", 60) || "Place",
+    color: /^#[0-9a-f]{6}$/i.test(k.color) ? k.color : "#7b9cff",
+    cat: out.categories.some((x) => x.id === k.cat) ? k.cat : "",
+    urg: bool(k.urg, false), imp: bool(k.imp, false),
+    poolFrom: str(k.poolFrom, "", 40),   // the weekly pool it was unscheduled from
+    tpl: typeof k.tpl === "string" && (out.templates || []).some((t) => t.id === k.tpl) ? k.tpl : "",
+    date: /^\d{4}-\d{2}-\d{2}$/.test(k.date) && !k.tpl ? k.date : "",
+    len: Math.round(num(k.len, 5, 1440, 120)),
+    pos: isRec(k.pos) && typeof k.pos.x === "number" && typeof k.pos.y === "number" ? { x: Math.round(num(k.pos.x, 0, 1, 0.5) * 10000) / 10000, y: Math.round(num(k.pos.y, 0, 1, 0.5) * 10000) / 10000 } : null,
   }));
   // older saved data: give it the four default gauges once (if you remove one later, it stays removed)
   out.gaugesSeeded = bool(c.gaugesSeeded, false);

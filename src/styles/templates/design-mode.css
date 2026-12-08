@@ -37,7 +37,6 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
   .tplBar select { max-width: 96px; flex: 0 1 auto; }
   .tplScrub b { min-width: 4.6em; }
 }
-@media (max-width: 440px) { #tplApply { display: none; } }
 
 /* plan bar: compact switch, never runs under the right-hand tools */
 .tplBar { max-width: calc(100vw - 190px); }
@@ -52,3 +51,250 @@ body.scrubbing { user-select: none; -webkit-user-select: none; }
   body:has(#tplBar:not([hidden])) .agenda, body:has(#tplBar:not([hidden])) .panel { padding-top: 58px; box-sizing: border-box; }
   body:has(#tplBar:not([hidden])) .agenda .drawerHead { top: 0; }
 }
+
+/* Design is full screen: no right-hand controls, no bottom bars, close with the X */
+.tplX { display: none; position: fixed; top: calc(10px + env(safe-area-inset-top)); right: 12px; z-index: 60; width: 38px; height: 38px; border-radius: 50%; border: 1px solid rgba(255,255,255,.18); background: rgba(20,22,30,.85); color: var(--text, #fff); font-size: 16px; cursor: pointer; align-items: center; justify-content: center; }
+.tplX:hover { background: rgba(60,64,80,.95); }
+body.tplEdit .tplX { display: inline-flex; }
+body.tplEdit .controls, body.tplEdit .modeRail, body.tplEdit .gauges, body.tplEdit .syncFloat, body.tplEdit .barPeek.right, body.tplEdit .barPeek.bottom { display: none !important; }
+body.tplEdit .tplBar { max-width: calc(100vw - 80px); z-index: 50; }
+/* the top bar shows only when the pointer is near it */
+body.autoHideBars.tplEdit:not(.noHoverBars):not(.nearTplBar) .tplBar:not(:hover):not(:focus-within) { translate: 0 -160%; opacity: 0; pointer-events: none; }
+body.autoHideBars.tplEdit:not(.noHoverBars) .tplBar { transition: translate .22s ease, opacity .22s ease; }
+
+/* Design's right sidebar: header (the design bar), Templates, Week */
+.designSide { display: none; }
+body.tplEdit .designSide { display: flex; flex-direction: column; position: fixed; z-index: 45; top: 10px; right: 10px; bottom: 10px; width: clamp(320px, 27vw, 400px); box-sizing: border-box; background: #13161d; border: 1px solid #262c37; border-radius: 18px; box-shadow: 0 18px 50px rgba(0,0,0,.55); overflow: hidden; }
+body.nbOpen .designSide { display: none !important; }
+body.tplEdit .tplX { display: none; }   /* "Done" in the sidebar closes Design */
+html body #designSide #tplBar:not([hidden]) { position: static; display: grid; grid-template-columns: 1fr auto; grid-template-areas: "title done" "current current"; align-items: center; flex: none; gap: 10px; width: auto; max-width: none; margin: 0; padding: 14px; border: 0; border-bottom: 1px solid #262c37; border-radius: 0; background: #171b23; box-shadow: none; transform: none; translate: none !important; opacity: 1 !important; pointer-events: auto !important; }
+html body #designSide #tplBar :is(#tplBarPick, .dd) { display: none; }
+html body #designSide .tplBarLbl { display: block; grid-area: title; font-size: 17px; font-weight: 700; }
+html body #designSide .tplBarBtns { display: contents; }
+html body #designSide #tplDone { grid-area: done; padding: 6px 16px; border-radius: 999px; }
+html body #designSide .tplScrub { display: none; }   /* the hour hand can still be dragged to preview the day */
+.dsCurrent { grid-area: current; display: flex; align-items: center; gap: 10px; min-width: 0; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--tc); background: color-mix(in srgb, var(--tc) 14%, #0f1218); }
+.dsCurrent b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
+.dsCurrent.none b { color: var(--muted); }
+.dsTpl:not(.on) { opacity: .4; transition: opacity .15s; }
+.dsTpl:not(.on):is(:hover, :focus-within) { opacity: .85; }
+.dsBody { flex: 1; min-height: 0; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+.dsTabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; flex: none; padding: 4px; border-radius: 12px; background: #0f1218; }
+.dsTabs button { height: 32px; border: 0; border-radius: 9px; background: none; color: var(--muted); font: inherit; font-weight: 600; cursor: pointer; }
+.dsTabs button[aria-selected="true"] { background: #262d3b; color: var(--text); }
+.dsSec { display: flex; flex-direction: column; gap: 6px; flex: none; }
+.dsHead { display: block; position: static; flex: none; height: auto; width: auto; margin: 0 0 2px; padding: 0; }
+.dsHead small { display: block; }
+.dsHead b { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--accent); }
+.dsHead small, .dsTpl small { color: var(--muted); font-size: 11.5px; }
+.dsDot { width: 10px; height: 10px; flex: none; border-radius: 50%; background: var(--tc); }
+.dsTpl { border: 1px solid #262c37; border-radius: 12px; background: #181c25; }
+.dsTpl.on { display: flex; flex-direction: column; gap: 8px; padding: 10px; border-color: var(--tc); background: color-mix(in srgb, var(--tc) 12%, #181c25); }
+.dsTpl .tplPrev { width: 100%; }
+.dsPick { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 12px; border: 0; border-radius: 12px; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.dsPick:hover { background: #202531; }
+.dsPick b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.dsEdit { display: flex; align-items: center; gap: 6px; }
+.dsColor { width: 22px; height: 22px; flex: none; padding: 0; border: 0; background: none; cursor: pointer; }
+.dsName { flex: 1; min-width: 0; height: 30px; padding: 0 8px; border: 1px solid transparent; border-radius: 8px; background: #0f1218; color: var(--text); font: inherit; font-weight: 600; }
+.dsName:focus { border-color: var(--accent); outline: 0; }
+.dsIcon { display: grid; place-items: center; width: 30px; height: 30px; flex: none; border: 0; border-radius: 8px; background: #0f1218; color: var(--muted); cursor: pointer; }
+.dsIcon:hover { color: var(--text); }
+.dsIcon.del:hover { color: #ff8f8f; }
+.dsNew { height: 36px; border: 1px dashed #353c4a; border-radius: 12px; background: none; color: var(--muted); font: inherit; cursor: pointer; }
+.dsNew:hover { border-color: var(--accent); color: var(--text); }
+.dsDay { display: grid; grid-template-columns: auto 1fr minmax(0, 140px); align-items: center; gap: 10px; padding: 5px 6px 5px 12px; border-radius: 10px; background: #181c25; }
+.dsDay.today { box-shadow: inset 0 0 0 1px var(--accent); }
+.dsDay select, .dsDay .dd { width: 100%; min-width: 0; font-size: 12.5px; }
+/* narrow or upright screens: the same window sits along the bottom */
+@media (max-width: 1199px), (max-aspect-ratio: 1/1) {
+  body.tplEdit .designSide { top: auto; left: 6px; right: 6px; bottom: 6px; width: auto; max-height: 42dvh; }
+  html body:has(#tplBar:not([hidden])) .agenda, html body:has(#tplBar:not([hidden])) .panel { padding-top: 0; }
+}
+/* Event / Place sits at the top as in Today (the design window takes the bottom on these screens) */
+@media (max-width: 1199px), (max-aspect-ratio: 1/1) {
+  html body.tplEdit .addModeDock { top: calc(10px + var(--safe-t, 0px)) !important; bottom: auto; }
+}
+
+.dsTabs:has(button:nth-child(3)) { grid-template-columns: repeat(3, 1fr); }
+.dsHabAdd input { width: 100%; box-sizing: border-box; height: 36px; padding: 0 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,.1); background: rgba(0,0,0,.28); color: var(--text); font: inherit; font-size: 13px; }
+.dsHabAdd input:focus { outline: 2px solid var(--accent); border-color: transparent; }
+.dsHabSub { margin-top: 10px; }
+.dsHabList { max-height: none; overflow: visible; }
+.dsHabList .us { padding-left: 8px; cursor: default; }
+.dsHabList .usAct { display: flex; }
+.dsHabEmpty { margin: 14px 4px; font-size: 12.5px; color: var(--muted); line-height: 1.5; }
+
+.dsHabAdd { display: flex; flex-direction: column; gap: 6px; }
+.dsHabOpt, .evPoolOpt { font-size: 12.5px; color: var(--muted); }
+.dsHabOpt summary, .evPoolOpt summary { cursor: pointer; padding: 4px 2px; font-weight: 600; }
+.dsHabOpt[open], .evPoolOpt[open] { display: flex; flex-direction: column; gap: 8px; }
+.dsHabOpt select, .dsHabOpt input[type=time] { height: 34px; border-radius: 10px; border: 1px solid rgba(255,255,255,.1); background: rgba(0,0,0,.28); color: var(--text); font: inherit; padding: 0 8px; }
+.dsHabTimes { display: flex; align-items: center; gap: 8px; } .dsHabTimes input { flex: 1; min-width: 0; }
+.dsChk, .evChk { display: flex !important; flex-direction: row !important; align-items: center; gap: 8px; color: var(--text); }
+
+.dsHabChips { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+.dsHabChip { text-align: left; padding: 9px 12px; border-radius: 12px; border: 1px dashed rgba(255,255,255,.18); background: rgba(255,255,255,.03); color: var(--text); font: inherit; font-size: 12.5px; cursor: pointer; transition: background .15s, border-color .15s; }
+.dsHabChip:hover { background: color-mix(in srgb, var(--accent) 14%, transparent); border-color: var(--accent); }
+.dsHabList .us { position: relative; padding-bottom: 9px; }
+
+
+/* ===== Weekly habit form (structured fields, no typed commas) ===== */
+.dsHabAdd { gap: 10px; }
+.dsHabNums { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.dsHabNums label, .dsHabRule { display: flex; flex-direction: column; gap: 4px; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.dsHabNums select, .dsHabNums input { width: 100%; box-sizing: border-box; height: 36px; padding: 0 10px; border-radius: 10px; border: 1px solid rgba(255,255,255,.1); background: rgba(0,0,0,.28); color: var(--text); font: 500 13.5px/1 inherit; text-transform: none; letter-spacing: 0; }
+.dsHabOpt { border-radius: 12px; border: 1px solid rgba(255,255,255,.08); background: rgba(255,255,255,.03); padding: 2px 10px; }
+.dsHabOpt summary { display: flex; align-items: center; justify-content: space-between; list-style: none; }
+.dsHabOpt summary::-webkit-details-marker { display: none; }
+.dsHabOpt summary::after { content: "▾"; transition: transform .15s; }
+.dsHabOpt[open] summary::after { transform: rotate(180deg); }
+.dsHabRules { display: flex; flex-direction: column; gap: 12px; padding: 6px 0 10px; }
+.dsHabRule select { width: 100%; text-transform: none; letter-spacing: 0; font-weight: 500; font-size: 13px; }
+.dsHabOpt .dsChk { font-size: 13px; font-weight: 500; text-transform: none; letter-spacing: 0; }
+.dsHabOpt input[type=checkbox] { width: 16px; height: 16px; flex: none; margin: 0; accent-color: var(--accent); }
+.dsHabTimes i { font-style: normal; color: var(--muted); text-transform: none; letter-spacing: 0; font-weight: 500; }
+.dsHabAddBtn { height: 38px; width: 100%; }
+.qEdit { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.qEdit .qeName { flex: 1 1 100%; min-width: 0; }
+.qEdit select, .qEdit input[type=number] { height: 28px; border-radius: 8px; border: 1px solid rgba(255,255,255,.12); background: rgba(0,0,0,.35); color: var(--text); font: inherit; padding: 0 6px; }
+.qEdit input[type=number] { width: 64px; }
+.qEdit span { color: var(--muted); font-size: 11.5px; }
+.dsHabNums select { width: 100% !important; min-width: 0; } .dsHabOpt summary::after { font-size: 12px; }
+
+.dsHabFind { width: 100%; box-sizing: border-box; height: 34px; margin-top: 14px; padding: 0 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,.1); background: rgba(0,0,0,.28); color: var(--text); font: inherit; font-size: 13px; }
+.dsHabFind:focus { outline: 2px solid var(--accent); border-color: transparent; }
+.dsHabSeg { margin-top: 8px; }
+.dsHabNums .dd, .dsHabRule .dd { width: 100%; min-width: 0; } .dsHabNums .ddBtn, .dsHabRule .ddBtn { width: 100%; justify-content: space-between; }
+
+/* ===== Design sidebar: tidier layout (sticky icon tabs, titled sections, grouped cards) ===== */
+.dsBody { padding: 0 14px 16px; gap: 16px; }
+.dsTabs { position: sticky; top: 0; z-index: 2; margin: 0 -14px; padding: 10px 14px; border-radius: 0; background: #13161d; border-bottom: 1px solid #1f242e; }
+.dsTabs button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 34px; background: #0f1218; transition: background .15s, color .15s; }
+.dsTabs button:hover { color: var(--text); }
+.dsTabs button[aria-selected="true"] { background: color-mix(in srgb, var(--accent) 22%, #1d222d); color: var(--text); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent); }
+.dsTabs button svg { flex: none; opacity: .85; }
+.dsStack { display: flex; flex-direction: column; gap: 20px; }
+.dsSec { gap: 8px; }
+.dsHead { display: flex; flex-direction: column; gap: 3px; margin-bottom: 4px; padding: 0 2px; }
+.dsHead b { display: flex; align-items: center; gap: 8px; }
+.dsHead small:empty { display: none; }
+.dsCount { margin-left: auto; padding: 1px 8px; border-radius: 999px; background: #202531; color: var(--muted); font-size: 10.5px; letter-spacing: .04em; font-variant-numeric: tabular-nums; }
+.dsCard { display: flex; flex-direction: column; gap: 10px; padding: 12px; border: 1px solid #262c37; border-radius: 14px; background: #171b23; }
+.dsCard.dsTools { gap: 8px; padding: 8px; }
+.dsCard .dsHabFind, .dsCard .dsHabSeg { margin-top: 0; }
+.dsHabSub { margin-top: 6px; }
+.dsDay { padding: 6px 6px 6px 12px; border: 1px solid transparent; transition: border-color .15s; }
+.dsDay:hover { border-color: #2c3340; }
+.dsDay span { font-weight: 600; font-size: 13px; }
+.dsNew { margin-top: 2px; }
+
+/* ===== Routines tab: same shape as the left sidebar (Filter dropdown, "Routines n +" header, name-only quick add) ===== */
+.dsRout { gap: 6px; }
+.dsOrder { display: flex; align-items: center; gap: 8px; padding: 0; }
+.dsOrder .catBtn { padding: 4px 12px; }
+.dsFltPop { display: flex; flex-direction: column; gap: 8px; padding: 8px; border: 1px solid #262c37; border-radius: 14px; background: #171b23; }
+.dsFltPop .dsHabFind, .dsFltPop .dsHabSeg { margin-top: 0; }
+.dsRoutHead { margin-top: 8px; padding-right: 0; }
+.dsDump .usNm, .dsDump .usPre { width: 100%; box-sizing: border-box; height: 36px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--accent); background: rgba(0,0,0,.28); color: var(--text); font: inherit; font-size: 13px; }
+.dsDump :focus { outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent); }
+
+/* ===== Design sidebar: no "Designing / Day" header, X like the calendar, tabs Routines | Days | Weeks ===== */
+html body #designSide #tplBar { display: none !important; }
+.dsTop { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 8px; margin: 0 -14px; padding: 10px 14px; background: #13161d; border-bottom: 1px solid #1f242e; }
+.dsTop .dsTabs { position: static; flex: 1; margin: 0; padding: 4px; border: 0; border-radius: 12px; background: #0f1218; }
+.dsTabs, .dsTabs:has(button:nth-child(3)) { grid-template-columns: repeat(3, 1fr); }
+.dsClose { flex: none; width: 36px; height: 36px; border-radius: 50%; }
+/* filter row: identical to the left sidebar (pill on the left edge, group switch under it, same widths) */
+.dsOrder { display: flex; padding: 4px 4px 2px; }
+.dsRout .dsAgBar { margin: 6px 0 2px; }
+.dsRout .dsOrder .catBtn { min-height: 34px; padding: 4px 10px; }
+.dsRoutHead { justify-content: space-between; }
+
+/* ===== Right sidebar = the left sidebar: X only on top, Filter card (Filter, group by, Days | Weeks), "+" card, data card ===== */
+body.tplEdit .designSide { background: transparent; border: 0; box-shadow: none; overflow: visible; }
+.dsBody { padding: 0; gap: 10px; overflow-y: auto; }
+.dsTop { position: static; display: flex; justify-content: flex-end; margin: 0; padding: 0; background: none; border: 0; }
+.dsClose { width: 38px; height: 38px; border-radius: 50%; border: 1px solid rgba(255,255,255,.12); background: color-mix(in srgb, var(--panel) 90%, #000); }
+.dsBody .ctlCard { gap: 8px; }
+.dsCtl .ctlBody { gap: 8px; }
+.dsCtl .dsFltPop { border: 0; padding: 0; background: none; }
+.dsPlus { padding: 8px 12px; }
+.dsPlusRow { display: flex; align-items: center; gap: 8px; min-height: 34px; }
+.dsPlusRow b { font-size: 11.5px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); }
+.dsPlusRow .usAdd { margin-left: auto; }
+.dsData { display: flex; flex-direction: column; gap: 8px; padding: 10px; border: 1px solid var(--line); border-radius: 14px; background: color-mix(in srgb, var(--panel) 92%, #000); }
+.dsRout { display: flex; flex-direction: column; gap: 6px; }
+.dsRout .dsRoutHead { margin: 0; }
+
+/* routines split: scheduled (dimmed) and unscheduled (undimmed) */
+.dsSplit { margin-top: 6px; }
+.dsSplit.dim, .dsSplit.dim ~ .dsHabSub, .dsSplit.dim ~ .dsHabList { opacity: .5; }
+/* day picker + gear in the sidebar header */
+.dsCurrent .dsPickDay { flex: 1; min-width: 0; height: 30px; border: 0; border-radius: 8px; background: #0f1218; color: var(--text); font: inherit; font-weight: 600; padding: 0 6px; }
+.dsDaysPop { position: fixed; z-index: 44; top: 10px; bottom: 10px; right: calc(10px + clamp(320px, 27vw, 400px) + 10px); width: min(340px, calc(100vw - 360px)); overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 16px; box-sizing: border-box; background: #13161d; border: 1px solid #262c37; border-radius: 18px; box-shadow: 0 18px 50px rgba(0,0,0,.55); }
+.dsDaysPop.in { animation: dsFlyIn .22s ease; }
+@keyframes dsFlyIn { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
+.dsPopHead { font-size: 17px; font-weight: 700; margin-bottom: 4px; }
+@media (max-width: 1199px), (max-aspect-ratio: 1/1) { .dsDaysPop { top: 10px; right: 6px; left: 6px; bottom: calc(42dvh + 12px); width: auto; } }
+body:not(.tplEdit) .dsDaysPop { display: none; }
+.dsDaysPop[hidden] { display: none; }
+.dsPopTitle { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--accent); }
+
+.dsDayRow { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
+.dsDayRow select { flex: 1; min-width: 0; }
+.dsEvList { list-style: none; margin: 0; padding: 0; }
+.dsDaysPop .dsDay { grid-template-columns: auto 1fr minmax(0, 120px); }
+
+/* left sidebar: Routines tab; right sidebar: Days | Weeks tabs */
+.agendaBody[data-tab="routines"] > #schedCard,
+.agendaBody[data-tab="routines"] > #unsched,
+.agendaBody[data-tab="routines"] > #plSchedCard,
+.agendaBody[data-tab="routines"] > #plUnsched { display: none !important; }
+.agendaBody:not([data-tab="routines"]) > #agRoutines { display: none; }
+#agRoutines { display: flex; flex-direction: column; gap: 10px; }
+#agRoutines .dsRout { display: flex; flex-direction: column; gap: 8px; }
+.usTidy { display: flex; gap: 8px; padding: 0 2px 8px; }
+.usTidy .btn { flex: 1; }
+.dsTabBody { display: flex; flex-direction: column; gap: 8px; }
+.dsEdit.cur .dsName { border-color: var(--accent); }
+
+/* ===== Days tab: drag to reorder, click to select, the others dim ===== */
+.dsList { display: flex; flex-direction: column; gap: 4px; }
+.dsRow { display: flex; align-items: center; gap: 4px; padding: 3px 8px 3px 2px; border: 1px solid transparent; border-radius: 12px; cursor: pointer; user-select: none; transition: opacity .18s, background .18s, border-color .18s; }
+.dsList.picking .dsRow:not(.on) { opacity: .42; }
+.dsList .dsRow:not(.on):is(:hover, :focus-within, .drag) { opacity: 1; background: rgba(255,255,255,.045); }
+.dsRow.drag { border-color: var(--tc); box-shadow: 0 8px 22px rgba(0,0,0,.45); cursor: grabbing; }
+.dsRow.on { gap: 6px; padding: 5px 4px 5px 2px; cursor: default; border-color: color-mix(in srgb, var(--tc) 55%, transparent); background: linear-gradient(135deg, color-mix(in srgb, var(--tc) 18%, transparent), color-mix(in srgb, var(--tc) 6%, transparent)); }
+.dsRowTop { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.dsGrip { display: grid; place-items: center; flex: none; width: 22px; height: 34px; padding: 0; border: 0; background: none; color: var(--muted); opacity: .55; cursor: grab; touch-action: none; }
+.dsGrip:hover, .dsGrip:focus-visible { opacity: 1; }
+.dsPick { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; min-height: 36px; padding: 0; border: 0; background: none; color: var(--text); font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+.dsLabel { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.dsNum { flex: none; color: var(--muted); font-size: 11.5px; font-weight: 500; }
+.dsRow .dsColor { width: 18px; height: 18px; border-radius: 50%; overflow: hidden; background: var(--tc); }
+.dsRow .dsColor::-webkit-color-swatch-wrapper { padding: 0; }
+.dsRow .dsColor::-webkit-color-swatch { border: 0; border-radius: 50%; }
+.dsRow .dsColor::-moz-color-swatch { border: 0; border-radius: 50%; }
+.dsNameBox { flex: 1; min-width: 0; }
+.dsNameBox .pfxRow { display: flex; align-items: center; width: 100%; min-width: 0; }
+.dsNameBox .pfxNm { flex: 1; min-width: 0; width: 0; }
+.dsActs { display: flex; align-items: center; flex: none; }
+.dsActs .dsIcon { background: transparent; }
+.dsActs .dsIcon:hover { background: rgba(255,255,255,.08); }
+.dsWeek { gap: 4px; }
+.dsRow.on .dsLabel { padding-left: 4px; }
+.dsRow .dsDone { background: transparent; }
+.dsRow .dsDone:hover { background: rgba(255,255,255,.08); }
+/* Week tab: every dropdown has the same width and ends at the card edge */
+.dsWeek .dsDay { grid-template-columns: auto 96px minmax(0, 1fr); }
+.dsWeek .dsDay .dd { display: flex; width: 100%; max-width: none; }
+.dsWeek .dsDay .ddBtn { flex: 1; width: 100%; max-width: none; min-width: 0; justify-content: space-between; }
+
+/* day colour: swatch button + the ten-colour palette */
+.dayColorBtn { background: var(--tc, #7b9cff); border: 1px solid rgba(255,255,255,.18); cursor: pointer; padding: 0; }
+.dsColor.dayColorBtn { width: 18px; height: 18px; border-radius: 50%; }
+.dayPal { position: fixed; z-index: 400; display: grid; grid-template-columns: repeat(5, 28px); gap: 8px; padding: 10px; border-radius: 12px; background: #1b1e27; border: 1px solid rgba(255,255,255,.14); box-shadow: 0 10px 30px rgba(0,0,0,.55); }
+.dayPalDot { width: 28px; height: 28px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; padding: 0; }
+.dayPalDot:hover { transform: scale(1.1); }
+.dayPalDot.on { border-color: #fff; }

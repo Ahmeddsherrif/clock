@@ -1,4 +1,5 @@
 import { svgEl } from "../core/utils.js";
+import { mountCatPicker } from "../events/category-picker.js";
 import { toMin } from "../domain/time.js";
 import { clockNow, editingTpl, tplForDate } from "../schedule/day-view.js";
 import { state } from "../store/data.js";
@@ -6,8 +7,8 @@ import { save } from "../sync/persistence.js";
 import { refreshUI } from "../settings/refresh-ui.js";
 import { toast } from "../components/toast.js";
 import { setPanel } from "../views/settings-panel-toggle.js";
-import { arcsEl, clockEl, labelNodes, pt, f2 } from "../dial/face.js";
-import { pillBounds } from "../dial/leader-lines.js";
+import { arcsEl, clockEl, labelNodes, pt, f2, placeLabelItems, layoutFlag } from "../dial/face.js";
+import { pillBounds, layoutLabels } from "../dial/leader-lines.js";
 import { OUTER_R } from "../dial/lanes.js";
 import { dialMin, dialAngle } from "../dial/angles.js";
 import { dayKey } from "../domain/time.js";
@@ -19,6 +20,7 @@ import { GEAR_ICON } from "../core/constants.js";
 import { pushUndo } from "../components/undo-bar.js";
 import { eventSettings, eventSettingsBody, eventSettingsTitle, eventSettingsId, setEventSettingsId, eventSettingsReturnFocus, setEventSettingsReturnFocus } from "../windows/window-state.js";
 import { placeEventSettings, closeEventSettings } from "../events/event-settings.js";
+import { paintName, joinPrefix, pfxRowHTML, startPrefix, rememberPrefix, fullName, splitPrefix, renameRow, autoGrow } from "../core/prefix.js";
 
 /* Place arcs: where you are during a stretch of the day. A place is a coloured band on the rim that sits around the
    events of that period (soft wedge behind, solid rail with the name on top). Places repeat every day. */
@@ -196,13 +198,13 @@ export const partTime = (pt2) => `${fmtC(pt2.from)}–${fmtC(pt2.to)}`;
 function fillChips(box, l, only) {
   box.textContent = "";
   if (only) {   // a day-list row that shows just one place of an event that crosses several
-    const c = el("span", "evPl"); c.style.setProperty("--pc", only.p.color); c.append(el("i"));
+    const c = el("span", "evPl"); c.style.setProperty("--pc", pcol(only.p)); c.append(el("i"));
     c.append(document.createTextNode(only.p.name)); box.append(c); box.hidden = false; return;
   }
   const parts = placeParts(l), len = l.alarm ? 0 : Math.min(l.durationMinutes || 0, 1440);
   parts.forEach((pt2) => {
     const whole = parts.length === 1 && (len <= 0.001 || pt2.to - pt2.from >= len - 0.5);
-    const c = el("span", "evPl"); c.style.setProperty("--pc", pt2.p.color);
+    const c = el("span", "evPl"); c.style.setProperty("--pc", pcol(pt2.p));
     c.append(el("i", "plIco"));
     c.append(document.createTextNode(`${pt2.p.name}${whole || len <= 0.001 ? "" : " " + fmtC(pt2.from) + "–" + fmtC(pt2.to)}`));
     box.append(c);
@@ -243,7 +245,7 @@ function renderGlows() {
           const lo = Math.max(sg.m0, p.start + k), hi = Math.min(sg.m0 + len, p.start + k + pl);
           if (hi - lo < 0.05) return;
           const d = arcAt(sg.r, dialAngle(mod(lo)), ((hi - lo) / D) * 360);
-          glowLayer.append(svgEl("path", { class: "pgSoft", d, stroke: p.color }), svgEl("path", { class: "pgCore", d, stroke: p.color }));
+          glowLayer.append(svgEl("path", { class: "pgSoft", d, stroke: pcol(p) }), svgEl("path", { class: "pgCore", d, stroke: pcol(p) }));
         });
       });
     });
@@ -277,7 +279,7 @@ export function renderPlaces() {
   resolveOverlaps();
   if (!layer) { layer = svgEl("g", { class: "placeLayer" }); arcsEl.prepend(layer); }
   if (!glowLayer) { glowLayer = svgEl("g", { class: "placeGlowLayer" }); layer.after(glowLayer); }
-  layer.textContent = ""; dimSegs = [];
+  layer.textContent = ""; dimSegs = []; placeLabelItems.length = 0;
   const hid = state.display.hiddenPlaces || [], list = state.display.showPlaces === false ? [] : active().filter((p) => !hid.includes(p.id)), D = dialMin();
   const insidePM = state.display.insideHalf === "pm";
   const segs = list.flatMap((p) => pieces(p).map((pc, j, all) => ({ p, first: j === 0, last: j === all.length - 1, m0: pc.m0, len: pc.len, inside: pc.pm === insidePM, a: dialAngle(pc.m0), sweep: (pc.len / D) * 360, from: pc.m0 % D, to: (pc.m0 % D) + pc.len })));
@@ -303,11 +305,11 @@ export function renderPlaces() {
     const band = `M${ix0} ${iy0}L${ox0} ${oy0}A${ro} ${ro} 0 ${large} 1 ${ox1} ${oy1}L${ix1} ${iy1}A${ri} ${ri} 0 ${large} 0 ${ix0} ${iy0}Z`;
     // the inner band follows the AM/PM line settings: a dashed half is hashed, a dotted half dotted, a solid half plain
     const half = s.m0 >= 720 ? state.display.pmLine : state.display.amLine, hatched = state.display.placeHatch !== false && s.inside && half !== "solid", mul = STRENGTH[state.display.placeStrength] || 1;
-    const gid = `plg${i}`, g = svgEl("g", { class: "place", style: `--pc:${p.color}` });
+    const gid = `plg${i}`, g = svgEl("g", { class: "place", style: `--pc:${pcol(p)}` });
     const grad = svgEl("radialGradient", { id: gid, cx: 50, cy: 50, r: ro, gradientUnits: "userSpaceOnUse" });
-    [[ri / ro, hatched ? .03 : .07], [(ri + (ro - ri) * .55) / ro, hatched ? .05 : .1], [(ro - 1.5) / ro, hatched ? .08 : .14], [1, hatched ? .1 : .18]].forEach(([o, op]) => grad.append(svgEl("stop", { offset: f2(o), "stop-color": p.color, "stop-opacity": Math.min(.9, op * mul) })));
+    [[ri / ro, hatched ? .03 : .07], [(ri + (ro - ri) * .55) / ro, hatched ? .05 : .1], [(ro - 1.5) / ro, hatched ? .08 : .14], [1, hatched ? .1 : .18]].forEach(([o, op]) => grad.append(svgEl("stop", { offset: f2(o), "stop-color": pcol(p), "stop-opacity": Math.min(.9, op * mul) })));
     defs.append(grad);
-    const bandEl = svgEl("path", { class: "placeBand", d: band, stroke: p.color });
+    const bandEl = svgEl("path", { class: "placeBand", d: band, stroke: pcol(p) });
     bandEl.style.fill = `url(#${gid})`;   // a style, because the dial's own CSS sets fill:none on every path
     bandEl.addEventListener("pointerdown", (e) => startGesture(e, p, "move"));   // the whole band is a handle
     // band, hatching and name sit in one group whose mask dims the part that has passed
@@ -320,12 +322,12 @@ export function renderPlaces() {
     g.append(vis); vis.append(bandEl);
     // clean contour: a hairline along the far edge of the band and a brighter, rounded track along the rim, both fading in at the ends
     const farR = s.inside ? ri : ro;
-    vis.append(svgEl("path", { class: "placeFar", d: arcAt(farR, s.a, sweep), stroke: p.color }), svgEl("path", { class: "placeRim", d: arcAt(RIM, s.a, sweep), stroke: p.color }));
+    vis.append(svgEl("path", { class: "placeFar", d: arcAt(farR, s.a, sweep), stroke: pcol(p) }), svgEl("path", { class: "placeRim", d: arcAt(RIM, s.a, sweep), stroke: pcol(p) }));
     g.addEventListener("dblclick", (e) => { if (!editable(p)) return; e.preventDefault(); e.stopPropagation(); openPlaceSettings(p, g._anchor || g); });   // double-click a place: the same pop-up as a new place, to change it
     if (hatched) {
       const pid = `plh${i}`, sz = half === "dotted" ? 1.6 : 1.7, pat = svgEl("pattern", { id: pid, width: sz, height: sz, patternUnits: "userSpaceOnUse" });
       if (half !== "dotted") pat.setAttribute("patternTransform", "rotate(45)");
-      pat.append(half === "dotted" ? svgEl("circle", { cx: .8, cy: .8, r: .32, fill: p.color, opacity: .3 }) : svgEl("rect", { x: 0, y: 0, width: .55, height: sz, fill: p.color, opacity: .22 }));
+      pat.append(half === "dotted" ? svgEl("circle", { cx: .8, cy: .8, r: .32, fill: pcol(p), opacity: .3 }) : svgEl("rect", { x: 0, y: 0, width: .55, height: sz, fill: pcol(p), opacity: .22 }));
       defs.append(pat);
       const hp = svgEl("path", { class: "placeHatch", d: band, stroke: "none" });
       hp.style.fill = `url(#${pid})`; vis.append(hp);
@@ -359,20 +361,21 @@ export function renderPlaces() {
       const [qx, qy] = pt(s.inside ? RIM : ro, mid), lbl = svgEl("g", { class: "placeLbl", transform: `translate(${f2(lx)} ${f2(ly)})` });
       // the pill and its line follow the AM / PM line style of events: solid, dashed (hashed) or dotted
       const ls = (s.m0 + s.len / 2) % 1440 >= 720 ? state.display.pmLine : state.display.amLine, hashed = ls === "dashed" || ls === "dotted";
-      g.append(svgEl("line", { class: "plLead" + (hashed ? " ls-" + ls : ""), x1: f2(qx), y1: f2(qy), x2: f2(lx), y2: f2(ly), stroke: p.color }));
+      const leadEl = svgEl("line", { class: "plLead" + (hashed ? " ls-" + ls : ""), x1: f2(qx), y1: f2(qy), x2: f2(lx), y2: f2(ly), stroke: pcol(p) });
+      g.append(leadEl);
       const bg = svgEl("rect", { class: "plLbBg", x: f2(-w / 2), y: -H / 2, width: f2(w), height: H, rx: H / 2 });
-      bg.style.stroke = `color-mix(in srgb, ${p.color} 72%, transparent)`;   // the event pill's outline and tinted body
-      bg.style.fill = `color-mix(in srgb, ${p.color} 22%, #111419)`;
+      bg.style.stroke = `color-mix(in srgb, ${pcol(p)} 72%, transparent)`;   // the event pill's outline and tinted body
+      bg.style.fill = `color-mix(in srgb, ${pcol(p)} 22%, #111419)`;
       if (hashed) {
         const pid = `plb${i}`, pat = svgEl("pattern", { id: pid, width: 1.6, height: 1.6, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)" });
         const b0 = svgEl("rect", { x: 0, y: 0, width: 1.6, height: 1.6 }), b1 = svgEl("rect", { x: 0, y: 0, width: .8, height: 1.6 });
-        b0.style.fill = `color-mix(in srgb, ${p.color} 14%, #111419)`; b1.style.fill = `color-mix(in srgb, ${p.color} 26%, #111419)`;
+        b0.style.fill = `color-mix(in srgb, ${pcol(p)} 14%, #111419)`; b1.style.fill = `color-mix(in srgb, ${pcol(p)} 26%, #111419)`;
         pat.append(b0, b1); defs.append(pat); bg.style.fill = `url(#${pid})`;
       }
       lbl.append(bg);
       let x = -w / 2 + PAD;
-      const pin = svgEl("g", { class: "plLbPin", transform: `translate(${f2(x)} ${f2(-ICO / 2)}) scale(${f2(ICO / 24)})`, stroke: p.color });
-      pin.style.color = p.color;
+      const pin = svgEl("g", { class: "plLbPin", transform: `translate(${f2(x)} ${f2(-ICO / 2)}) scale(${f2(ICO / 24)})`, stroke: pcol(p) });
+      pin.style.color = pcol(p);
       pin.append(svgEl("path", { d: "M12 21s-6.5-5.7-6.5-11a6.5 6.5 0 0 1 13 0c0 5.3-6.5 11-6.5 11z" }), svgEl("circle", { cx: 12, cy: 10, r: 2.3 }));
       x += ICO + GAP;
       const t1 = svgEl("text", { class: "plLbName", x: f2(x), y: .05 }); t1.style.fontSize = F + "px"; t1.style.fontWeight = 600; t1.textContent = nm;
@@ -385,8 +388,8 @@ export function renderPlaces() {
         x += W0 + TG;
         const ch = svgEl("g", { class: "plLbAp", transform: `translate(${f2(x)} 0)` });
         const cr = svgEl("rect", { class: "plLbApBg", x: 0, y: -CHH / 2, width: CHW, height: CHH, rx: CHH / 2 });
-        cr.style.fill = `color-mix(in srgb, ${p.color} 28%, rgba(200,204,214,.30))`; cr.style.stroke = `color-mix(in srgb, ${p.color} 30%, rgba(200,204,214,.45))`;
-        const ink = `color-mix(in srgb, ${p.color} 22%, #e6e8ee)`;
+        cr.style.fill = `color-mix(in srgb, ${pcol(p)} 28%, rgba(200,204,214,.30))`; cr.style.stroke = `color-mix(in srgb, ${pcol(p)} 30%, rgba(200,204,214,.45))`;
+        const ink = `color-mix(in srgb, ${pcol(p)} 22%, #e6e8ee)`;
         const ic = svgEl("g", { transform: `translate(${f2(.38 * AF)} ${f2(-IS / 2)}) scale(${f2(IS / 24)})` });
         if (T.pm) { const m = svgEl("path", { d: MOON }); m.style.fill = ink; ic.append(m); }
         else { const c = svgEl("circle", { cx: 12, cy: 12, r: 4.6 }), r = svgEl("path", { d: SUN, "stroke-width": 2.1, "stroke-linecap": "round" }); c.style.fill = ink; r.style.stroke = ink; r.style.fill = "none"; ic.append(c, r); }
@@ -395,7 +398,24 @@ export function renderPlaces() {
         x += CHW;
       };
       timeChip(T0);
+      lbl.addEventListener("dblclick", (e) => { if (e.target.closest(".plLbBtn")) return; e.preventDefault(); e.stopPropagation(); editPlacePill(p, lbl); });   // double-click the pill: edit its name in place, with the gear inside (like an event pill)
+      if (editable(p)) {   // the same controls as an event pill: - (unschedule) and x (delete) on hover (the gear shows while editing)
+        const GEAR = "M12.2 2h-.4a2 2 0 0 0-2 2v.2a2 2 0 0 1-1 1.7l-.4.3a2 2 0 0 1-2 0l-.2-.1a2 2 0 0 0-2.7.7l-.2.4a2 2 0 0 0 .7 2.7l.2.1a2 2 0 0 1 1 1.7v.5a2 2 0 0 1-1 1.7l-.2.1a2 2 0 0 0-.7 2.7l.2.4a2 2 0 0 0 2.7.7l.2-.1a2 2 0 0 1 2 0l.4.3a2 2 0 0 1 1 1.7V20a2 2 0 0 0 2 2h.4a2 2 0 0 0 2-2v-.2a2 2 0 0 1 1-1.7l.4-.3a2 2 0 0 1 2 0l.2.1a2 2 0 0 0 2.7-.7l.2-.4a2 2 0 0 0-.7-2.7l-.2-.1a2 2 0 0 1-1-1.7v-.5a2 2 0 0 1 1-1.7l.2-.1a2 2 0 0 0 .7-2.7l-.2-.4a2 2 0 0 0-2.7-.7l-.2.1a2 2 0 0 1-2 0l-.4-.3a2 2 0 0 1-1-1.7V4a2 2 0 0 0-2-2z";
+        const mkBtn = (cls, title, cx, cy, r, icon, fn) => {
+          const b = svgEl("g", { class: "plLbBtn " + cls, transform: `translate(${f2(cx)} ${f2(cy)})` }), t = svgEl("title"); t.textContent = title;
+          const ic = svgEl("g", { class: "plLbBtnIc", transform: `translate(${f2(-r * .58)} ${f2(-r * .58)}) scale(${f2((r * 1.16) / 24)})` });
+          icon.forEach((d) => ic.append(d));
+          b.append(t, svgEl("circle", { class: "plLbBtnBg", r }), ic);
+          ["pointerdown", "dblclick"].forEach((ev) => b.addEventListener(ev, (e) => e.stopPropagation()));
+          b.addEventListener("click", (e) => { e.stopPropagation(); fn(); });
+          lbl.append(b);
+        };
+        const sr = H * .21, sy = -H / 2 + sr * .2;
+        mkBtn("plLbUn", "Unschedule: it floats here until you set a time", w / 2 - sr * 3.2, sy, sr, [svgEl("path", { d: "M6 12h12" })], () => document.dispatchEvent(new CustomEvent("place-unschedule", { detail: { p } })));
+        mkBtn("plLbDel", "Delete", w / 2 - sr * .4, sy, sr, [svgEl("path", { d: "M6 6l12 12M18 6L6 18" })], () => removePlace(p));
+      }
       g.append(lbl); g._anchor = lbl;
+      placeLabelItems.push({ p, lbl, lead: leadEl, w, H, a: mid });   // the dial's pill layout places it (same columns as event pills)
     }
     // grab the outer rim of the band to move it, the two ends to stretch it (same gestures as an event arc)
     const rim = ro - 0.9, [hx0, hy0] = P(rim, s.a), [hx1, hy1] = P(rim, s.a + sweep);
@@ -406,9 +426,9 @@ export function renderPlaces() {
       const [x0, y0] = P(ri + 0.8, a), [x1, y1] = P(ro - 0.8, a);
       const eg = `ple${i}${kind}`, farEnd = s.inside ? [x0, y0, x1, y1] : [x1, y1, x0, y0];   // gradient runs from the far side of the band (faint) to the rim (bright)
       const lg = svgEl("linearGradient", { id: eg, gradientUnits: "userSpaceOnUse", x1: farEnd[0], y1: farEnd[1], x2: farEnd[2], y2: farEnd[3] });
-      lg.append(svgEl("stop", { offset: 0, "stop-color": p.color, "stop-opacity": .08 }), svgEl("stop", { offset: 1, "stop-color": p.color, "stop-opacity": 1 }));
+      lg.append(svgEl("stop", { offset: 0, "stop-color": pcol(p), "stop-opacity": .08 }), svgEl("stop", { offset: 1, "stop-color": pcol(p), "stop-opacity": 1 }));
       defs.append(lg);
-      g.append(svgEl("line", { class: "placeEdge" + (real ? "" : " cut"), x1: x0, y1: y0, x2: x1, y2: y1, stroke: real ? `url(#${eg})` : p.color }));
+      g.append(svgEl("line", { class: "placeEdge" + (real ? "" : " cut"), x1: x0, y1: y0, x2: x1, y2: y1, stroke: real ? `url(#${eg})` : pcol(p) }));
       if (!real) return;
       const h = svgEl("line", { class: "placeEdgeHit", x1: x0, y1: y0, x2: x1, y2: y1 });
       h.addEventListener("pointerdown", (e) => startGesture(e, p, kind));
@@ -421,6 +441,7 @@ export function renderPlaces() {
   updateChip();
   renderGlows(); updateAgendaPlaces();
   if (!gesture) drawList();
+  if (!layoutFlag.busy) layoutLabels();   // place pills and event pills share one layout: they move for each other
 }
 
 function updateChip() {
@@ -428,7 +449,7 @@ function updateChip() {
   chip.hidden = true; return;   // the "current place" card is gone: the places show on the dial only
   const p = currentPlace(clockNow());
   chip.hidden = !active().length || state.display.placeChip === false || state.display.showPlaces === false;
-  chip.style.setProperty("--pc", p ? p.color : "#5d6472");
+  chip.style.setProperty("--pc", p ? pcol(p) : "#5d6472");
   const txt = chip.querySelector(".pcTxt");
   if (chip.hidden) return;
   if (p) { const m = clockNow(); const left = lenOf(p) - mod(m.getHours() * 60 + m.getMinutes() - p.start); txt.innerHTML = `<b></b><small></small>`; txt.firstChild.textContent = `${p.name}`; txt.lastChild.textContent = `until ${fmt(mod(p.start + lenOf(p)))} · ${left >= 60 ? Math.floor(left / 60) + "h " : ""}${left % 60}m left`; }
@@ -505,6 +526,7 @@ function drawList() {
     const n = listed().length, on = listed().filter((p) => p.enabled !== false).length;
     c.textContent = n ? `${on} of ${n} on${c.closest(".lwin") ? " · double-click a name to rename, a row for settings" : ""}` : "None yet";
   });
+  document.dispatchEvent(new CustomEvent("places-rendered"));
 }
 function drawInto(box) {
   if (!box._built) {
@@ -532,15 +554,18 @@ function drawInto(box) {
   shown.sort(cmp).forEach((p) => items.append(row(p)));
   sec.append(items); gbox.append(sec);
 }
+/** the colour a place is drawn in: its own, or the one mono colour of the header's Place button */
+export const pcol = (p) => (state.display.placeMono ? "#ffb454" : p.color);
+const catColor = (p) => { const c = state.categories.find((x) => x.id === p.cat); return c ? c.color : p.color; };
 /* a place row is an event row: pin, name, time, gear (settings) and × (delete); double-click the name to rename, the row for settings */
 function row(p) {
   const on = p.enabled !== false, ok = editable(p);
-  const r = el("div", "lrow plRow" + (on ? "" : " off") + (ok ? "" : " ro") + (p.tpl && !applies(p) ? " idle" : ""));
-  r.dataset.id = p.id; r.style.setProperty("--c", p.color); r.style.setProperty("--pc", p.color);
+  const r = el("div", "lrow plRow" + (on ? "" : " off") + (ok ? "" : " ro") + (p.tpl && !applies(p) ? " idle" : "") + (p.tpl ? " isHabit" : ""));
+  r.dataset.id = p.id; r.style.setProperty("--c", catColor(p)); r.style.setProperty("--pc", pcol(p));
   r.innerHTML = `<i class="plIco"></i><span class="rowLabel"><span class="category"></span><button type="button" class="eventName"></button></span><span class="t"></span><span class="eventRowActions"><button type="button" class="eventAction" data-pl-settings>${GEAR_ICON}</button><button type="button" class="eventAction deleteEventAction" data-pl-delete>×</button></span>`;
   const nm = r.querySelector(".eventName"), g = r.querySelector("[data-pl-settings]"), x = r.querySelector("[data-pl-delete]");
   r.querySelector(".category").textContent = p.tpl && tplName(p.tpl) ? tplName(p.tpl) : p.date ? "this day" : "";
-  nm.textContent = `${p.name}`; nm.setAttribute("aria-label", `${p.name}, press Enter to rename`); nm.title = "Double-click to rename, or press Enter";
+  paintName(nm, p.name); nm.setAttribute("aria-label", `${p.name}, press Enter to rename`); nm.title = "Double-click to rename, or press Enter";
   r.querySelector(".t").textContent = `${fmt(p.start)} – ${fmt(p.end)}`; r.querySelector(".t").title = dur(p);
   g.setAttribute("aria-label", `Edit settings for ${p.name}`); x.setAttribute("aria-label", `Delete ${p.name}`);
   if (!ok) { r.title = "Belongs to another mode: switch mode to edit it"; g.disabled = x.disabled = true; return r; }
@@ -559,6 +584,42 @@ function row(p) {
   r.ondblclick = (e) => { if (!e.target.closest(".eventName, .plRen, .eventAction")) openPlaceSettings(p, g); };
   return r;
 }
+/** double-click a place pill: the pill turns into prefix + name boxes with the gear inside it, like editing an event pill.
+    Enter / click away saves, Escape cancels, the gear saves and opens the settings. */
+let editPill = null;
+function editPlacePill(p, lbl) {
+  if (!editable(p)) { toast("Belongs to another mode: switch mode to edit it"); return; }
+  if (editPill) editPill.finish(true);
+  const bg = lbl.querySelector(".plLbBg"); if (!bg) return;
+  const r = bg.getBoundingClientRect(), tm = lbl.querySelector(".plLbTime"), ap = lbl.querySelector(".plLbApTxt");
+  const pill = document.createElement("div"); pill.className = "plEditPill"; pill.style.setProperty("--c", pcol(p));
+  pill.style.height = Math.round(r.height) + "px";
+  pill.innerHTML = '<svg class="pepPin" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6.5-5.7-6.5-11a6.5 6.5 0 0 1 13 0c0 5.3-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg>';
+  const rr = renameRow(p.name, 60, "plInlineRen"); pill.append(rr.row);
+  const t = document.createElement("span"); t.className = "pepTime"; t.textContent = tm ? tm.textContent : "";
+  const c = document.createElement("span"); c.className = "pepAp"; c.textContent = ap ? ap.textContent : "";
+  const g = document.createElement("button"); g.type = "button"; g.className = "renGear pepGear"; g.innerHTML = GEAR_ICON; g.title = "Place settings"; g.setAttribute("aria-label", `Edit settings for ${p.name || "place"}`);
+  pill.append(t, c, g);
+  document.body.append(pill);
+  lbl.style.opacity = "0"; lbl.style.pointerEvents = "none";
+  const fit = () => { const w = pill.offsetWidth; pill.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left)) + "px"; pill.style.top = Math.max(8, Math.min(innerHeight - pill.offsetHeight - 8, r.top)) + "px"; };
+  autoGrow(rr, { onGrow: fit }); fit(); rr.nm.focus(); rr.nm.select();
+  let fin = false;
+  const finish = (ok) => {
+    if (fin) return; fin = true; editPill = null;
+    const v = rr.value(); pill.remove(); lbl.style.opacity = ""; lbl.style.pointerEvents = "";
+    if (ok && v && v !== p.name) { p.name = v; commit(); }
+  };
+  editPill = { finish };
+  rr.row.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Enter") { e.preventDefault(); finish(true); } else if (e.key === "Escape") { e.preventDefault(); finish(false); } });
+  rr.row.addEventListener("focusout", (e) => { if (!rr.inRow(e) && e.relatedTarget !== g) finish(true); });
+  const keep = (e) => e.preventDefault();   // pressing the gear must not close the editor first
+  g.addEventListener("pointerdown", keep); g.addEventListener("mousedown", keep);
+  g.addEventListener("blur", (e) => { if (!rr.row.contains(e.relatedTarget)) finish(true); });
+  g.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Escape") { e.preventDefault(); finish(false); } });
+  g.addEventListener("click", (e) => { e.stopPropagation(); finish(true); setTimeout(() => { const it = placeLabelItems.find((x) => x.p === p && x.lbl.isConnected); openPlaceSettings(p, it ? it.lbl : document.body); }, 0); });
+  pill.addEventListener("pointerdown", (e) => e.stopPropagation());
+}
 function removePlace(p) {
   const i = places().indexOf(p); if (i < 0) return;
   if (eventSettingsId === p.id) closeEventSettings();
@@ -572,16 +633,19 @@ function openPlaceSettings(p, anchor) {
   setEventSettingsId(p.id); setEventSettingsReturnFocus(anchor || document.activeElement);
   eventSettingsTitle.textContent = `${p.name || "Place"} settings`;
   eventSettingsBody.textContent = ""; eventSettingsBody.append(placeForm(p));
-  document.getElementById("eventSettingsDelete").textContent = "Delete place";
+  document.getElementById("eventSettingsDelete").textContent = "Delete place"; document.getElementById("eventSettingsDelete").hidden = false;
   eventSettings.hidden = false; placeEventSettings(anchor);
   const n = eventSettingsBody.querySelector("[data-f=name]"); if (n) n.focus();
 }
 function placeForm(p) {
   const f = el("div", "evForm");
-  f.innerHTML = `<label class="evField"><span>Name</span><input type="text" class="txt" data-f="name" maxlength="24" autocomplete="off" aria-label="Place name" /></label>
-    <div class="evGrid"><label class="evField eventTime"><span>From</span><div class="t12" data-f="from" aria-label="From"></div></label><label class="evField eventDuration"><span>Minutes</span><input type="number" min="5" max="1440" step="5" data-f="len" aria-label="Duration in minutes" /></label></div>
+  f.innerHTML = `<label class="evField"><span>Name</span>${pfxRowHTML({ max: 60, placeholder: "Place name", aria: "Place name", preAttrs: 'data-f="pre"', nmAttrs: 'data-f="name"' })}</label>
+    <div class="evGrid"><label class="evField eventTime"><span>Time</span><div class="t12" data-f="from" aria-label="From"></div></label><label class="evField eventDuration"><span>Minutes</span><input type="number" min="5" max="1440" step="5" data-f="len" aria-label="Duration in minutes" /></label></div>
     <div class="evPresets" role="group" aria-label="Length"></div>
+    <div class="qCats" data-catpicker role="group" aria-label="Category"></div>
+    <div class="evPri" role="group" aria-label="Priority"><span>Priority</span><button type="button" class="evPriBtn u" data-pri="urg" aria-pressed="false">Urgent</button><button type="button" class="evPriBtn i" data-pri="imp" aria-pressed="false">Important</button></div>
     <div class="plSw" role="radiogroup" aria-label="Colour"></div>
+    ${editingTpl ? POOL_FIELD : ""}
     <label class="row inCard plShowRow"><span><b>Show on the clock</b><small>Switch off to hide this place everywhere</small></span><span class="plSwHost"></span></label>
     <div class="evFormFoot"><button type="button" class="btn" data-a="dup">Duplicate</button></div>`;
   const q = (s) => f.querySelector(s), nameEl = q("[data-f=name]"), fromEl = q("[data-f=from]"), lenEl = q("[data-f=len]");
@@ -590,21 +654,35 @@ function placeForm(p) {
     fromEl.value = hhmm(p.start); if (document.activeElement !== lenEl) lenEl.value = lenOf(p);
     q(".evPresets").querySelectorAll(".qc").forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset.v) === lenOf(p))));
     q(".plSw").querySelectorAll(".plDot").forEach((b) => b.classList.toggle("on", b.dataset.c === p.color));
+    q(".evPri").querySelectorAll(".evPriBtn").forEach((b) => b.setAttribute("aria-pressed", String(!!p[b.dataset.pri])));
   };
+  q(".evPri").addEventListener("click", (e) => { const b = e.target.closest(".evPriBtn"); if (!b) return; p[b.dataset.pri] = !p[b.dataset.pri]; commit(); paint(); });
   const apply = (s, l) => { const hit = clash(p, s, l); if (hit) { toast(`That overlaps ${hit.name}: pick a free time`, "error"); paint(); return false; } p.start = mod(s); p.end = mod(s + l); commit(); paint(); return true; };
-  nameEl.value = p.name;
-  nameEl.addEventListener("input", () => { p.name = nameEl.value.trim().slice(0, 24) || "Place"; eventSettingsTitle.textContent = `${p.name} settings`; commit(); });
+  mountCatPicker(q("[data-catpicker]"), { get: () => p.cat || "", set: (id) => { p.cat = id; commit(); paint(); } });
+  { const sp = splitPrefix(p.name); q("[data-f=pre]").value = sp.pre; nameEl.value = sp.rest; }
+  const nameIn = () => { const v = nameEl.value.trim(); if (!v) return; p.name = joinPrefix(q("[data-f=pre]").value, v).slice(0, 60); eventSettingsTitle.textContent = `${p.name} settings`; commit(); };
+  nameEl.addEventListener("input", nameIn); q("[data-f=pre]").addEventListener("input", nameIn);
   fromEl.addEventListener("change", () => apply(parse(fromEl.value), lenOf(p)));
   lenEl.addEventListener("change", () => { const v = Math.round(Number(lenEl.value)); if (v >= 1 && v <= 1440) apply(p.start, v); else paint(); });
-  [["30m", 30], ["1h", 60], ["2h", 120], ["4h", 240], ["8h", 480]].forEach(([t, v]) => { const b = el("button", "qc"); b.type = "button"; b.textContent = t; b.dataset.v = String(v); b.onclick = () => apply(p.start, v); q(".evPresets").append(b); });
+  [["15m", 15], ["30m", 30], ["1h", 60], ["2h", 120], ["4h", 240]].forEach(([t, v]) => { const b = el("button", "qc"); b.type = "button"; b.textContent = t; b.dataset.v = String(v); b.onclick = () => apply(p.start, v); q(".evPresets").append(b); });
   PLACE_COLORS.forEach((c) => { const b = el("button", "plDot"); b.type = "button"; b.style.background = c; b.dataset.c = c; b.setAttribute("aria-label", c); b.onclick = () => { p.color = c; commit(); paint(); }; q(".plSw").append(b); });
   { const ci = el("input", "plDotCustom"); ci.type = "color"; ci.value = p.color; ci.title = "Custom colour"; ci.setAttribute("aria-label", "Custom colour"); ci.onchange = () => { p.color = ci.value; commit(); paint(); }; q(".plSw").append(ci); }
+  { const pe = q("[data-f=pool]"), pm = q("[data-f=poolMin]"); if (pe) { const pl0 = poolOf(p); pe.value = pl0 ? pl0.times : ""; pm.value = pl0 ? pl0.minutes : lenOf(p); const go = () => { applyPool(p, pe.value, pm.value); commit(); }; pe.addEventListener("change", go); pm.addEventListener("change", () => { if (poolOf(p)) go(); }); } }
   q(".plSwHost").append(sw(p.enabled !== false, `Show ${p.name}`, (v) => { p.enabled = v; commit(); }));
   q("[data-a=dup]").onclick = () => { const s = freeSlot(p.tpl || "", lenOf(p), p.date || ""); if (!s) { toast("No free time left for another place"); return; } const c = { ...p, id: uid(), name: (p.name + " 2").slice(0, 24), start: s.start, end: mod(s.start + s.len) }; places().push(c); commit(); openPlaceSettings(c, eventSettingsReturnFocus); };
   paint();
   return f;
 }
 
+/* weekly pool of a place (Design only): "N sessions a week". A place with a pool is one session of it; the pool waits in Unscheduled until every session is placed. */
+const poolOf = (p) => (state.placePools || []).find((q) => q.id === p.quota);
+const POOL_FIELD = '<div class="evPoolF"><div class="evPoolHead"><span>Weekly pool</span><small>sessions per week, blank = off</small></div><div class="evGrid"><label class="evField"><span>Sessions per week</span><input type="number" min="1" max="7" step="1" inputmode="numeric" placeholder="Off" data-f="pool" aria-label="Sessions per week" /></label><label class="evField"><span>Minutes per session</span><input type="number" min="5" max="1440" step="5" inputmode="numeric" data-f="poolMin" aria-label="Minutes per session" /></label></div></div>';
+function applyPool(p, raw, rawMin) {
+  const n = Math.round(Number(raw)), q = poolOf(p), mn = Math.round(Number(rawMin)), mins = mn >= 5 && mn <= 1440 ? mn : 0;
+  if (!(n >= 1 && n <= 7)) { if (q) { p.quota = ""; delete p.quota; if (!places().some((x) => x.quota === q.id)) state.placePools = state.placePools.filter((x) => x !== q); } return; }
+  if (q) { q.times = n; if (mins) q.minutes = mins; }
+  else { const nq = { id: uid(), name: p.name, color: p.color, cat: p.cat || "", urg: !!p.urg, imp: !!p.imp, times: n, minutes: mins || lenOf(p), pos: null }; (state.placePools || (state.placePools = [])).push(nq); p.quota = nq.id; }
+}
 const OTHER_WINS = ["#lwin", "#twin", "#wwin"];
 export function closePlacesWin(quiet) { if (!pop || pop.hidden) return; pop.hidden = true; const b = document.getElementById("placeBtn"); if (b) b.setAttribute("aria-expanded", "false"); if (quiet !== true) { const g = document.getElementById("gear"); if (g) g.focus(); } }
 function togglePop(force) {
@@ -641,31 +719,31 @@ export function init() {
     } else f = freeSlot(tpl, 240, date);
     if (!f) { toast("The day is full: shorten a place to add another"); return; }
     const used = new Set(list.filter((q) => (q.tpl || "") === tpl && (q.date || "") === date).map((q) => q.color));
-    const m = { name: "", start: f.start, len: f.len, color: edit ? edit.color : PLACE_COLORS.find((c) => !used.has(c)) || PLACE_COLORS[list.length % PLACE_COLORS.length] };
+    const m = { name: "", start: f.start, len: f.len, cat: edit ? edit.cat || "" : "", urg: edit ? !!edit.urg : false, imp: edit ? !!edit.imp : false, color: edit ? edit.color : PLACE_COLORS.find((c) => !used.has(c)) || PLACE_COLORS[list.length % PLACE_COLORS.length] };
     if (!pq) {
       pq = el("div", "quick placeQuick"); pq.hidden = true; pq.setAttribute("role", "dialog"); pq.setAttribute("aria-label", "New place"); document.body.append(pq);
       closeOnEscape(pq, closePq); closeOnOutside(pq, closePq, { keep: [".addChip, #agAdd, .addModeSeg"] });
     }
     const q0 = (x2) => pq.querySelector(x2);
     pq.innerHTML = `<div class="evForm">
-      <label class="evField"><span>Name</span><input type="text" class="txt" data-f="name" maxlength="24" placeholder="Place name" autocomplete="off" aria-label="Place name" /></label>
-      <div class="qCats plRecent" role="group" aria-label="Recent places"></div>
-      <div class="evGrid"><label class="evField eventTime"><span>From</span><div class="t12" data-f="from" aria-label="From"></div></label><label class="evField eventDuration"><span>Minutes</span><input type="number" min="5" max="1440" step="5" data-f="len" aria-label="Duration in minutes" /></label></div>
+      <label class="evField"><span>Name</span>${pfxRowHTML({ max: 60, placeholder: "Place name", aria: "Place name", nmAttrs: 'data-f="name"' })}</label>
+      <div class="evGrid"><label class="evField eventTime"><span>Time</span><div class="t12" data-f="from" aria-label="Place time"></div></label><label class="evField eventDuration"><span>Minutes</span><input type="number" min="5" max="1440" step="5" data-f="len" aria-label="Duration in minutes" /></label></div>
       <div class="evPresets" role="group" aria-label="Length"></div>
-      <div class="plSw" role="radiogroup" aria-label="Colour"></div></div>
+      <div class="qCats" data-catpicker role="group" aria-label="Category"></div>
+      ${editingTpl ? POOL_FIELD : ""}
+      </div>
       <div class="qAct"><span class="evHint">Enter to add</span><button type="button" class="btn" data-a="cancel">Cancel</button><button type="button" class="btn pri" data-a="add">Add</button></div>`;
+    { const pe0 = pq.querySelector("[data-f=pool]"); if (pe0) { const pl0 = edit && poolOf(edit), pm0 = pq.querySelector("[data-f=poolMin]"); if (pl0) { pe0.value = pl0.times; pm0.value = pl0.minutes; } else pm0.value = m.len; } }
     if (edit) { pq.setAttribute("aria-label", "Edit place"); q0(".evHint").textContent = "Enter to save"; q0("[data-a=add]").textContent = "Save"; const del = el("button", "btn", "Delete"); del.type = "button"; del.dataset.a = "del"; q0("[data-a=cancel]").before(del); }
-    const q = (x2) => pq.querySelector(x2), fromEl = q('[data-f=from]'), lenEl = q('[data-f=len]'), nameEl = q("[data-f=name]");
+    const q = (x2) => pq.querySelector(x2), fromEl = q('[data-f=from]'), lenEl = q('[data-f=len]'), nameEl = q("[data-f=name]"), preEl = q(".pfxIn");
+    startPrefix(preEl, nameEl);
     initT12(fromEl);
     const paint = () => {
       fromEl.value = hhmm(m.start); if (document.activeElement !== lenEl) lenEl.value = m.len;
       q(".evPresets").querySelectorAll(".qc").forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset.v) === m.len)));
-      q(".plSw").querySelectorAll(".plDot").forEach((b) => b.classList.toggle("on", b.dataset.c === m.color));
     };
+    mountCatPicker(q("[data-catpicker]"), { get: () => m.cat, set: (id) => { m.cat = id; }, done: () => nameEl.focus() });
     [["30m", 30], ["1h", 60], ["2h", 120], ["4h", 240], ["8h", 480]].forEach(([t, v]) => { const b = el("button", "qc"); b.type = "button"; b.textContent = t; b.dataset.v = String(v); b.onclick = () => { m.len = v; paint(); }; q(".evPresets").append(b); });
-    PLACE_COLORS.forEach((c) => { const b = el("button", "plDot"); b.type = "button"; b.style.background = c; b.dataset.c = c; b.setAttribute("aria-label", c); b.onclick = () => { m.color = c; paint(); }; q(".plSw").append(b); });
-    const seen = new Set(); placeChoices().slice(0, 6).forEach((c) => { const k = c.name.toLowerCase(); if (seen.has(k)) return; seen.add(k); const b = el("button", "qc"); b.type = "button"; b.textContent = c.name; b.style.setProperty("--c", c.color); b.onclick = () => { nameEl.value = c.name; m.color = c.color; paint(); }; q(".plRecent").append(b); });
-    if (!seen.size) q(".plRecent").hidden = true;
     fromEl.addEventListener("change", () => { m.start = parse(fromEl.value); paint(); });
     lenEl.addEventListener("input", () => { const v = Math.round(Number(lenEl.value)); if (v >= 1 && v <= 1440) { m.len = v; paint(); } });
     lenEl.addEventListener("change", () => { lenEl.value = m.len; });
@@ -673,15 +751,21 @@ export function init() {
       m.start = parse(fromEl.value);
       const hit = clash({ id: edit ? edit.id : "_", tpl, date, enabled: true }, m.start, m.len);
       if (hit) { toast(`That overlaps ${hit.name}: pick a free time`, "error"); return; }
-      const name = nameEl.value.trim().slice(0, 24) || (edit ? edit.name : [ "Home", "Office", "Gym", "Commute", "Cafe", "School" ][list.length % 6]);
-      if (edit) { edit.name = name; edit.color = m.color; edit.start = m.start; edit.end = mod(m.start + m.len); closePq(); commit(); return; }
-      list.push({ id: uid(), name, icon: "", color: m.color, enabled: true, tpl, date, start: m.start, end: mod(m.start + m.len) });
+      const name = fullName(preEl, nameEl, 60) || (edit ? edit.name : [ "Home", "Office", "Gym", "Commute", "Cafe", "School" ][list.length % 6]);
+      rememberPrefix(preEl);
+      const poolN = Math.round(Number((pq.querySelector("[data-f=pool]") || {}).value)), poolMin = () => { const v = Math.round(Number((pq.querySelector("[data-f=poolMin]") || {}).value)); return v >= 5 && v <= 1440 ? v : m.len; };
+      if (!edit && editingTpl && poolN >= 1 && poolN <= 7) {   // a weekly pool: waits in Unscheduled until its sessions are placed
+        (state.placePools || (state.placePools = [])).push({ id: uid(), name, color: m.color, cat: m.cat || "", urg: m.urg, imp: m.imp, times: poolN, minutes: poolMin(), pos: null });
+        closePq(); commit(); toast(`${name}: ${poolN} sessions a week. Drag it from Unscheduled onto the clock.`); return;
+      }
+      if (edit) { edit.name = name; edit.color = m.color; edit.cat = m.cat || ""; edit.urg = m.urg; edit.imp = m.imp; edit.start = m.start; edit.end = mod(m.start + m.len); if (editingTpl) applyPool(edit, (pq.querySelector("[data-f=pool]") || {}).value, (pq.querySelector("[data-f=poolMin]") || {}).value); closePq(); commit(); return; }
+      list.push({ id: uid(), name, icon: "", color: m.color, cat: m.cat || "", urg: m.urg, imp: m.imp, enabled: true, tpl, date, start: m.start, end: mod(m.start + m.len) });
       if (state.display.showPlaces === false) { state.display.showPlaces = true; refreshUI(); }
       closePq(); commit();
     };
     q('[data-a=add]').onclick = commitQ; q('[data-a=cancel]').onclick = closePq;
     pq.onkeydown = (e) => { if (e.key === "Enter" && !e.target.closest("button, select")) { e.preventDefault(); commitQ(); } };
-    if (edit) { nameEl.value = edit.name; q("[data-a=del]").onclick = () => { state.places = places().filter((x) => x.id !== edit.id); if (openId === edit.id) openId = null; closePq(); commit(); }; }
+    if (edit) { const sp = splitPrefix(edit.name); preEl.value = sp.pre; nameEl.value = sp.rest; q("[data-a=del]").onclick = () => { state.places = places().filter((x) => x.id !== edit.id); if (openId === edit.id) openId = null; closePq(); commit(); }; }
     paint(); pq.hidden = false;
     const cr = document.getElementById("clock") ? document.getElementById("clock").getBoundingClientRect() : null;
     const px = typeof x === "number" ? x : cr ? cr.right - 40 : innerWidth / 2, py = typeof y === "number" ? y : cr ? cr.top + cr.height / 2 : innerHeight / 2;
@@ -704,3 +788,9 @@ export function init() {
   setInterval(updateChip, 1500);   // also follows the clock while a template is time-travelled
   renderPlaces();
 }
+
+/** the pieces the Places sidebar reuses (scheduled list rows, gear, delete, free-slot search, overlap check) */
+export const placeApi = {
+  listed, editable, applies, places, lenOf, fmt, dur, freeSlot, clash, commit, removePlace, openPlaceSettings, mod, uid, addPlace: (...a) => addPlaceFn && addPlaceFn(...a),
+  ctx: () => ({ tpl: editingTpl || "", date: editingTpl ? "" : dayKey(clockNow()) }),
+};

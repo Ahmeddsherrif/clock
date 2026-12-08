@@ -1,0 +1,6 @@
+.usHead .usBulk { flex: 1 1 0; min-width: 0; height: 38px; padding: 0 8px; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin: 0; }
+.usHead .usAdd { margin-left: 0; flex: none; }
+#agendaBody > #schedCard > .schedHead,
+#placeSide > #plSchedCard > .schedHead { gap: 8px; }
+#agendaBody > #schedCard > .schedHead,
+#placeSide > #plSchedCard > .schedHead { grid-column: 1 / -1; justify-self: stretch; margin: 10px; }

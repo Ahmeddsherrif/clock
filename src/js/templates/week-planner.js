@@ -16,13 +16,13 @@ import { state } from "../store/data.js";
 
 /* week plans: which template each weekday of a week uses */
 export function renderWeekPlans() {
-  const tplOpts = [["", "No template"], ...state.templates.map((t) => [t.id, t.name])];
+  const tplOpts = [["", "No day"], ...state.templates.map((t) => [t.id, t.name])];
   fillSelect(wkDefault, [["", "None"], ...state.weekPlans.map((w) => [w.id, w.name])], state.plan.defaultWeek);
   if (wkListEl.querySelector("input:focus,select:focus")) return;
   wkListEl.textContent = "";
   state.weekPlans.forEach((w) => {
     const box = mkEl("div", "tplRow wkRow");
-    const name = mkEl("input", "txt"); name.type = "text"; name.value = w.name; name.maxLength = 40; name.setAttribute("aria-label", "Week plan name");
+    const name = mkEl("input", "txt"); name.type = "text"; name.value = w.name; name.maxLength = 40; name.setAttribute("aria-label", "Week name");
     name.addEventListener("change", () => { w.name = name.value.trim() || "Week"; save(); renderTemplates(); });
     box.appendChild(name);
     const grid = mkEl("div", "wkGrid");
@@ -44,10 +44,10 @@ export function renderWeekPlans() {
     box.appendChild(acts);
     wkListEl.appendChild(box);
   });
-  if (!state.weekPlans.length) wkListEl.appendChild(mkEl("p", "twEmpty", "No week plans yet. Name one below and press Create."));
+  if (!state.weekPlans.length) wkListEl.appendChild(mkEl("p", "twEmpty", "No weeks yet. Name one below and press Create."));
 }
 export function newWeekPlan() {
-  if (state.weekPlans.length >= 12) return toast("12 week plans is the max");
+  if (state.weekPlans.length >= 12) return toast("12 weeks is the max");
   const w = { id: uid(), name: wkNewName.value.trim().slice(0, 40) || `Week ${state.weekPlans.length + 1}`, days: ["", "", "", "", "", "", ""] };
   state.weekPlans.push(w);
   if (!state.plan.defaultWeek) state.plan.defaultWeek = w.id;
@@ -56,7 +56,7 @@ export function newWeekPlan() {
 }
 function copyWeekPlan(id) {
   const src = state.weekPlans.find((w) => w.id === id);
-  if (!src || state.weekPlans.length >= 12) return src ? toast("12 week plans is the max") : null;
+  if (!src || state.weekPlans.length >= 12) return src ? toast("12 weeks is the max") : null;
   state.weekPlans.push({ id: uid(), name: `${src.name} copy`.slice(0, 40), days: src.days.slice() });
   planChanged();
 }
@@ -72,7 +72,7 @@ function deleteWeekPlan(id) {
 export function renderPlanner() {
   if (plannerEl.querySelector("select:focus")) return;
   plannerEl.textContent = "";
-  if (!state.templates.length) { plannerEl.appendChild(mkEl("p", "twEmpty", "Create a template first (Settings > Templates), then plan your weeks here.")); return; }
+  if (!state.templates.length) { plannerEl.appendChild(mkEl("p", "twEmpty", "Create a day first (Settings > Days), then plan your weeks here.")); return; }
   const today = new Date(), first = dateFromKey(weekStartKey(today));
   const fmtD = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" });
   for (let i = 0; i < 6; i++) {
@@ -86,14 +86,14 @@ export function renderPlanner() {
     const sum = mkEl("summary"); sum.append(mkEl("b", "", title), mkEl("small", "", ` ${fmtD.format(start)} – ${fmtD.format(end)} · ${eff ? wkName(eff) : "no plan"}`));
     det.appendChild(sum);
     const body = mkEl("div", "plBody");
-    const wsel = mkEl("select"); wsel.setAttribute("aria-label", `Week plan for ${title}`);
+    const wsel = mkEl("select"); wsel.setAttribute("aria-label", `Week for ${title}`);
     fillSelect(wsel, [["", `Default (${wkName(state.plan.defaultWeek) || "none"})`], ["none", "None this week"], ...state.weekPlans.map((w) => [w.id, w.name])], assigned);
     wsel.addEventListener("change", () => { if (wsel.value) state.plan.weeks[wkey] = wsel.value; else delete state.plan.weeks[wkey]; plannerOpen.add(wkey); planChanged(); });
     const wrow = mkEl("label", "wkDay"); wrow.append(mkEl("span", "", "Plan"), wsel); body.appendChild(wrow);
     WEEK_ORDER.forEach((wd) => {
       const d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + ((wd - WEEK_START + 7) % 7)), k = dayKey(d);
       const lab = mkEl("label", "wkDay"); lab.appendChild(mkEl("span", "", `${DAY_SHORT[wd]} ${d.getDate()}`));
-      const sel = mkEl("select"); sel.setAttribute("aria-label", `Template for ${DAY_SHORT[wd]} ${fmtD.format(d)}`);
+      const sel = mkEl("select"); sel.setAttribute("aria-label", `Day for ${DAY_SHORT[wd]} ${fmtD.format(d)}`);
       const a = tplForDate(d, true);
       fillSelect(sel, [["", `Follow plan${a ? ` (${tplName(a)})` : ""}`], ["none", "Blank day"], ...state.templates.map((t) => [t.id, t.name])], state.plan.dates[k] || "");
       sel.disabled = k < dayKey(today);

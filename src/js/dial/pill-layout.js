@@ -1,7 +1,7 @@
 import { toMin, fmt12 } from "../domain/time.js";
 import { eventTimeText } from "../domain/events.js";
 import { $ } from "../core/constants.js";
-import { labelNodes, clockEl } from "./face.js";
+import { labelNodes, clockEl, placeLabelItems, layoutFlag, f2 } from "./face.js";
 import { dialAngle } from "./angles.js";
 import { renderGeom } from "./arc-geometry.js";
 import { relaneLive, pastRim } from "./lanes.js";
@@ -32,11 +32,15 @@ function groupAlarms(list) {
 }
 
 export function placePills() {
+  layoutFlag.busy = true;
+  try { placePillsInner(); } finally { layoutFlag.busy = false; }
+}
+function placePillsInner() {
   const shown = labelNodes.filter((n) => !n.pill.hidden);
   document.body.classList.toggle("hasPills", shown.length > 0 && !state.simpleView && state.showLabels);
   morePill.hidden = true; morePill.removeAttribute("title");
   const W = clockEl.clientWidth;
-  if (!W || !labelNodes.length) return;
+  if (!W || (!labelNodes.length && !placeLabelItems.length)) return;
 
   relaneLive();
   applyHitW();
@@ -60,9 +64,12 @@ export function placePills() {
     n.pill.title = `${l.name || "Event"} ${eventTimeText(l)}. Drag it round the clock to change the time. Double-click the name to rename, or anywhere else for settings.`;
     return { n, a };
   }).filter(({ n }) => !n.pill.hidden && !n.pill.querySelector(".renRow, .ren")).sort((p, q) => p.a - q.a || p.n.lane - q.n.lane);
-  if (!all.length || !document.body.classList.contains("hasPills")) return;
-  all = groupAlarms(all);
-  const items = all;
+  all = document.body.classList.contains("hasPills") ? groupAlarms(all) : [];
+  // place pills join the event pills: one set of columns, so each moves for the others
+  const U = 100 / W;   // pixels to dial units
+  const placeItems = placeLabelItems.filter((x) => x.lbl.isConnected).map((x) => { x.lbl.style.display = x.lead.style.display = ""; return { n: { pl: x }, pl: x, a: x.a, h: x.H / U, w: x.w / U }; });
+  const items = all.concat(placeItems).sort((p, q) => p.a - q.a || (p.n.lane || 0) - (q.n.lane || 0));
+  if (!items.length) return;
 
   const rc = clockEl.getBoundingClientRect(), vb = pillBounds();
   // everything below is in pixels relative to the clock's top-left corner
@@ -73,7 +80,7 @@ export function placePills() {
   const room = Math.min(mid - clear - b.left, b.right - mid - clear);
   const gap = 16;   // breathing room between neighbouring pills
   // lines: 0 shows whole names; a number is the last resort when even small pills cannot all fit
-  const style = (cls, maxW, lines = 0, list = items) => list.forEach((item) => {
+  const style = (cls, maxW, lines = 0, list = items.filter((i) => !i.pl)) => list.forEach((item) => {
     const pill = item.n.pill, name = $("span", pill);
     pill.classList.remove("stack", "compact", "multi", "clamp", "oneline");
     if (cls) pill.classList.add(...cls.split(" "));
@@ -121,7 +128,7 @@ export function placePills() {
       style(cls, Math.min(room1, maxW), lines);
       right = items.filter((p) => p.a < 180);                  // top to bottom
       left = items.filter((p) => p.a >= 180).reverse();        // top to bottom
-      const widest = Math.max(0, ...items.map((p) => p.n.pill.offsetWidth));
+      const widest = Math.max(0, ...items.map((p) => (p.pl ? p.w : p.n.pill.offsetWidth)));
       const underCorner = vb.corner && mid - clear - widest < vb.corner.right - rc.left + gap;
       leftTop = underCorner ? Math.max(b.top, vb.corner.bottom - rc.top + gap) : b.top;
       // a full column hands pills nearest 12 or 6 o'clock to the other side
@@ -139,7 +146,7 @@ export function placePills() {
     const hidden = [];
     [[right, 1], [left, -1]].forEach(([column, side]) => {
       const columnTop = column === left ? leftTop : b.top;
-      while (column.length && used(column) > height(column)) { const gone = column.pop(); gone.n.pill.style.visibility = "hidden"; hidden.push(gone.n); }
+      while (column.length && used(column) > height(column)) { const gone = column.pop(); if (gone.pl) { gone.pl.lbl.style.display = gone.pl.lead.style.display = "none"; continue; } gone.n.pill.style.visibility = "hidden"; hidden.push(gone.n); }
       // each pill sits as near its time as the column allows, so it follows its arc when the time changes;
       // (on the left side the dial runs upwards, so there the later events are higher: each pill stays beside its own arc)
       const tops = column.map(({ a, h }) => mid - clear * Math.cos((a * Math.PI) / 180) - h / 2);
@@ -147,13 +154,19 @@ export function placePills() {
       for (let i = tops.length - 1; i >= 0; i--) {
         tops[i] = Math.min(tops[i], (i < tops.length - 1 ? tops[i + 1] - gap : b.bottom) - column[i].h);
       }
-      column.forEach(({ n, a, h }, i) => {
-        const top = tops[i];
+      column.forEach((item, i) => {
+        const { n, h } = item, top = tops[i];
         const dy = Math.max(0, top - mid, mid - top - h);             // vertical distance from the center
         const dx = Math.max(12, Math.sqrt(Math.max(0, clear * clear - dy * dy)));
+        const edge = side > 0 ? mid + dx : mid - dx;
+        if (item.pl) {   // a place pill: moved into its slot, its line runs from the band to the pill's edge
+          const x = side > 0 ? edge : edge - item.w;
+          item.pl.lbl.setAttribute("transform", `translate(${f2((x + item.w / 2) * U)} ${f2((top + h / 2) * U)})`);
+          item.pl.lead.setAttribute("x2", f2(edge * U)); item.pl.lead.setAttribute("y2", f2((top + h / 2) * U));
+          return;
+        }
         const x = side > 0 ? mid + dx : mid - dx - n.pill.offsetWidth;
         place(n, x, top);
-        const edge = side > 0 ? mid + dx : mid - dx;
         n.lead = { px: (edge / W) * 100, py: ((top + h / 2) / W) * 100 };
         n.conn.style.display = n.node.style.display = "";
         drawLead(n);

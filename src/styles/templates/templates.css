@@ -5,11 +5,6 @@
 .tplRow .btn.danger { background: #b3261e; border-color: #b3261e; color: #fff; }
 .tplNew { display: flex; gap: 8px; margin: 8px 0 14px; }
 .tplNew .txt { flex: 1; min-width: 0; }
-.tplQuickRow { display: flex; align-items: center; }
-.tplQuickRow span { color: var(--muted); font-size: 12px; }
-.tplQuickRow select, .tplQuickRow .dd { flex: 1; min-width: 0; }
-.tplQuickRow .btn { padding: 5px 10px; font-size: 12px; }
-.tplHint { flex-basis: 100%; color: var(--muted); font-size: 11.5px; line-height: 1.35; }
 .tplH { margin: 16px 0 4px; font-weight: 700; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .tplActs .btn.danger { background: #b3261e; border-color: #b3261e; color: #fff; }
 .wkRow { grid-template-columns: 1fr; }
@@ -75,88 +70,8 @@
 .tplRow .tplSwatch { margin: 4px 0; }
 .wwDay .wwName i { color: var(--tc, var(--accent)); background: color-mix(in srgb, var(--tc, var(--accent)) 18%, transparent); }
 .wwDay.on::before { background: var(--tc, var(--accent)); }
-
-/* ===== Day / template quick row (the + button keeps its place; only the card itself changes) ===== */
-.agCard.schedCard > .tplQuickRow {
-  flex-wrap: wrap; align-items: center; gap: 8px 8px; padding: 10px 12px; box-sizing: border-box;
-  border-radius: 16px; border: 1px solid rgba(255,255,255,.08);
-  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 10%, transparent), rgba(255,255,255,.02) 70%), #12151b;
-  box-shadow: 0 6px 18px -10px rgba(0,0,0,.7), inset 0 1px 0 rgba(255,255,255,.04);
-  overflow: visible;
-}
-.agCard.schedCard > .tplQuickRow > span {
-  flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 4px 9px; border-radius: 999px;
-  font-size: 10.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase;
-  color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, transparent);
-}
-.agCard.schedCard > .tplQuickRow .dd, .agCard.schedCard > .tplQuickRow select { flex: 1 1 120px; min-width: 0; }
-.agCard.schedCard > .tplQuickRow .ddBtn, .agCard.schedCard > .tplQuickRow select { border-radius: 999px; background: rgba(0,0,0,.28); border: 1px solid rgba(255,255,255,.1); font-weight: 600; }
-.agCard.schedCard > .tplQuickRow .ddBtn:hover:not(:disabled) { border-color: var(--accent); }
-.agCard.schedCard > .tplQuickRow > .btn {
-  flex: 0 1 auto; padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
-  background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.1); color: var(--text); transition: background .15s, border-color .15s, transform .15s;
-}
-.agCard.schedCard > .tplQuickRow > .btn:hover { background: color-mix(in srgb, var(--accent) 22%, transparent); border-color: var(--accent); transform: translateY(-1px); }
-.agCard.schedCard > .tplQuickRow > #tplReset { color: #ffd9a0; }
-.agCard.schedCard > .tplQuickRow .tplHint {
-  flex: 1 0 100%; position: relative; margin: 2px 0 0; padding-left: 14px; font-size: 11.5px; line-height: 1.35; color: var(--muted);
-}
-.agCard.schedCard > .tplQuickRow .tplHint::before { content: ""; position: absolute; left: 2px; top: .5em; width: 6px; height: 6px; border-radius: 50%; background: #ffb15e; box-shadow: 0 0 8px #ffb15e; }
-@media (max-width: 420px) {
-  .agCard.schedCard > .tplQuickRow { padding: 8px 10px; gap: 6px; }
-  .agCard.schedCard > .tplQuickRow > .btn { flex: 1 1 auto; text-align: center; }
-  .agCard.schedCard > .tplQuickRow > span { padding: 3px 8px; }
-}
-
-/* ===== Day / template card v2: label + picker on top, two quiet actions below, status line last ===== */
-#schedCard > .tplQuickRow:not([hidden]) {
-  display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 10px 10px;
-  padding: 12px; border-radius: 18px; overflow: visible;
-  border: 1px solid rgba(255,255,255,.08);
-  background:
-    radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 60%),
-    linear-gradient(180deg, rgba(255,255,255,.035), rgba(255,255,255,.01)), #11141a;
-  box-shadow: 0 10px 24px -14px rgba(0,0,0,.8), inset 0 1px 0 rgba(255,255,255,.05);
-}
-#schedCard > .tplQuickRow > span {
-  grid-column: 1; grid-row: 1; padding: 5px 10px; border-radius: 999px;
-  font-size: 10px; font-weight: 800; letter-spacing: .14em;
-  color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 28%, transparent);
-}
-#schedCard > .tplQuickRow > .dd, #schedCard > .tplQuickRow > select { grid-column: 2; grid-row: 1; width: 100%; min-width: 0; }
-#schedCard > .tplQuickRow .ddBtn { width: 100%; min-height: 36px; background: rgba(0,0,0,.32); box-shadow: inset 0 1px 0 rgba(255,255,255,.05); }
-#schedCard > .tplQuickRow .ddBtn:hover:not(:disabled) { border-color: color-mix(in srgb, var(--accent) 60%, transparent); }
-
-.tplQuickActs { grid-column: 1 / -1; grid-row: 2; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
-.tplQuickActs:not(:has(.btn:not([hidden]))) { display: none; }
-#schedCard > .tplQuickRow .tplQuickActs > .btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 34px; padding: 6px 12px;
-  border-radius: 12px; font-size: 12.5px; font-weight: 600; letter-spacing: .01em; color: var(--text);
-  background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.09);
-  transition: background .15s, border-color .15s, transform .12s;
-}
-#schedCard > .tplQuickRow .tplQuickActs > .btn::before {
-  content: ""; width: 14px; height: 14px; flex: none; background: currentColor; opacity: .85;
-  -webkit-mask: var(--ic) center / contain no-repeat; mask: var(--ic) center / contain no-repeat;
-}
-#tplQuickEdit { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 20h9'/%3E%3Cpath d='M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z'/%3E%3C/svg%3E"); }
-#tplReset { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 12a9 9 0 1 0 3-6.7L3 8'/%3E%3Cpath d='M3 3v5h5'/%3E%3C/svg%3E"); }
-#schedCard > .tplQuickRow .tplQuickActs > .btn:hover { background: color-mix(in srgb, var(--accent) 20%, transparent); border-color: color-mix(in srgb, var(--accent) 55%, transparent); transform: translateY(-1px); }
-#schedCard > .tplQuickRow .tplQuickActs > #tplReset { color: #ffd9a0; background: rgba(255,177,94,.08); border-color: rgba(255,177,94,.25); }
-#schedCard > .tplQuickRow .tplQuickActs > #tplReset:hover { background: rgba(255,177,94,.18); border-color: rgba(255,177,94,.55); }
-
-#schedCard > .tplQuickRow .tplHint {
-  grid-column: 1 / -1; grid-row: 3; margin: 0; padding: 8px 10px 8px 26px; position: relative;
-  font-size: 11.5px; line-height: 1.4; color: var(--muted);
-  border-radius: 10px; background: rgba(0,0,0,.22);
-}
-#schedCard > .tplQuickRow .tplHint::before { left: 11px; top: 50%; margin-top: -3px; }
-#schedCard > .tplQuickRow .tplHint[hidden] { display: none; }
-#schedCard > .schedHead { align-self: start; margin-top: 8px; }
-@media (max-width: 420px) {
-  #schedCard > .tplQuickRow:not([hidden]) { padding: 10px; gap: 8px; }
-}
+#schedCard > .schedHead,
+#plSchedCard > .schedHead { align-self: start; margin-top: 8px; }
 
 /* ===== Week planner v2: name on the left, picker fills the rest of the row ===== */
 #wwDays { gap: 10px; margin-top: 14px; }
@@ -184,24 +99,8 @@
 #wwDays .wwDay:not(.on) .ddBtn { color: var(--muted); }
 #wwDays .wwDay .ddBtn:hover:not(:disabled), #wwDays .wwDay .ddBtn[aria-expanded="true"] { border-color: color-mix(in srgb, var(--tc, var(--accent)) 70%, transparent); }
 @media (max-width: 360px) { #wwDays > .wwDay { grid-template-columns: 1fr; gap: 8px; } }
-
-/* ===== Day card v6: one flat row — template picker + reset icon, centred with the "+" button ===== */
-#schedCard > .tplQuickRow:not([hidden]) {
-  display: flex; align-items: center; gap: 8px; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; overflow: visible;
-}
-#schedCard > .tplQuickRow > span:not(.dd), #schedCard > .tplQuickRow .tplHint, #schedCard > .tplQuickRow #tplQuickEdit { display: none !important; }
-#schedCard > .tplQuickRow > .dd { flex: 1 1 0; min-width: 0; width: auto; display: flex; padding: 0; margin: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
-#schedCard > .tplQuickRow .ddBtn { width: 100%; min-height: 38px; }
-#schedCard > .tplQuickRow .tplQuickActs { display: contents; }
-#schedCard > .tplQuickRow .tplQuickActs > #tplReset {
-  flex: none; width: 38px; height: 38px; min-height: 0; padding: 0; font-size: 0; gap: 0; border-radius: 999px;
-  display: inline-flex; align-items: center; justify-content: center;
-  color: #ffd9a0; background: rgba(255,177,94,.1); border: 1px solid rgba(255,177,94,.3);
-}
-#schedCard > .tplQuickRow .tplQuickActs > #tplReset::before { width: 16px; height: 16px; opacity: 1; }
-#schedCard > .tplQuickRow .tplQuickActs > #tplReset:hover { background: rgba(255,177,94,.2); border-color: rgba(255,177,94,.6); }
-#schedCard > .tplQuickRow .tplQuickActs > .btn[hidden] { display: none !important; }
-#schedCard > .schedHead { align-self: center; margin-top: 0; }
+#schedCard > .schedHead,
+#plSchedCard > .schedHead { align-self: center; margin-top: 0; }
 
 /* ===== confirm popup ===== */
 .cfmLayer { position: fixed; inset: 0; z-index: 300; display: grid; place-items: center; padding: 16px; }
@@ -215,24 +114,38 @@
 .cfmBtns .btn { min-height: 38px; border-radius: 12px; font-weight: 600; }
 .cfmBtns .cfmYes.danger { background: #c4452f; border-color: #c4452f; color: #fff; }
 @keyframes tplPopIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
-#schedCard > .tplQuickRow .tplQuickActs > #tplReset:disabled { opacity: .35; cursor: default; color: var(--muted); background: rgba(255,255,255,.04); border-color: rgba(255,255,255,.08); transform: none; }
 
-/* same custom (*) colour as the calendar header pill */
-#schedCard > .tplQuickRow .dd-custom > .ddBtn, .tplQuickRow .dd-custom > .ddBtn { color: #ffd9a0; background: linear-gradient(180deg, rgba(255,177,94,.2), rgba(255,177,94,.08)), rgba(14,17,23,.85); border-color: rgba(255,177,94,.4); border-left: 3px solid #ffb15e; }
-
-/* sidebar day picker: calmer blue (like the + button) instead of orange; dimmed, not locked, when the day matches its template */
-#schedCard > .tplQuickRow .dd-custom > .ddBtn { color: var(--text); background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 24%, transparent), color-mix(in srgb, var(--accent) 10%, transparent)), rgba(14,17,23,.85); border-color: color-mix(in srgb, var(--accent) 55%, transparent); border-left: 3px solid var(--accent); }
-#schedCard > .tplQuickRow .tplQuickActs > #tplReset { color: var(--text); background: color-mix(in srgb, var(--accent) 20%, transparent); border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
-#schedCard > .tplQuickRow .tplQuickActs > #tplReset:hover { background: color-mix(in srgb, var(--accent) 32%, transparent); border-color: var(--accent); }
-#schedCard > .tplQuickRow .tplQuickActs > #tplReset.same { opacity: .45; color: var(--muted); background: rgba(255,255,255,.04); border-color: rgba(255,255,255,.1); }
-#schedCard > .tplQuickRow .tplQuickActs > #tplReset.same:hover { opacity: .8; }
-
-
-/* eye: hold to compare with the template */
-#tplPeek { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 12V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2h6'/%3E%3Cpath d='M20 12h-5a2 2 0 00-2 2v6z'/%3E%3C/svg%3E"); touch-action: none; user-select: none; }
-#schedCard > .tplQuickRow .tplQuickActs > #tplPeek { flex: none; width: 38px; height: 38px; min-height: 0; padding: 0; font-size: 0; gap: 0; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; color: var(--text); background: color-mix(in srgb, var(--accent) 20%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent); }
-#schedCard > .tplQuickRow .tplQuickActs > #tplPeek::before { width: 16px; height: 16px; opacity: 1; }
-#tplPeek:active { background: color-mix(in srgb, var(--accent) 40%, transparent); }
-
-/* template (design) mode: the day picker, peek and reset stay visible but dimmed and locked */
-.tplQuickRow.locked, #schedCard > .tplQuickRow.locked { opacity: .35 !important; filter: grayscale(.6); pointer-events: none; user-select: none; cursor: not-allowed; }
+/* ---- planner: pattern, next 14 days, what is waiting ---- */
+.wwDays { display: flex; flex-direction: column; gap: 10px; }
+.pnHead { display: flex; flex-direction: column; gap: 2px; margin-top: 4px; }
+.pnHead b { font-size: 13.5px; } .pnHead small { color: var(--muted); font-size: 11.5px; }
+.pnBrush { display: flex; flex-wrap: wrap; gap: 6px; }
+.pnChip { display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 12px; border-radius: 99px; border: 1px solid var(--line); background: var(--panel-2); color: var(--text); font: 600 12.5px/1 inherit; cursor: pointer; }
+.pnChip i { width: 9px; height: 9px; border-radius: 50%; background: var(--tc); }
+.pnChip.on { border-color: var(--tc); background: color-mix(in srgb, var(--tc) 20%, transparent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--tc) 18%, transparent); }
+.pnQuick { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.pnQuick small { color: var(--muted); margin-right: 2px; }
+.pnQuick .btn { height: 28px; padding: 0 11px; font-size: 12px; }
+.pnWeek { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; }
+.pnDay { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 5px; padding: 10px 10px 9px 12px; border-radius: 14px; border: 1px solid rgba(255,255,255,.08); background: linear-gradient(135deg, rgba(255,255,255,.045), rgba(255,255,255,.015)); color: var(--text); text-align: left; cursor: pointer; transition: transform .12s, border-color .12s; }
+.pnDay::before { content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: 3px; border-radius: 0 3px 3px 0; background: var(--tc, transparent); }
+.pnDay:hover { transform: translateY(-1px); border-color: color-mix(in srgb, var(--tc, var(--accent)) 60%, transparent); }
+.pnDay.on { background: linear-gradient(135deg, color-mix(in srgb, var(--tc) 16%, transparent), rgba(255,255,255,.02)); }
+.pnDay.wk:not(.on) { background: linear-gradient(135deg, rgba(255,177,94,.07), rgba(255,255,255,.015)); }
+.pnDay.today { box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 55%, transparent); }
+.pnDay small { font-size: 10.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+.pnDay b { font-size: 13.5px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pnDay em { font-style: normal; font-size: 11px; color: var(--muted); }
+.pnDay .tplPrev { width: 100%; }
+.pnAhead { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 8px; scroll-snap-type: x proximity; }
+.pnDate { position: relative; flex: none; width: 96px; display: flex; flex-direction: column; gap: 3px; padding: 9px 10px; border-radius: 13px; border: 1px solid rgba(255,255,255,.08); background: rgba(255,255,255,.03); scroll-snap-align: start; cursor: pointer; border-top: 3px solid var(--tc, transparent); }
+.pnDate small { font-size: 10.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.pnDate b { font-size: 13px; } .pnDate .pnTpl { font-size: 12px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pnDate em { font-style: normal; font-size: 10.5px; color: var(--muted); min-height: 13px; }
+.pnDate.today { box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 55%, transparent); }
+.pnDate.custom { border-color: #ffd36a66; } .pnDate.custom em { color: #ffd36a; }
+.pnDate:hover { background: rgba(255,255,255,.07); }
+.pnPick { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.pnWait { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 12px; border-radius: 14px; border: 1px solid var(--line); background: var(--panel-2); }
+.pnLine { display: flex; flex-direction: column; min-width: 140px; } .pnLine b { font-size: 13px; } .pnLine small { color: var(--muted); font-size: 11.5px; }
+.pnWait .btn { margin-left: auto; }

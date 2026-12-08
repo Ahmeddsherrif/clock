@@ -8,7 +8,10 @@ import {
   eventSettingsReturnFocus, setEventSettingsReturnFocus, lwin, nextFive,
 } from "../windows/window-state.js";
 import { labelNodes } from "../dial/face.js";
-import { cardOf, removeCard, detachEvent, scheduleCard } from "../unscheduled/cards-model.js";
+import { isLocked, cardOf, removeCard, detachEvent, scheduleCard, updateQuota, quotaUsed } from "../unscheduled/cards-model.js";
+import { editingTpl } from "../schedule/day-view.js";
+import { toast } from "../components/toast.js";
+import { uid } from "../core/constants.js";
 import { renderCards } from "../unscheduled/cards-view.js";
 import { eventForm } from "./event-form.js";
 import { renderLabelList } from "../windows/events-list.js";
@@ -22,12 +25,65 @@ export function fillEventSettings(item) {
   const model = card ? { alarm: state.display.looseWire !== "event", durationMinutes: 30, reminder: false, windowMin: 60, chime: true, sound: "default", ...card.ev, id: card.id, name: card.name, cat: card.cat, place: card.place || "", placeOff: !!(card.ev && card.ev.alarm), urg: !!card.urg, imp: !!card.imp, time: nextFive() } : item;
   eventSettingsTitle.textContent = `${model.name || "Event"} settings`;
   eventSettingsBody.textContent = "";
-  eventSettingsBody.appendChild(eventForm(model, { unscheduled: !!card, onChange: (f) => (card ? cardEdited(card, model) : eventEdited(item, f)) }));
+  const pool = editingTpl ? poolOf(item, card) : null;
+  eventSettingsBody.appendChild(eventForm(model, { unscheduled: !!card, onChange: (f) => (card ? cardEdited(card, model) : eventEdited(item, f)), pool, onPool: (p) => poolEdited(item, card, pool, p) }));
+  $("#eventSettingsDelete").hidden = !!(card && isLocked(card));
   const b = $("#eventSettingsDetach");
   b.textContent = card ? "Schedule" : "Unschedule";
   b.title = card ? "Put it on the clock" : "Take it off the clock and keep it as a floating card";
 }
+/* ---- weekly pool: in Design every event (on the clock or unscheduled) can be given "N sessions a week, M minutes each" ---- */
+const poolQuota = (it) => it && it.quota ? state.quotas.find((x) => x.id === it.quota) : null;
+function poolOf(item, card) {
+  const t = card || item, q = poolQuota(t);
+  const mins = q ? q.minutes : card ? card.est || 60 : item.alarm ? 60 : item.durationMinutes || 60;
+  const note = q ? `Placed in ${quotaUsed(q.id)} of ${q.times} days. It waits in Unscheduled of every day until all are placed.` : "Type the sessions to turn this into a pool that waits in Unscheduled of every day.";
+  return { times: q ? String(q.times) : "", minutes: String(mins), note, noSplit: !!(q && q.noSplit), place: q && q.place || "", from: q && q.from || "", to: q && q.to || "" };
+}
+function refillSettings() {
+  const it = state.labels.find((e) => e.id === eventSettingsId) || cardOf(eventSettingsId);
+  if (it) fillEventSettings(it);
+}
+function poolEdited(item, card, pool, key) {
+  if (["noSplit", "place", "from", "to"].includes(key)) {   // the optional rules of a habit
+    const q = poolQuota(card || item);
+    if (!q) { toast("Set the sessions first to make it a weekly routine."); return refillSettings(); }
+    if (key === "noSplit") { if (pool.noSplit) q.noSplit = true; else delete q.noSplit; }
+    else if (key === "place") { if (pool.place) q.place = pool.place; else delete q.place; }
+    else {
+      if (pool.from && pool.to) { q.from = pool.from; q.to = pool.to; }
+      else if (!pool.from && !pool.to) { delete q.from; delete q.to; }
+      else return;   // wait for the other end
+    }
+    updateQuota(q.id, { name: q.name, times: q.times, minutes: q.minutes });
+    return refillSettings();
+  }
+  const times = Math.round(Number(pool.times)), minutes = Math.round(Number(pool.minutes));
+  const target = card || item, q = poolQuota(target);
+  if (pool.times === "" || times === 0) {   // blank = no pool
+    if (!q) return;   // no pool yet: the minutes typed so far wait for the sessions
+    if (card) { toast("To remove a pool, delete it."); return refillSettings(); }
+    item.quota = ""; item.minMinutes = 0;
+    if (!state.labels.some((l) => l.tpl && l.quota === q.id)) state.quotas = state.quotas.filter((x) => x !== q);
+    eventsChanged(); renderCards(); save(); return refillSettings();
+  }
+  if (!(times >= 1 && times <= 7) || !(minutes >= 5 && minutes <= 720)) { toast("Sessions: 1 to 7 a week. Minutes: 5 to 720."); return refillSettings(); }
+  if (q) { updateQuota(q.id, { name: q.name, times, minutes }); return refillSettings(); }
+  if (state.quotas.length >= 30) { toast("30 weekly pools is the max"); return refillSettings(); }
+  const nq = { id: uid().slice(0, 20), name: target.name, cat: target.cat || "", times, minutes };
+  if (card) {   // an unscheduled card becomes the pool itself
+    if (card.pos) nq.pos = { x: card.pos.x, y: card.pos.y };
+    state.cards = state.cards.filter((k) => k !== card);
+    state.quotas.push(nq); renderCards(); save();
+    const id = "quota_" + nq.id; setEventSettingsId(id);
+    return refillSettings();
+  }
+  state.quotas.push(nq); item.quota = nq.id;
+  updateQuota(nq.id, { name: nq.name, times, minutes });
+  refillSettings();
+}
 function cardEdited(k, model) {
+  if (k.quota) { const q = poolQuota(k); if (q) { q.name = model.name; q.cat = model.cat || ""; } }
   k.name = model.name; k.cat = model.cat; k.place = model.place || ""; if (k.place && k.ev && k.ev.alarm) { k.ev.alarm = false; if (!(k.ev.durationMinutes > 0)) k.ev.durationMinutes = 30; model.placeOff = false; } k.urg = !!model.urg; k.imp = !!model.imp;
   eventSettingsTitle.textContent = `${k.name} settings`;
   save(); renderCards();
@@ -54,6 +110,7 @@ function eventEdited(l, f) {
     lwCollapsed.delete(state.display.labelOrder === "time" ? "__sequence__" : l.cat || "");
     const k = catOf(l); l.color = k ? k.color : state.uncategorizedColor;
   }
+  if (l.quota && (f === "name" || f === "cat")) { const q = poolQuota(l); if (q) { if (f === "name") q.name = l.name; else q.cat = l.cat; } }   // the pool follows its sessions' name and category
   ensureEventPlace(l);
   eventsChanged();   // the form edited the event in place
 }
@@ -91,7 +148,7 @@ export function closeEventSettings() {
   if (eventSettings.hidden) return;
   eventSettings.hidden = true;
   eventSettings.classList.remove("pop");
-  eventSettings.dataset.kind = ""; $("#eventSettingsDelete").textContent = "Delete event";
+  eventSettings.dataset.kind = ""; $("#eventSettingsDelete").textContent = "Delete event"; $("#eventSettingsDelete").hidden = false;
   eventSettingsBody.textContent = "";
   setEventSettingsId(null);
   const target = eventSettingsReturnFocus;

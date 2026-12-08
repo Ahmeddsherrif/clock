@@ -60,6 +60,8 @@ export function init() {
     categories: CORE_CATEGORIES.map(({ id, name, color }) => ({ id, name, color })),
     gaugesSeeded: true,   // false only for older saved data: it gets the four default gauges once
     gauges: CORE_CATEGORIES.map((k) => blankGauge(k.id, k.domain)), // life gauges {cat,value,target,domain,note,tackle,actionable,checked,history}: one per category, 0-100
+    placePools: [],   // weekly pools of places {id,name,color,cat,urg,imp,times,minutes,pos}: "N sessions a week, M minutes each"; a place of a pool carries place.quota = its id
+    placeCards: [],   // unscheduled places {id,name,color,cat,tpl,date,len,pos}: no time yet; pos = {x,y} while floating, null while docked in the list
     places: [],   // place arcs {id,name,icon,color,start,end}: start/end in minutes since midnight, every day
     templates: [],   // day templates: {id,name}; their events are labels with tpl = the template's id
     weekPlans: [],   // week plans {id,name,days:[7 template ids, index = Date.getDay()]}: which template each weekday uses
@@ -70,6 +72,7 @@ export function init() {
     habits: [],   // habit goals {id,name,cat,icon,times,per:"day"|"week",minutes}: events scheduled from one carry label.habit = its id
     habitLog: {},   // what was actually done: { dayKey: { habitId: minutes } } (the Habit tracker)
     cards: [],  // unscheduled events {id,name,cat,pos,ev}: pos = {x,y} (0..1 of the window) while floating, null while parked in the sidebar list; ev = what it becomes once wired to the dial
+    quotas: [],   // weekly pools made in Design {id,name,cat,times,minutes}: "Reading, 3 days, 1 hour"; each session dragged into a template is a label with quota = its id
     timers: [
       { id: "t5", minutes: 5, color: TIMER_COLORS[0] },
       { id: "t10", minutes: 10, color: TIMER_COLORS[1] },
@@ -78,7 +81,7 @@ export function init() {
     stopwatch: { elapsedMs: 0, startedAt: 0, originAt: 0 },
     display: {
       digital: true, countdown: true, smoothSeconds: true, keepAwake: false, shortcuts: true, prefixBefore: "[", prefixAfter: "]",
-      labelOrder: "category", hiddenCats: [], hiddenPlaces: [], priOnly: [], hiddenTimes: [], agendaCollapsed: false, gaugesCollapsed: true, vis: { alarms: true, reminders: true, eventList: true, nextEvent: true, timers: true, stopwatch: true, gauges: true, floaters: true }, looseTap: true, looseNew: "float", looseWire: "alarm", timerElapsedArc: true, fillArcs: false, insideHalf: "am", showPlaces: true, placeChip: true, placeNames: true, placeGlow: true, plannedDay: "keep", weekStart: "1", placeHatch: true, placeStrength: "medium", placeSnap: "5", amLine: "dashed", pmLine: "solid", liveMode: "duration", liveSecs: 10, liveSpeed: 1, liveStrength: "medium", livePillars: true, liveArc: true, liveList: true, showPast: false, hidePast: false, autoHideBars: true, dial24: false, numbers12: false, numbers24: true, ampm24: false, pillsOnHover: false, placePillsOnHover: false, clockSize: 0, stopwatchColor: "#7b9cff",
+      labelOrder: "category", hiddenCats: [], hiddenPlaces: [], priOnly: [], hiddenTimes: [], agendaCollapsed: false, gaugesCollapsed: true, vis: { alarms: true, reminders: true, eventList: true, nextEvent: true, timers: true, stopwatch: true, gauges: true, floaters: true }, looseTap: true, looseNew: "float", looseWire: "alarm", timerElapsedArc: true, fillArcs: false, insideHalf: "am", showPlaces: true, placeChip: true, placeNames: true, placeGlow: true, plannedDay: "keep", weekStart: "1", placeHatch: true, placeMono: false, eventMono: false, placeStrength: "medium", placeSnap: "5", amLine: "dashed", pmLine: "solid", liveMode: "duration", liveSecs: 10, liveSpeed: 1, liveStrength: "medium", livePillars: true, liveArc: true, liveList: true, showPast: false, hidePast: false, autoHideBars: true, dial24: false, numbers12: false, numbers24: true, ampm24: false, pillsOnHover: false, placePillsOnHover: false, clockSize: 0, stopwatchColor: "#7b9cff",
     },
   };
   SOUND_IDS = SOUNDS.map((x) => x[0]);

@@ -34,10 +34,16 @@ export function takeSnapshot(json, force) {
     localStorage.setItem(SNAP_KEY, JSON.stringify(snaps));
   } catch {}
 }
+/** a category colour, or the one mono colour of "All events in one colour" */
+export const evMono = (c) => (state.display && state.display.eventMono ? "#7b9cff" : c);
 export const eventColor = (event) => {
+  if (state.display && state.display.eventMono) return "#7b9cff";   // "All events in one colour": the Event button blue
   const category = state.categories.find((item) => item.id === event.cat);
   return category ? category.color : state.uncategorizedColor;
 };
+
+/** the colour of a floating card: the one mono colour when "All events / places in one colour" is on */
+export const floatColor = (k, place) => (place ? (state.display.placeMono ? "#ffb454" : eventColor(k)) : (state.display.eventMono ? "#7b9cff" : eventColor(k)));
 
 /** Start-up work of this module. main.js calls it once, in load order. */
 export function init() {

@@ -13,7 +13,8 @@ import { evMenu } from "../events/context-menu.js";
 import { setPanel } from "../views/settings-panel-toggle.js";
 import { visPop } from "../views/visibility-menu.js";
 import { toast } from "../components/toast.js";
-import { looseHidden, usList, addCard, usAddBtn, usEmpty, modeCards, inMode } from "./cards-model.js";
+import { editingTpl } from "../schedule/day-view.js";
+import { looseHidden, usList, addCard, addQuota, usAddBtn, usEmpty, modeCards, inMode, isLocked, detachAllEvents, deleteAllEvents } from "./cards-model.js";
 import { renderAgain, renderCards } from "./cards-view.js";
 import { lastCardDrag } from "./cards-drag.js";
 import { tpop, nc, cpop, openNewCard } from "./popups.js";
@@ -26,25 +27,10 @@ const overlayOpen = () => !panel.hidden || !lwin.hidden || !twin.hidden || !wwin
 const isBackground = (t) => t === document.body || t === document.documentElement || t === $(".stage");
 let bgPress = null;
 
-// the + in the sidebar: a line to type in, at the top of the list (it always parks the card in the list)
+// the + in the sidebar: adds a new card straight away (same as the + in Places); the gear edits it later
 function openUsInline() {
-  let li = $(".usNew", usList);
-  if (!li) {
-    li = mkEl("li", "usNew", pfxRowHTML({ max: MAX_NAME, placeholder: "Jot it down, set the time later", aria: "New unscheduled event", preClass: "usPre", nmClass: "usNm" }));
-    usList.prepend(li);
-    const input = $(".usNm", li), pre = $(".usPre", li); startPrefix(pre);
-    const end = () => { if (li.isConnected) li.remove(); if (renderAgain) renderCards(); };
-    pre.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Enter") input.focus(); else if (e.key === "Escape") { e.preventDefault(); end(); usAddBtn.focus(); } });
-    pre.addEventListener("blur", () => { if (!input.value.trim() && document.activeElement !== input) setTimeout(() => { if (document.activeElement !== input && document.activeElement !== pre) end(); }, 120); });
-    input.addEventListener("keydown", (e) => {
-      e.stopPropagation();
-      if (e.key === "Enter") { e.preventDefault(); const name = fullName(pre, input, MAX_NAME); if (!name) return; rememberPrefix(pre); li.remove(); addCard({ name, cat: "", pos: null }); openUsInline(); }
-      else if (e.key === "Escape") { e.preventDefault(); end(); usAddBtn.focus(); }
-    });
-    input.addEventListener("blur", () => { if (!input.value.trim()) setTimeout(() => { if (document.activeElement !== pre) end(); }, 120); });
-  }
-  usEmpty.hidden = true;
-  $(".usNm", li).focus();
+  if (editingTpl) addQuota({ name: "New routine", times: 3, minutes: 60 }); else addCard({ name: "New event", cat: "", pos: null });
+  if (usEmpty) usEmpty.hidden = true;
 }
 
 /** Start-up work of this module. main.js calls it once, in load order. */
@@ -70,12 +56,20 @@ export function init() {
     openNewCard(innerWidth / 2, innerHeight * 0.3, state.display.looseNew !== "list");
   });
   usAddBtn.addEventListener("click", openUsInline);
-  $("#openUnsched").addEventListener("click", () => {
+  $("#openUnsched")?.addEventListener("click", () => {
     setPanel(false);
     const dm = matchMedia("(max-width: 1199px), (max-aspect-ratio: 1/1)");
     if (dm.matches) { if (!document.body.classList.contains("drawerLeft")) $("#agendaToggle").click(); }
     else if (state.display.agendaCollapsed) { state.display.agendaCollapsed = false; applyAgendaCollapsed(); save(); }
     setTimeout(openUsInline, 60);
+  });
+  { const b = $("#agUnschedAll"); if (b) { b.addEventListener("click", () => detachAllEvents()); const l = $("#agList"); const sync = () => { b.disabled = !l.querySelector("li"); }; if (l) { new MutationObserver(sync).observe(l, { childList: true, subtree: true }); sync(); } } }
+  $("#agClearAll").addEventListener("click", (e) => {
+    const b = e.currentTarget;
+    if (!state.labels.some((l) => (l.tpl || "") === editingTpl)) return toast("Nothing scheduled to delete");
+    if (b.dataset.sure !== "1") { b.dataset.sure = "1"; b.textContent = "Tap again to confirm"; setTimeout(() => { b.dataset.sure = ""; b.textContent = "Delete scheduled"; }, 4000); return; }
+    b.dataset.sure = ""; b.textContent = "Delete scheduled";
+    deleteAllEvents();
   });
   $("#looseDock").addEventListener("click", () => {
     const moved = modeCards().filter((k) => k.pos);
@@ -87,11 +81,11 @@ export function init() {
   });
   $("#looseClear").addEventListener("click", (e) => {
     const b = e.currentTarget;
-    if (!modeCards().length) return toast("Nothing to delete");
-    if (b.dataset.sure !== "1") { b.dataset.sure = "1"; b.textContent = "Tap again to delete all"; setTimeout(() => { b.dataset.sure = ""; b.textContent = "Delete all"; }, 4000); return; }
-    b.dataset.sure = ""; b.textContent = "Delete all";
-    const all = modeCards();
-    state.cards = state.cards.filter((k) => !inMode(k)); renderCards(); save();
+    if (!modeCards().some((k) => !isLocked(k))) return toast("Nothing to delete");
+    if (b.dataset.sure !== "1") { b.dataset.sure = "1"; b.textContent = "Tap again to confirm"; setTimeout(() => { b.dataset.sure = ""; b.textContent = "Delete unscheduled"; }, 4000); return; }
+    b.dataset.sure = ""; b.textContent = "Delete unscheduled";
+    const all = modeCards().filter((k) => !isLocked(k));
+    state.cards = state.cards.filter((k) => !all.includes(k)); renderCards(); save();
     pushUndo(`Deleted ${all.length} unscheduled`, () => { state.cards = state.cards.concat(all); renderCards(); save(); });
   });
 

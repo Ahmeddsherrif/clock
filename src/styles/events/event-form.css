@@ -63,3 +63,10 @@
 .evPlace.evOff { opacity: 1; }
 .evPlaceRow:has(.evPlace.evOff) { opacity: .55; }
 .stPlaceMenu .stPlaceNew { margin: 4px 4px 2px; min-height: 32px; }
+
+/* Design: the weekly pool of an event (sessions per week, minutes per session) as two separate fields */
+.evPool { display: grid; gap: 6px; padding: 8px 0 2px; border-top: 1px solid var(--line, rgba(255,255,255,.1)); }
+.evPoolHead { display: flex; flex-direction: column; gap: 2px; font-size: 13px; font-weight: 650; }
+.evPoolHead small { color: var(--muted); font-size: 11.5px; font-weight: 500; line-height: 1.3; }
+.evPoolGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.evPoolGrid .evField input { width: 100%; min-width: 0; box-sizing: border-box; }

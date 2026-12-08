@@ -17,6 +17,7 @@ function syncButton(sel) {
   if (!btn) return;
   const o = sel.options[sel.selectedIndex];
   btn.firstElementChild.textContent = o ? optText(o) : "";
+  if (o && sel._paint) sel._paint(btn.firstElementChild, o);   // a select may draw its own labels (coloured prefixes)
   btn.disabled = sel.disabled;
   btn.classList.toggle("empty", !o);
   const w = btn.parentNode; if (w && w.classList) for (const c of ["custom", "picked"]) w.classList.toggle("dd-" + c, sel.classList.contains(c));   // state classes follow the select
@@ -74,6 +75,7 @@ function renderList() {
     li.disabled = o.disabled;
     li.innerHTML = '<span class="ddTxt"></span><span class="ddTick">' + CHECK + "</span>";
     li.firstChild.textContent = optText(o);
+    if (sel._paint) sel._paint(li.firstChild, o);
     if (o.disabled) li.setAttribute("aria-disabled", "true");
     list.appendChild(li);
   });

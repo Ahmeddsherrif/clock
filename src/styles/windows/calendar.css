@@ -188,10 +188,10 @@ body.calOpen .calWin { right: 0; border-right: 0; }
 .calEv.calAlarm:hover { filter: none; background: #1a1e26; }
 /* the scheduled card: Day picker and + share one row */
 .agCard.schedCard { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 8px; row-gap: 6px; }
-.schedCard > .tplQuickRow { grid-column: 1; grid-row: 1; margin: 0; }
-.schedCard > .schedHead { grid-column: 2; grid-row: 1; padding: 0; min-height: 0; }
-.schedCard > #agList, .schedCard > .agEmpty { grid-column: 1 / -1; }
-.schedCard:has(.tplQuickRow[hidden]) > .schedHead { grid-column: 1 / -1; }
+.schedCard > .schedHead { grid-row: 1; padding: 0; min-height: 0; }
+.schedCard > #agList,
+.schedCard > .agEmpty,
+.schedCard > #plSchedList { grid-column: 1 / -1; }
 
 /* day header: template and place share one tidy row of equal-height chips */
 .calMeta { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 4px; width: 100%; min-height: 26px; padding: 0 4px; box-sizing: border-box; }
@@ -334,11 +334,11 @@ body.calOpen .calWin { right: 0; border-right: 0; }
 .addModeSeg button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .addModeSeg.big button { height: 34px; padding: 0 18px; font-size: 13px; }
 .addModeDock { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 40; }
-body.clockOnly .addModeDock, body.nolabels .addModeDock, body:has(#tplBar:not([hidden])) .addModeDock, body:has(#calWin:not([hidden])) .addModeDock { display: none; }
+body.clockOnly .addModeDock, body.nolabels .addModeDock, body:has(#calWin:not([hidden])) .addModeDock { display: none; }
 /* the "+" dot keeps its plus in both modes: blue for an event, yellow for a place */
 .addDot { background: linear-gradient(#0b0c10, #0b0c10) center / 50% 2px no-repeat, linear-gradient(#0b0c10, #0b0c10) center / 2px 50% no-repeat, #7b9cff !important; box-shadow: 0 0 0 3px rgba(123,156,255,.22), 0 0 14px rgba(123,156,255,.5), 0 3px 10px rgba(0,0,0,.6) !important; }
 body.addPlaceMode .addDot { background: linear-gradient(#0b0c10, #0b0c10) center / 50% 2px no-repeat, linear-gradient(#0b0c10, #0b0c10) center / 2px 50% no-repeat, #ffd23f !important; box-shadow: 0 0 0 3px rgba(255,210,63,.24), 0 0 14px rgba(255,210,63,.55), 0 3px 10px rgba(0,0,0,.6) !important; }
-body.addPlaceMode #usAdd, body.addPlaceMode .usStress { opacity: .55; }
+body.addPlaceMode #usAdd { opacity: .55; }
 .calBar .addModeSeg, .tplBarBtns .addModeSeg { box-shadow: none; }
 .calBar .addModeSeg button, .tplBarBtns .addModeSeg button { height: 28px; padding: 0 12px; }
 @media (max-width: 700px) { .addModeSeg button { padding: 0 10px; } .addModeSeg button span { display: none; } .addModeSeg.big button { padding: 0 14px; } .calBar .addModeSeg button span { display: inline; } }
@@ -455,7 +455,7 @@ body.drawerLeft .agenda { z-index: 10; }
 /* long template names (e.g. "Vodafone Work Day at the office"): one line, cut with an ellipsis, full name in the tooltip and the open list */
 .calTplRow .calTplSel { text-overflow: ellipsis; overflow: hidden; white-space: nowrap; }
 .calTplSel option { white-space: normal; }
-.calMeta .ddBtn > span, .tplQuickRow .ddBtn > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.calMeta .ddBtn > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ddOpt .ddTxt { white-space: normal; overflow-wrap: anywhere; }
 
 /* calendar header: same blue "custom" look as the sidebar picker */

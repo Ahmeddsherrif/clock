@@ -2,6 +2,7 @@ import { paintName } from "../core/prefix.js";
 import { subscribe } from "../store/bus.js";
 import { eventIsPast } from "../domain/events.js";
 import { svgEl } from "../core/utils.js";
+import { state } from "../store/data.js";
 import { eventColor } from "../state/load-and-backups.js";
 import { labelNodes, setLabelNodes, gLabels, gCtl, marksEl, setFocusN, arcsEl, firstBuild, setFirstBuild } from "./face.js";
 import { clockNow, shownEventsForDate } from "../schedule/day-view.js";
@@ -28,7 +29,7 @@ export function buildFace() {
   // past and checked-off events stay on the dial, dimmed
   const timedEvents = shownEventsForDate(now).filter((event) => !event.allDay);
   timedEvents.forEach((l) => {
-    const color = eventColor(l);
+    const color = state.display.eventMono ? "#7b9cff" : eventColor(l);
     const n = { l, color, g: svgEl("g"), r: prevR.has(l.id) ? prevR.get(l.id) : LANE_TOP, rT: LANE_TOP, k: prevK.has(l.id) ? prevK.get(l.id) : 1, kT: 1, lane: 0, fresh: !prevR.has(l.id) };
     // the event's own arc: spans its whole duration, from start to end
     {
@@ -110,12 +111,14 @@ export function buildFace() {
     el.className = "mark";
     el.dataset.time = l.time;
     if (l.alarm) el.classList.add("isAlarm");
+    if (l.habit) el.classList.add("isHabit");
     el.tabIndex = 0;
     el.setAttribute("role", "slider");
     el.style.setProperty("--c", color);
     el.innerHTML = '<i></i><small></small><span dir="auto"></span>';
     paintName(el.lastChild, l.name || "Event");
     { const x = document.createElement("button"); x.type = "button"; x.className = "chipX"; x.setAttribute("aria-label", `Delete ${l.name || "event"}`); x.title = "Delete"; x.innerHTML = '<svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>'; x.dataset.id = l.id; el.appendChild(x); }
+    { const u = document.createElement("button"); u.type = "button"; u.className = "chipX chipU"; u.setAttribute("aria-label", `Unschedule ${l.name || "event"}`); u.title = "Unschedule: it floats here until you set a time"; u.innerHTML = '<svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 12h12"/></svg>'; u.dataset.id = l.id; el.appendChild(u); }
     marksEl.appendChild(el);
     n.pill = el;
     if (n.fresh && !firstBuild) for (const x of [n.g, n.c, el]) x.classList.add("enter");   // newcomers fade in (not the whole dial on page load)

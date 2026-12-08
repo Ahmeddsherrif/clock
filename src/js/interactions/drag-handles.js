@@ -50,10 +50,10 @@ function tailMove(e) {
   const snap = e.shiftKey ? 1 : 5, dm = (t.acc / 360) * dialMin(), g = t.goal, end0 = t.start0 + t.dur0, prev = { ...g };
   let changed = false;
   if (t.kind === "dur") {
-    const v = clamp(Math.round((t.dur0 + dm) / snap) * snap, 0, MAX_DUR);
+    const v = clamp(Math.round((t.dur0 + dm) / snap) * snap, l.minMinutes || 0, MAX_DUR);   // a pool session never gets shorter than its minimum
     if (v !== g.dur) { g.dur = v; changed = true; }
   } else if (t.kind === "start") {
-    const s0 = clamp(Math.round((t.start0 + dm) / snap) * snap, end0 - MAX_DUR, end0);   // the end stays put
+    const s0 = clamp(Math.round((t.start0 + dm) / snap) * snap, end0 - MAX_DUR, end0 - (l.minMinutes || 0));   // the end stays put
     if (s0 !== g.start) { g.start = s0; g.dur = end0 - s0; changed = true; t.relayout = true; }
   } else {
     const raw = t.win0 - dm;                                                                  // the arc is behind the event

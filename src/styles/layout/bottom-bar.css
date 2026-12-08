@@ -1,0 +1,77 @@
+/* ---- bottom bar in groups: Today | Plan | Review | More ---- */
+.modeRail { gap: 0; padding: 5px 6px; max-width: calc(100vw - 16px); }
+.railGrp { position: relative; display: flex; align-items: center; gap: 2px; }
+.railGrp + .railGrp { margin-left: 6px; padding-left: 6px; border-left: 1px solid rgba(255,255,255,.1); }
+.modeRail button[aria-pressed="true"] { color: #fff; background: color-mix(in srgb, var(--accent) 28%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent); }
+.modeRail button[data-k="habits"][aria-pressed="true"] { color: #fff; }
+@media (min-width: 701px) {
+  .railGrp::before { content: attr(data-label); position: absolute; left: 8px; top: -17px; font-size: 9.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); opacity: 0; pointer-events: none; transition: opacity .2s; }
+  .modeRail:hover .railGrp::before, .modeRail:focus-within .railGrp::before { opacity: .8; }
+}
+@media (max-width: 700px) {
+  .modeRail { max-width: none; padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); justify-content: stretch; }
+  .railGrp { flex: var(--n, 1) 1 0; min-width: 0; justify-content: space-around; gap: 0; }
+  .railGrp + .railGrp { margin-left: 2px; padding-left: 2px; }
+  .modeRail button { min-width: 0; padding: 0 2px; font-size: 10.5px; }
+  .modeRail button svg { width: 19px; height: 19px; }
+}
+
+/* ---- agenda rows: gear, unschedule (−) and delete (×) share the right end ---- */
+.ag { grid-template-columns: 56px 20px minmax(0, 1fr) auto; grid-template-areas: "time check name acts"; }
+@media (max-width: 420px) { .ag { grid-template-columns: 48px 20px minmax(0, 1fr) auto; } }
+.ag .agActs { grid-area: acts; display: flex; align-items: center; gap: 2px; }
+.ag .agActs .eventAction { grid-area: auto; }
+
+/* ---- the Today tray: habits above the bottom bar ---- */
+.habTray { position: fixed; z-index: 11; left: 50%; transform: translateX(-50%); bottom: calc(76px + env(safe-area-inset-bottom)); width: min(760px, calc(100vw - 16px)); display: flex; flex-direction: column; gap: 8px; padding: 10px 10px 12px; border-radius: 20px; background: color-mix(in srgb, var(--panel) 95%, transparent); border: 1px solid var(--line); box-shadow: 0 18px 50px -12px rgba(0,0,0,.85); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+.habTray[hidden] { display: none; }
+body.habDrag .habTray { opacity: .3; pointer-events: none; transition: opacity .15s; }
+body.tplEdit .habTray, body.nbFocus .habTray { display: none !important; }
+.htHead { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 2px; }
+.htHead b { font-size: 14px; } .htHead small { display: block; color: var(--muted); font-size: 11.5px; margin-top: 1px; }
+.htAct { display: inline-flex; align-items: center; gap: 6px; }
+.htAct .btn { height: 30px; padding: 0 12px; font-size: 12px; }
+.htList { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 6px; scroll-snap-type: x proximity; max-height: 46vh; }
+.htChip { flex: none; width: 232px; scroll-snap-align: start; display: flex; flex-direction: column; gap: 6px; padding: 9px 9px 8px 10px; border-radius: 15px; border: 1px solid rgba(255,255,255,.08); background: linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.02)); position: relative; cursor: grab; touch-action: pan-x; }
+.htChip::before { content: ""; position: absolute; left: 0; top: 12px; bottom: 12px; width: 3px; border-radius: 0 3px 3px 0; background: var(--g); }
+.htChip:hover { border-color: color-mix(in srgb, var(--g) 55%, transparent); }
+.htChip.dragging { opacity: .35; }
+.htChip.done { opacity: .72; }
+.htChip.placed { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--g) 35%, transparent); }
+.htTop { display: grid; grid-template-columns: auto auto 1fr auto; align-items: center; gap: 7px; }
+.htTop .habGrip { font-size: 12px; letter-spacing: -2px; cursor: grab; touch-action: none; }
+.htTx { min-width: 0; display: flex; flex-direction: column; } .htTx b { font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .htTx small { color: var(--muted); font-size: 11px; }
+.htTop .habBtn.tick { width: 30px; height: 30px; padding: 0; border-radius: 50%; font-size: 14px; }
+.htRows { display: flex; flex-direction: column; gap: 4px; }
+.htRow { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 12px; padding: 3px 4px 3px 8px; border-radius: 9px; background: rgba(255,255,255,.04); }
+.htRow > span:first-child { font-weight: 600; font-variant-numeric: tabular-nums; }
+.htNone { color: var(--muted); font-size: 11.5px; padding: 3px 4px; }
+.htFoot { display: flex; gap: 6px; } .htFoot .habBtn { flex: 1; height: 27px; padding: 0 6px; font-size: 11px; }
+.htEmpty { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 100%; padding: 14px; color: var(--muted); text-align: center; }
+.htEmpty b { color: var(--text); }
+@media (max-width: 700px) { .habTray { bottom: calc(70px + env(safe-area-inset-bottom)); } .htChip { width: 210px; } }
+
+/* ---- scheduled event rows: one responsive grid (check | name/time/place | actions) at every width ----
+   Overrides the older conflicting row grids; #agList keeps it stronger than the media-query variants. */
+#agList .ag,
+#plSchedList .ag {
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  grid-template-areas: "check name acts" "check time acts" "check place acts";
+  column-gap: 8px; align-items: center; min-width: 0; box-sizing: border-box;
+}
+#agList .ag .ck,
+#plSchedList .ag .ck { grid-area: check; align-self: center; }
+#agList .ag .nm,
+#plSchedList .ag .nm { grid-area: name; min-width: 0; }
+#agList .ag .tm,
+#plSchedList .ag .tm { grid-area: time; justify-self: start; min-width: 0; max-width: 100%; }
+#agList .ag > .evPlaces,
+#plSchedList .ag > .evPlaces { grid-area: place; min-width: 0; max-width: 100%; }
+#agList .ag .agActs,
+#plSchedList .ag .agActs { grid-area: acts; align-self: center; justify-self: end; flex: none; display: flex; flex-wrap: nowrap; gap: 2px; }
+#agList .ag .agActs .eventAction,
+#plSchedList .ag .agActs .eventAction { flex: none; grid-area: auto; width: 28px; height: 28px; }
+@media (pointer: coarse) { #agList .ag .agActs .eventAction,
+#plSchedList .ag .agActs .eventAction { width: 36px; height: 36px; min-width: 0; min-height: 0; } }
+@media (max-width: 420px) { #agList .ag,
+#plSchedList .ag { grid-template-columns: 22px minmax(0, 1fr) auto; column-gap: 6px; } }

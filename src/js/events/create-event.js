@@ -11,6 +11,7 @@ import { pushUndo } from "../components/undo-bar.js";
 import { nextFive } from "../windows/window-state.js";
 import { renderLabelList } from "../windows/events-list.js";
 import { toast } from "../components/toast.js";
+import { habitIdFor } from "../habits/habits.js";
 import { state } from "../store/data.js";
 
 /* ---- add an event on the go ---- */
@@ -27,18 +28,19 @@ export const ctxCount = () => state.labels.filter((l) => (l.tpl || "") === editi
 export function createLabel({
   time, name = stickyName("Event"), cat = "", alarm = true, durationMinutes = 30,
   reminder = false, windowMin = 60, chime = true, sound = "default", urg = false, imp = false,
-  place = "",
+  place = "", habit = "", date = "", quota = "", minMinutes = 0,
 }) {
-  if (ctxCount() >= 24) { toast("24 events is the max"); return null; }
+  if (!habit && ctxCount() >= 24) { toast("24 events is the max"); return null; }
   const eventTime = tm(time, nextFive());
   const k = state.categories.find((x) => x.id === cat);
+  if (editingTpl) habit = habitIdFor(name);   // made in a template = a habit
   const l = {
-    id: uid(), name, time: eventTime, date: dayKey(), allDay: false,   // an event belongs to its one day; days repeat through templates
+    id: uid(), name, time: eventTime, date: date || dayKey(), allDay: false,   // an event belongs to its one day; days repeat through templates
     alarm: !!alarm,
     durationMinutes: Math.max(1, Math.min(10080, Math.round(Number(durationMinutes) || 30))),
     durationDays: 1,
     color: k ? k.color : state.uncategorizedColor,
-    cat: k ? k.id : "", sound: pickSound(sound, "default"), reminder: !!reminder, windowMin: Math.max(5, Math.min(719, Math.round(Number(windowMin) || 60))), chime: !!chime, urg: !!urg, imp: !!imp, tpl: editingTpl, place: String(place || "").trim().slice(0, 24),   // alarms ignore it: a place is at least 5 minutes
+    cat: k ? k.id : "", sound: pickSound(sound, "default"), reminder: !!reminder, windowMin: Math.max(5, Math.min(719, Math.round(Number(windowMin) || 60))), chime: !!chime, urg: !!urg, imp: !!imp, tpl: editingTpl, place: String(place || "").trim().slice(0, 24), habit: String(habit || "").slice(0, 20), quota: editingTpl ? String(quota || "").slice(0, 20) : "", minMinutes: editingTpl && quota ? Math.max(0, Math.min(720, Math.round(Number(minMinutes) || 0))) : 0,   // alarms ignore it: a place is at least 5 minutes
   };
   clampToDay(l);
   addEvent(l);

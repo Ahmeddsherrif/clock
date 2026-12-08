@@ -37,41 +37,59 @@
 .agenda.collapsed .ctlCard:not(:has(.nowNext:not([hidden]))) { padding: 0; border: 0; background: none; box-shadow: none; margin: 0; }
 
 /* + in Scheduled and in Unscheduled: one button, same size, same place (top right of the card) */
-#agendaBody .usAdd {
+#agendaBody .usAdd,
+#placeSide .usAdd {
   flex: none; width: 38px; height: 38px; min-width: 38px; padding: 0 0 2px; margin: 0 0 0 auto; border-radius: 50%; font-size: 22px; line-height: 1;
   display: grid; place-items: center;
 }
-#agendaBody .usStress { height: 38px; margin: 0 0 0 auto; padding: 0 14px; font-size: 12px; }
-#agendaBody .usStress + .usAdd { margin-left: 0; }
-#agendaBody > #unsched.agCard { padding: 10px; }
-#agendaBody > #unsched > .usHead { min-height: 38px; margin: 0; padding: 0; gap: 8px; flex-wrap: nowrap; }
-
-/* ---------- Scheduled header: one frame only, equal space above and below ---------- */
-#agendaBody > #schedCard > .tplQuickRow { background: none !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; padding: 0 !important; margin: 10px 0 10px 10px !important; }
-#agendaBody > #schedCard > .tplQuickRow .tplQuickActs { margin: 0; }
-#agendaBody > #schedCard > .schedHead { margin: 10px 10px 10px 0; }
-#agendaBody { padding-top: 0; gap: 10px; }
+#agendaBody > #unsched.agCard,
+#placeSide > #plUnsched.agCard { padding: 10px; }
+#agendaBody > #unsched > .usHead,
+#placeSide > #plUnsched > .usHead { min-height: 38px; margin: 0; padding: 0; gap: 8px; flex-wrap: nowrap; }
+#agendaBody,
+#placeSide { padding-top: 0; gap: 10px; }
 .ctlCard { margin-bottom: 10px; }
 
 /* ---------- Unscheduled: same isolation as Scheduled (header card on top, list card below, 10px between) ---------- */
-#agendaBody > #unsched.agCard { padding: 0; gap: 10px; border: 0; border-radius: 0; background: none; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
-#agendaBody[data-tab="sched"] > #unsched { display: none; }
-#agendaBody[data-tab="unsched"] > #unsched { display: flex; flex-direction: column; }
+#agendaBody > #unsched.agCard,
+#placeSide > #plUnsched.agCard { padding: 0; gap: 10px; border: 0; border-radius: 0; background: none; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+#agendaBody[data-tab="sched"] > #unsched,
+#placeSide[data-tab="sched"] > #plUnsched { display: none; }
+#agendaBody[data-tab="unsched"] > #unsched,
+#placeSide[data-tab="unsched"] > #plUnsched { display: flex; flex-direction: column; }
 #agendaBody > #unsched > .usHead,
 #agendaBody > #unsched > .usList,
-#agendaBody > #unsched > .usEmpty {
+#agendaBody > #unsched > .usEmpty,
+#placeSide > #plUnsched > .usHead,
+#placeSide > #plUnsched > .usList,
+#placeSide > #plUnsched > .usEmpty {
   box-sizing: border-box; border: 1px solid rgba(255,255,255,.1); border-radius: 18px; background: color-mix(in srgb, var(--panel) 86%, transparent);
 }
-#agendaBody > #unsched > .usHead { min-height: 60px; padding: 10px; margin: 0; align-items: center; }
-#agendaBody > #unsched > .usList { padding: 8px; -webkit-mask: none; mask: none; }
-#agendaBody > #unsched > .usList:empty { display: none; }
-#agendaBody > #unsched > .usEmpty { margin: 0; padding: 18px 12px; text-align: center; border-style: solid; }
-#agendaBody > #unsched > .usEmpty[hidden] { display: none; }
-#agendaBody > #unsched.drop > .usHead, #agendaBody > #unsched.drop > .usList, #agendaBody > #unsched.drop > .usEmpty { border-color: var(--accent); }
-#agendaBody > #unsched.drop { box-shadow: none; background: none; }
+#agendaBody > #unsched > .usHead,
+#placeSide > #plUnsched > .usHead { min-height: 60px; padding: 10px; margin: 0; align-items: center; }
+#agendaBody > #unsched > .usList,
+#placeSide > #plUnsched > .usList { padding: 8px; -webkit-mask: none; mask: none; }
+#agendaBody > #unsched > .usList:empty,
+#placeSide > #plUnsched > .usList:empty { display: none; }
+#agendaBody > #unsched > .usEmpty,
+#placeSide > #plUnsched > .usEmpty { margin: 0; padding: 18px 12px; text-align: center; border-style: solid; }
+#agendaBody > #unsched > .usEmpty[hidden],
+#placeSide > #plUnsched > .usEmpty[hidden] { display: none; }
+#agendaBody > #unsched.drop > .usHead,
+#agendaBody > #unsched.drop > .usList,
+#agendaBody > #unsched.drop > .usEmpty,
+#placeSide > #plUnsched.drop > .usHead,
+#placeSide > #plUnsched.drop > .usList,
+#placeSide > #plUnsched.drop > .usEmpty { border-color: var(--accent); }
+#agendaBody > #unsched.drop,
+#placeSide > #plUnsched.drop { box-shadow: none; background: none; }
 
 /* every gap between stacked cards in the sidebar is the same 10px */
 .agenda { gap: 10px; }
 .ctlCard { margin-bottom: 0; }
-#agendaBody > #schedCard { row-gap: 0; }
-#agendaBody > #schedCard > #agList:not(:empty), #agendaBody > #schedCard > .agEmpty:not([hidden]) { margin-top: 10px; }
+#agendaBody > #schedCard,
+#placeSide > #plSchedCard { row-gap: 0; }
+#agendaBody > #schedCard > #agList:not(:empty),
+#agendaBody > #schedCard > .agEmpty:not([hidden]),
+#placeSide > #plSchedCard > #plSchedList:not(:empty),
+#placeSide > #plSchedCard > .agEmpty:not([hidden]) { margin-top: 10px; }

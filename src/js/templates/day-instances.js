@@ -11,7 +11,7 @@ import { renderTemplates } from "./manager-views.js";
 import { state } from "../store/data.js";
 import { setPeeking } from "../sync/persistence.js";
 
-export let tplToday, tplQuick, tplQuickRow;
+export let tplToday;
 export let tplListEl, tplNewName, tplBar, tplBarPick;
 export let scrubTimeEl, scrubResetBtn;
 export let wkListEl, wkNewName, wkDefault, plannerEl;
@@ -49,6 +49,9 @@ export function instantiateDay(key, tplId) {
   const copies = (tplId ? state.labels.filter((l) => l.tpl === tplId) : [])
     .map((l) => Object.assign({}, l, { id: `${l.id}_${stamp}`, tpl: "", from: tplId, date: key }));
   state.labels.push(...copies);
+  // what the template left unscheduled carries over to Today's Unscheduled list (once per day)
+  state.cards = state.cards.filter((k) => !(k.from && !k.tpl && k.date === key));
+  if (tplId) state.cards.push(...state.cards.filter((k) => k.tpl === tplId).map((k) => Object.assign({}, k, { id: `${k.id}_${stamp}`, tpl: "", from: tplId, date: key, pos: null })));
   state.plan.days[key] = { tpl: tplId || "", sig: sigOf(copies) };
 }
 // Called on load, at midnight and after any plan change. A day nobody has touched follows its template (and the plan);
@@ -74,8 +77,6 @@ export function init() {
    *  day templates: design days once (a separate job), plan them by week, and every real day gets its own copy
    * ------------------------------------------------------------------ */
   tplToday = $("#tplToday");
-  tplQuick = $("#tplQuick");
-  tplQuickRow = $("#tplQuickRow");
   tplListEl = $("#tplList");
   tplNewName = $("#tplNewName");
   tplBar = $("#tplBar");

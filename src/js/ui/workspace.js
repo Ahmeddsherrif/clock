@@ -17,7 +17,7 @@ const ICON = {
   review: '<rect x="3.5" y="4.5" width="17" height="16" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17"/>',
   setup: '<circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.6M12 18.6v2.6M2.8 12h2.6M18.6 12h2.6M5.5 5.5l1.8 1.8M16.7 16.7l1.8 1.8M5.5 18.5l1.8-1.8M16.7 7.3l1.8-1.8"/>',
 };
-const MODES = [["normal", "Today", "The clock, live"], ["design", "Design", "Design reusable day templates"], ["notes", "Notes", "Endless blank pen pages (N for a fresh canvas)"]];
+const MODES = [["normal", "Today", "The clock, live"], ["design", "Design", "Design reusable days"], ["notes", "Notes", "Endless blank pen pages (N for a fresh canvas)"]];
 ICON.normal = ICON.now; ICON.design = '<rect x="4" y="4" width="12.5" height="12.5" rx="3"/><path d="M8 20h8.5a3.5 3.5 0 0 0 3.5-3.5V8"/>'; ICON.inbox = '<path d="M4 6h16M4 12h10M4 18h7"/><path d="M17 15v6M14 18h6"/>'; ICON.review = '<path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/>';
 const WINS = ["#lwin", "#twin", "#wwin", "#pwin"];
 const vis = (sel) => { const e = $(sel); return !!e && !e.hidden; };
@@ -97,10 +97,10 @@ export function init() {
   }
   const modeDock = $("#modeDock");
   if (modeDock) {   // Design: one button, in their own group under Settings (clicking the lit one goes back to today)
-    modeDock.hidden = false; modeDock.classList.add("modesGroup"); modeDock.setAttribute("aria-label", "Template mode");
+    modeDock.hidden = false; modeDock.classList.add("modesGroup"); modeDock.setAttribute("aria-label", "Day mode");
     modeDock.querySelectorAll('.modeBtn[data-mode="normal"]').forEach((b) => { b.hidden = true; });   // one button: Templates
     const tb = modeDock.querySelector('.modeBtn[data-mode="design"]');
-    if (tb) { tb.classList.add("labeled"); tb.title = "Template mode: design reusable days (click again to leave)"; }
+    if (tb) { tb.classList.add("labeled"); tb.title = "Day mode: design reusable days (click again to leave)"; }
     const setG = gear && gear.parentElement; if (setG && setG.parentElement) setG.after(modeDock);
   }
   // keep the active mode in step with whichever window is open
@@ -127,10 +127,10 @@ export function init() {
   if (body && tabs) {
     const setTab = (t) => { body.dataset.tab = t; tabs.querySelectorAll("button").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.t === t))); LS.set("clock.agTab", t); };
     tabs.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) setTab(b.dataset.t); });
-    setTab(LS.get("clock.agTab") === "unsched" ? "unsched" : "sched");
-    const counts = () => { const a = $("#schedCount"), u = $("#usCount"); $("#tabSchedN").textContent = a ? a.textContent : "0"; $("#tabUnschedN").textContent = u && !u.hidden ? u.textContent : "0"; };
+    { const v = LS.get("clock.agTab"); setTab(v === "unsched" ? v : "sched"); }
+    const counts = () => { const a = $("#schedCount"), u = $("#usCount"); $("#tabSchedN").textContent = a ? a.textContent : "0"; $("#tabUnschedN").textContent = u && !u.hidden ? u.textContent : "0"; const r = $("#tabRoutN"); if (r) r.textContent = String(document.querySelectorAll("#agRoutines .dsHabList > li").length); };
     ["#schedCount", "#usCount"].forEach((q) => { const e = $(q); if (e) new MutationObserver(counts).observe(e, { childList: true, characterData: true, subtree: true, attributes: true }); });
-    counts();
+    counts(); { const rh = $("#agRoutines"); if (rh) new MutationObserver(counts).observe(rh, { childList: true, subtree: true }); }
     const ul = $("#usList"); if (ul) new MutationObserver(() => { if (ul.querySelector(".usNew")) setTab("unsched"); }).observe(ul, { childList: true });
     const ad = $("#agAdd"); if (ad) ad.addEventListener("click", () => setTab("sched"));
   }

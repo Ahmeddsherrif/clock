@@ -89,6 +89,8 @@ export const applyStopwatchColor = () => {
   stopwatchArc.setAttribute("stroke", color);   // also used as the fill when "Fill arcs" is on
 };
 export let gCtl;
+export const placeLabelItems = []; // place pills waiting to be laid out with the event pills: [{p, lbl, lead, w, H, a}] (w, H in dial units, a = angle of the place's middle)
+export const layoutFlag = { busy: false }; // true while the pills are being laid out (renderPlaces must not start another layout then)
 export let labelNodes = []; // [{l, g, r, trk, startLine, rem, endLine, conn, pill}]
 export let focusN = null, firstBuild = true; // focusN: the event under the pointer (see "hover focus")
 export const setLine = (el, a, r0, r1) => {

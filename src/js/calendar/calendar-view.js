@@ -11,7 +11,10 @@ import { liveWanted } from "../events/live-status.js";
 import { instantiateDay, tplName, dayIsCustom, dayMisaligned, peekStart, peekEnd } from "../templates/day-instances.js";
 import { save } from "../sync/persistence.js";
 import { refreshUI } from "../settings/refresh-ui.js";
-import { eventColor } from "../state/load-and-backups.js";
+import { eventColor as catEventColor } from "../state/load-and-backups.js";
+/* "one colour for all events / places" (Settings): the header Event and Place button colours */
+const eventColor = (e) => (state.display.eventMono ? "#7b9cff" : catEventColor(e));
+const placeCol = (p) => (state.display.placeMono ? "#ffb454" : p.color);
 import { openEventSettings } from "../events/event-settings.js";
 import { placesForDate } from "../places/places.js";
 import { createLabel } from "../events/create-event.js";
@@ -174,6 +177,7 @@ function halfStyle(b, from, len) {
 }
 function chip(it, cls) {
   const b = el("button", cls); b.type = "button"; b.style.setProperty("--c", eventColor(it.ev));
+  if (it.ev.habit) b.classList.add("isHabit");
   b.dataset.id = it.ev.id; b.dataset.day = it.day; if (it.tail) b.dataset.tail = "1";
   if (cls.includes("calEv")) b.append(evDot());
   if (!it.ev.allDay) lineStyle(b, toMin(it.ev.time) >= 720); else b.classList.add("ls-solid");   // solid or hashed, as set for that half of the day
@@ -210,11 +214,11 @@ async function applyDayTemplate(key, tplId, date) {
   const hasItems = date ? itemsFor(date).length > 0 : true;
   if (dayMisaligned(key, date) || (!tplId && hasItems)) {
     const go = await confirmDialog({
-      title: tplId ? "Apply this template?" : "Clear this day?",
+      title: tplId ? "Apply this day?" : "Clear this day?",
       body: tplId
-        ? "This day has custom changes. Applying a template replaces its edited events with the template's. You can undo this right after."
+        ? "This day has custom changes. Applying a day replaces its edited events with the day's. You can undo this right after."
         : "Blank removes this day's events and places. You can undo this right after.",
-      ok: tplId ? "Apply template" : "Clear day",
+      ok: tplId ? "Apply day" : "Clear day",
     });
     if (!go) { render(); return; }
   }
@@ -227,7 +231,7 @@ async function resetDay(key, date) {
   const isToday = key === dayKey(new Date()), nm = isToday ? "today" : "this day";
   const go = await confirmDialog({
     title: isToday ? "Reset today?" : "Reset this day?",
-    body: `${isToday ? "Today" : "This day"} goes back exactly to its template. Your custom changes are cleared: edited events, events you added, and ${nm}'s places. A template becomes custom as soon as you change anything in it. You can undo this right after.`,
+    body: `${isToday ? "Today" : "This day"} goes back exactly to its day. Your custom changes are cleared: edited events, events you added, and ${nm}'s places. A day becomes custom as soon as you change anything in it. You can undo this right after.`,
     ok: isToday ? "Reset today" : "Reset day",
   });
   if (!go) return;
@@ -248,21 +252,21 @@ function grid(days) {
     c.append(el("small", "", DAYS[d.getDay()]), el("b", "", String(d.getDate())));
     c.addEventListener("click", () => { cursor = d; view = "day"; render(); });
     const hd = el("div", "calHeadCell"); hd.append(c);
-    { const k = dayKey(d), sel = el("select", "calTplSel" + (same(d, new Date()) ? " today" : "")); sel.setAttribute("aria-label", "Template for " + k); sel.title = "Template for this day (choosing one clears the day)";
+    { const k = dayKey(d), sel = el("select", "calTplSel" + (same(d, new Date()) ? " today" : "")); sel.setAttribute("aria-label", "Day for " + k); sel.title = "Day to use (choosing one clears this date)";
       const custom = dayMisaligned(k, d);   // anything added to or changed on the day after its template was laid down
-      sel.append(new Option("Blank", ""), ...(state.templates || []).map((t) => new Option(t.name || "Template", t.id)));
-      if (custom) { const rec = state.plan.days[k], base = rec ? rec.tpl : tplForDate(d), t = (state.templates || []).find((x) => x.id === base); sel.append(new Option((t ? t.name || "Template" : "Blank") + "*", "__custom")); }   // the day's template with * = edited
+      sel.append(new Option("Blank", ""), ...(state.templates || []).map((t) => new Option(t.name || "Day", t.id)));
+      if (custom) { const rec = state.plan.days[k], base = rec ? rec.tpl : tplForDate(d), t = (state.templates || []).find((x) => x.id === base); sel.append(new Option((t ? t.name || "Day" : "Blank") + "*", "__custom")); }   // the day's template with * = edited
       const cur = state.plan.dates[k], known = (id) => !!id && id !== "none" && (state.templates || []).some((t) => t.id === id);
       const auto = !cur ? tplForDate(d) : "", pick = known(cur) ? cur : known(auto) ? auto : "";   // a day with no pick shows the template its weekday gives it
       sel.value = custom ? "__custom" : pick;
-      { const shown = sel.options[sel.selectedIndex]; sel.title = (shown ? shown.text : "Blank") + " · template for this day (choosing one clears the day)"; }   // long names are cut in the pill: the full one is in the tooltip
+      { const shown = sel.options[sel.selectedIndex]; sel.title = (shown ? shown.text : "Blank") + " · day to use (choosing one clears this date)"; }   // long names are cut in the pill: the full one is in the tooltip
       const tc = tplColorOf(state.templates || [], pick || tplForDate(d)); if (tc) sel.style.setProperty("--tc", tc);
       sel.classList.toggle("custom", custom); sel.classList.toggle("picked", !custom && !!sel.value);
       sel.addEventListener("click", (e) => e.stopPropagation());
       sel.addEventListener("change", () => { if (sel.value === "__custom") return; applyDayTemplate(k, sel.value, d); });
       const row = el("div", "calTplRow"); row.append(sel); if (tc) row.style.setProperty("--tc", tc);
-      { const rec0 = state.plan.days[k], drift = !!rec0 && rec0.tpl !== tplForDate(d); if (custom) { const rb = el("button", "calTplBtn"); rb.innerHTML = RESET_SVG; rb.type = "button"; rb.title = "Reset this day to its template"; rb.setAttribute("aria-label", "Reset day to template"); rb.addEventListener("click", (e) => { e.stopPropagation(); resetDay(k, d); }); row.append(rb); } }
-      { const pk = el("button", "calTplBtn calPeekBtn"); pk.type = "button"; pk.title = "Hold to see this day's plain template"; pk.setAttribute("aria-label", "Hold to compare with the template"); pk.innerHTML = PEEK_SVG;
+      { const rec0 = state.plan.days[k], drift = !!rec0 && rec0.tpl !== tplForDate(d); if (custom) { const rb = el("button", "calTplBtn"); rb.innerHTML = RESET_SVG; rb.type = "button"; rb.title = "Reset this date to its day"; rb.setAttribute("aria-label", "Reset day to day"); rb.addEventListener("click", (e) => { e.stopPropagation(); resetDay(k, d); }); row.append(rb); } }
+      { const pk = el("button", "calTplBtn calPeekBtn"); pk.type = "button"; pk.title = "Hold to see this date's plain day"; pk.setAttribute("aria-label", "Hold to compare with the day"); pk.innerHTML = PEEK_SVG;
         pk.addEventListener("click", (e) => e.stopPropagation());
         pk.addEventListener("pointerdown", (e) => { e.preventDefault(); e.stopPropagation(); peekStart(k, d, render); ["pointerup", "pointercancel"].forEach((t) => addEventListener(t, peekEnd, { once: true })); });   // listened on the window: the header redraws while held
         pk.addEventListener("keydown", (e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); peekStart(k, d, render); } });
@@ -271,7 +275,7 @@ function grid(days) {
       hd.append(row);
       // how full the day is: places faint behind, events on top
       const strip = el("div", "calStrip"); strip.setAttribute("aria-hidden", "true");
-      if (state.display.showPlaces !== false) placesForDate(d).forEach((pb) => { const i = el("i", "pl"); i.style.cssText = `left:${(pb.from / 1440) * 100}%;width:${((pb.to - pb.from) / 1440) * 100}%;--c:${pb.p.color}`; strip.append(i); });
+      if (state.display.showPlaces !== false) placesForDate(d).forEach((pb) => { const i = el("i", "pl"); i.style.cssText = `left:${(pb.from / 1440) * 100}%;width:${((pb.to - pb.from) / 1440) * 100}%;--c:${placeCol(pb.p)}`; strip.append(i); });
       itemsFor(d).filter((it) => it.from !== null && !it.tail).forEach((it) => { const i = el("i", "ev"); const w = it.ev.alarm ? 0.6 : Math.max(0.8, ((it.to - it.from) / 1440) * 100); i.style.cssText = `left:${(it.from / 1440) * 100}%;width:${w}%;--c:${eventColor(it.ev)}`; strip.append(i); });
       hd.append(strip); }
     top.append(hd);
@@ -287,7 +291,7 @@ function grid(days) {
   days.forEach((d) => {
     const col = el("div", "calCol" + (same(d, new Date()) ? " today" : "") + (d.getDay() === 0 || d.getDay() === 6 ? " wk" : "")); col.dataset.day = dayKey(d);
     if (state.display.showPlaces !== false) placesForDate(d).forEach((pb) => {   // where you are: a soft block behind the events
-      const r = el("div", "calPlace"); r.style.setProperty("--pc", pb.p.color); r.style.top = (pb.from / 60) * HOUR + "px"; r.style.height = ((pb.to - pb.from) / 60) * HOUR + "px";
+      const r = el("div", "calPlace"); r.style.setProperty("--pc", placeCol(pb.p)); r.style.top = (pb.from / 60) * HOUR + "px"; r.style.height = ((pb.to - pb.from) / 60) * HOUR + "px";
       r.title = pb.p.name; r.append(el("small", "", pb.p.name)); r._pb = pb; { const gr = el("span", "calPlGrip"); { const pl = (((pb.p.end - pb.p.start) % 1440) + 1440) % 1440 || 1440, ii = el("i"), hs = h12(pb.p.start), k = hs.lastIndexOf(" "); ii.append(el("s", "plPin"), el("b", "", pb.p.name), el("span", "", k > 0 ? hs.slice(0, k) : hs), el("u", "evAp " + (pb.p.start % 1440 < 720 ? "am" : "pm"), k > 0 ? hs.slice(k + 1) : "")); { const ph = ((pb.to - pb.from) / 60) * HOUR; gr.classList.toggle("tiny", ph < 56); gr.classList.toggle("small", ph < 120); } gr.append(ii); } gr.title = "Drag to move " + pb.p.name; r.append(gr); }
       { const pl0 = (((pb.p.end - pb.p.start) % 1440) + 1440) % 1440 || 1440, s0 = ((pb.p.start % 1440) + 1440) % 1440, overnight = s0 + pl0 > 1440;
         if (pb.from === s0) { const h = el("span", "calPlHandle t"); h.dataset.h = "top"; r.append(h); }   // only the real start / end can be stretched
@@ -384,7 +388,7 @@ function statsView() {
     const pt = [...plMap.values()].reduce((a, b) => a + b, 0);
     if (pt > 0) {
       const pb = el("div", "sxPlBack"); pb.style.height = Math.min(100, (pt / max) * 100) + "%";
-      [...plMap.entries()].forEach(([id, m]) => { const p = plById.get(id); if (!p) return; const sg = el("i", "sxPl"); sg.style.flex = String(m); sg.style.background = p.color; sg.title = `${p.name}: ${hm(m)}`; pb.append(sg); });
+      [...plMap.entries()].forEach(([id, m]) => { const p = plById.get(id); if (!p) return; const sg = el("i", "sxPl"); sg.style.flex = String(m); sg.style.background = placeCol(p); sg.title = `${p.name}: ${hm(m)}`; pb.append(sg); });
       box.append(pb);
     }
     const et = [...evMap.values()].reduce((a, b) => a + b, 0);
@@ -432,8 +436,8 @@ function statsView() {
   if (!prow.length) pc.append(el("p", "sxEmpty", "No places set. Add some from the Places button to see where your time goes."));
   prow.forEach((r) => {
     const row = el("div", "sxRow"), bar = el("span", "sxBar"), fill = el("i"), busyFill = el("i", "sxBusy");
-    fill.style.width = (r.here / prow[0].here) * 100 + "%"; fill.style.background = r.p.color; fill.style.opacity = ".4";
-    busyFill.style.width = (r.busy / prow[0].here) * 100 + "%"; busyFill.style.background = r.p.color;
+    fill.style.width = (r.here / prow[0].here) * 100 + "%"; fill.style.background = placeCol(r.p); fill.style.opacity = ".4";
+    busyFill.style.width = (r.busy / prow[0].here) * 100 + "%"; busyFill.style.background = placeCol(r.p);
     bar.style.position = "relative"; busyFill.style.position = "absolute"; busyFill.style.left = "0"; busyFill.style.top = "0"; bar.append(fill, busyFill);
     row.append(el("span", "sxName", r.p.name), bar, el("span", "sxVal", `${hm(r.here)} there · ${hm(r.busy)} busy`)); pc.append(row);
   });

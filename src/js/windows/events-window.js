@@ -1,3 +1,4 @@
+import { detachEvent } from "../unscheduled/cards-model.js";
 import { eventsChanged } from "../store/events.js";
 import { $, uid, CAT_COLORS, isCore, UNCATEGORIZED_COLOR, $$ } from "../core/constants.js";
 import { col } from "../state/schema.js";
@@ -73,7 +74,7 @@ function handleLabelChange(e) {
 
 /** Start-up work of this module. main.js calls it once, in load order. */
 export function init() {
-  manageBtn.addEventListener("click", () => openLabelsWin());
+  manageBtn?.addEventListener("click", () => openLabelsWin());
   $("#lwClose").addEventListener("click", closeLabelsWin);
   $("#eventSettingsClose").addEventListener("click", closeEventSettings);
   $("#eventSettingsDone").addEventListener("click", closeEventSettings);
@@ -127,6 +128,7 @@ export function init() {
       openEventSettings(row.dataset.id, t.closest("[data-event-settings]"));
       return;
     }
+    if (row && t.closest("[data-event-unsched]")) { detachEvent(row.dataset.id); return; }
     if (row && t.closest("[data-event-delete]")) {
       deleteEvent(row.dataset.id);
       return;
