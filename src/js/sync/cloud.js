@@ -15,8 +15,8 @@ import { notesJson, notesReady } from "../unscheduled/notebook.js";
  *  The server keeps ONE copy of each kind of data ("config" = everything you set up, "running" = running timers,
  *  "done" = today's checked-off events) plus a revision number per kind. This page talks to it with a single call,
  *  exchange(pushes, knownRevs): "here are my changes, and here is what I already have; send me what is newer".
- *    - A change is sent within ~100 ms of being made.
- *    - Every device asks again about every 1.2 s while the page is visible (and at once when you come back to it).
+ *    - A change is sent as soon as the current event finishes.
+ *    - Every device asks again about every 0.5 s while the page is visible (and at once when you come back to it).
  *    - A push carries the revision it was based on. If someone else saved in between, the server refuses it and sends
  *      their copy back; this page then 3-way merges (merge3, below) and sends the merged result. Nothing is lost.
  *    - Tabs of one browser also talk through BroadcastChannel, which is instantaneous.
@@ -25,7 +25,7 @@ import { notesJson, notesReady } from "../unscheduled/notebook.js";
 const CLOUD_KEY = "analogClock.cloud.v2";
 const CLOUD_BASE = "analogClock.cloudBase.v2.";
 const CLOUD_KINDS = ["config", "running", "done", "notes"];
-const CLOUD_POLL_MS = 1200, CLOUD_POLL_HIDDEN_MS = 20000, CLOUD_CHECK_MS = 15000;
+const CLOUD_POLL_MS = 500, CLOUD_POLL_HIDDEN_MS = 20000, CLOUD_CHECK_MS = 15000;
 export let cloud;
 const gs = (fn, ...args) => isAppsScriptRuntime ? new Promise((resolve, reject) => {
   google.script.run
@@ -56,7 +56,7 @@ const checking = (k) => { const t = cloud.check.get(k); return !!t && Date.now()
 export function cloudSend(m) {   // newest copy of each kind only
   if (!cloud.on || !CLOUD_KINDS.includes(m.k) || typeof m.json !== "string") return;
   cloud.q.set(m.k, { k: m.k, json: m.json });
-  if (cloud.ready) cloudSoon(100);
+  if (cloud.ready) cloudSoon(0);
 }
 function cloudSoon(ms) {
   if (cloud.flushT) return;
@@ -204,7 +204,7 @@ function cloudPaint(error) {
   syncNowBtn.classList.remove("off");
   syncNowBtn.title = `Sync now. Live, last checked ${t}`;
   syncLastTimeEl.textContent = `Last sync: ${t}`;
-  setSyncStatus("Live. Every change is shared with your other devices within a second or two.");
+  setSyncStatus("Live. Changes are sent immediately and checked on other visible devices every half-second.");
 }
 
 /** Start-up work of this module. main.js calls it once, in load order. */
