@@ -40,7 +40,7 @@
     const a = document.activeElement;
     if (a && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable) && a.type !== "checkbox") return false;
     if (document.querySelector(".quick:not([hidden]), .eventSettingsDialog:not([hidden]), .lwin:not([hidden]), .panel:not([hidden]), .catPop:not([hidden]), .visPop:not([hidden]), .timerAdd:not([hidden]), .ddLayer:not([hidden]), body.dragging, body.sizing")) return false;
-    if (typeof window.__clockBusy === "function" && window.__clockBusy()) return false;   // changes not yet sent to the cloud
+    if (window.__clock && typeof window.__clock.busy === "function" && window.__clock.busy()) return false;   // changes not yet sent to the cloud
     return true;
   };
 

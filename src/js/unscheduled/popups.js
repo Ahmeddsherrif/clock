@@ -9,10 +9,13 @@ import { mountCatPicker } from "../events/category-picker.js";
 import { nextFive } from "../windows/window-state.js";
 import { hideEventMenu } from "../events/context-menu.js";
 import { scheduleCard, addCard } from "./cards-model.js";
-import { setRenderAgain, renderCards } from "./cards-view.js";
+import { cancelPendingCards, renderCards } from "./cards-view.js";
 import { state } from "../store/data.js";
-import { isPlaceMode } from "../ui/add-mode.js";
+import { activeKind } from "../shared/kinds.js";
+import { KINDS } from "../shared/item-kinds.js";
 import { pfxRowHTML, startPrefix, rememberPrefix, fullName } from "../core/prefix.js";
+import { emit } from "../store/bus.js";
+import { clampLeft, clampTop, placeBeside } from "../ui/popup-position.js";
 
 export let tpop;
 let tpTime, tpDays, tpDay = "";
@@ -43,11 +46,7 @@ export function openTimePop(k, anchor) {
   $('[data-a="set"]', tpop).textContent = k.habit ? "Schedule" : `Set ${ev === "alarm" ? "alarm" : "event"}`;
   $(".ftTitle b", tpop).textContent = k.habit ? `${k.name} · ${k.est || 30} min` : k.name;
   tpop.hidden = false;
-  const r = anchor && anchor.isConnected ? anchor.getBoundingClientRect() : { left: innerWidth / 2, right: innerWidth / 2, top: innerHeight / 2, bottom: innerHeight / 2, width: 0, height: 0 };
-  const w = tpop.offsetWidth, h = tpop.offsetHeight;
-  let x = r.right + 12 + w <= innerWidth - 8 ? r.right + 12 : r.left - 12 - w;
-  tpop.style.left = `${Math.max(8, Math.min(innerWidth - w - 8, x))}px`;
-  tpop.style.top = `${Math.max(8, Math.min(innerHeight - h - 8, r.top + r.height / 2 - h / 2))}px`;
+  placeBeside(tpop, anchor);
   const first = $(".ddBtn, select", tpTime); if (first) first.focus();
 }
 export let cpop;
@@ -60,11 +59,7 @@ export function openCatPop(k, anchor) {
   $(".ftTitle b", cpop).textContent = k.name;
   cpPicker.render();
   cpop.hidden = false;
-  const r = anchor && anchor.isConnected ? anchor.getBoundingClientRect() : { left: innerWidth / 2, right: innerWidth / 2, top: innerHeight / 2, bottom: innerHeight / 2, width: 0, height: 0 };
-  const w = cpop.offsetWidth, h = cpop.offsetHeight;
-  const x = r.right + 12 + w <= innerWidth - 8 ? r.right + 12 : r.left - 12 - w;
-  cpop.style.left = `${Math.max(8, Math.min(innerWidth - w - 8, x))}px`;
-  cpop.style.top = `${Math.max(8, Math.min(innerHeight - h - 8, r.top + r.height / 2 - h / 2))}px`;
+  placeBeside(cpop, anchor);
 }
 export let nc;
 let ncInput, ncPre;
@@ -74,13 +69,13 @@ export function openNewCard(x, y, float) {
   closeCardPops(); hideEventMenu();
   ncAt = float ? { x, y } : null;
   ncInput.value = ""; startPrefix(ncPre);
-  const pm = isPlaceMode();   // Place mode: the same pop-up adds an unscheduled place
-  nc.setAttribute("aria-label", pm ? "New unscheduled place" : "New unscheduled event");
-  ncInput.placeholder = pm ? "Which place needs a time?" : "What needs a time?"; ncInput.setAttribute("aria-label", pm ? "Place name" : "Event name");
+  const T = KINDS[activeKind()].ui.newCard;   // the same pop-up adds an unscheduled item of whichever kind is on
+  nc.setAttribute("aria-label", T.title);
+  ncInput.placeholder = T.placeholder; ncInput.setAttribute("aria-label", T.name);
   nc.hidden = false;
   const w = nc.offsetWidth, h = nc.offsetHeight;
-  nc.style.left = `${Math.max(8, Math.min(innerWidth - w - 8, x + 14 + w > innerWidth - 8 ? x - 14 - w : x + 14))}px`;
-  nc.style.top = `${Math.max(8, Math.min(innerHeight - h - 8, y - h / 2))}px`;
+  nc.style.left = `${clampLeft(x + 14 + w > innerWidth - 8 ? x - 14 - w : x + 14, w)}px`;
+  nc.style.top = `${clampTop(y - h / 2, h)}px`;
   ncInput.focus();
 }
 function commitNewCard() {
@@ -88,10 +83,7 @@ function commitNewCard() {
   if (!name) { ncInput.focus(); return; }
   rememberPrefix(ncPre);
   const at = ncAt, pos = at ? { x: clamp(at.x / innerWidth, 0.02, 0.98), y: clamp(at.y / innerHeight, 0.03, 0.97) } : null;
-  let k;
-  if (isPlaceMode()) { const d = { name, cat: ncCat, pos, k: null }; document.dispatchEvent(new CustomEvent("place-card-add", { detail: d })); k = d.k; }   // places-sidebar answers (no import: it would be circular)
-  else k = addCard({ name, cat: ncCat, pos });
-  if (k) closeNewCard();
+  if (KINDS[activeKind()].hooks.addCard({ name, cat: ncCat, pos })) closeNewCard();
 }
 
 /** Start-up work of this module. main.js calls it once, in load order. */
@@ -127,7 +119,7 @@ export function init() {
   cpop.setAttribute("aria-label", "Change category");
   cpop.innerHTML = '<div class="evForm"><div class="ftTitle"><b></b></div><div class="qCats" role="group" aria-label="Category"></div></div>';
   document.body.appendChild(cpop);
-  cpPicker = mountCatPicker($(".qCats", cpop), { get: () => (cpCard ? cpCard.cat : ""), set: (id) => { if (cpCard) { cpCard.cat = id; const q = cpCard.quota && state.quotas.find((x) => x.id === cpCard.quota); if (q) q.cat = id; save(); } }, done: () => { setRenderAgain(false); renderCards(); if (cpCard && !cpop.hidden) cpPicker.render(); } });
+  cpPicker = mountCatPicker($(".qCats", cpop), { get: () => (cpCard ? cpCard.cat : ""), set: (id) => { if (cpCard) { cpCard.cat = id; const q = cpCard.quota && state.quotas.find((x) => x.id === cpCard.quota); if (q) q.cat = id; save(); } }, done: () => { cancelPendingCards(); renderCards(); if (cpCard && !cpop.hidden) cpPicker.render(); } });
   closeOnEscape(cpop, closeCatPop);
   closeOnOutside(cpop, closeCatPop, { keep: [".dd, .ddLayer, [data-a=cat]"] });
 

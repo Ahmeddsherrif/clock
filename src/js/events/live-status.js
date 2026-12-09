@@ -1,4 +1,4 @@
-import { toMin } from "../domain/time.js";
+import { toMin, wrapDay } from "../domain/time.js";
 import { eventIsNow, eventIsPast } from "../domain/events.js";
 import { $, $$ } from "../core/constants.js";
 import { labelNodes } from "../dial/face.js";
@@ -38,7 +38,7 @@ function updateLiveSeg(n, live, now) {
     if (!el) { el = svgEl("path", { class: "liveSeg" }); n.g.append(el); n.liveSegs[i] = el; }
     el.setAttribute("stroke", n.color);
     el.style.display = "";
-    setArcPath(el, sg.r, dialAngle(((lo % 1440) + 1440) % 1440), Math.max(((hi - lo) / D) * 360, 0.4));
+    setArcPath(el, sg.r, dialAngle(wrapDay(lo)), Math.max(((hi - lo) / D) * 360, 0.4));
     i++;
   });
 }

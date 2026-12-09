@@ -1,22 +1,27 @@
 /* Place mode: the left sidebar looks and works exactly like the event sidebar (same controls card, same lists), only the data is places.
-   The list styles come from the event rules (they are aliased to #placeSide / #plSchedCard / #plUnsched / #plSchedList / #plUsList). */
-#placeSide { display: none; }
-body.addPlaceMode #placeSide { display: flex; }
-body.addPlaceMode #agendaBody, body.addPlaceMode #placeChip, body.addPlaceMode #agRoutines { display: none !important; }
-body.addPlaceMode #agTabs [data-t="routines"] { display: none; }
-#placeSide[data-tab="sched"] > #plUnsched, #placeSide[data-tab="unsched"] > #plSchedCard { display: none !important; }
-#placeSide[data-tab="unsched"] > #plUnsched { display: flex; flex-direction: column; }
-.plSideRow .plSideT { margin-left: auto; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
-#plSchedList .plSideRow .usDot { background: var(--c); }
-.plSideRow.ro { opacity: .5; }
-.plSideRow.floating .usName { font-style: italic; }
-.plSideRow[data-id] { cursor: default; }
-#plUsList .plSideRow { cursor: grab; touch-action: none; }
+   The list styles come from the event rules (they are aliased to :is(#placeSide, .kindSide) / :is(#plSchedCard, .kindSched) / :is(#plUnsched, .kindUns) / :is(#plSchedList, .kindSchedList) / :is(#plUsList, .kindUsList)). */
+:is(#placeSide, .kindSide) { display: none; }
+:is(#placeSide, .kindSide).kindOn { display: flex; }
+body:not([data-kind="event"]) #agendaBody, body[data-kind="place"] #placeChip, body:not([data-kind="event"]) #agRoutines { display: none !important; }
+body:not([data-kind="event"]) #agTabs [data-t="routines"] { display: none; }
+:is(#placeSide, .kindSide)[data-tab="sched"] > :is(#plUnsched, .kindUns), :is(#placeSide, .kindSide)[data-tab="unsched"] > :is(#plSchedCard, .kindSched) { display: none !important; }
+:is(#placeSide, .kindSide)[data-tab="unsched"] > :is(#plUnsched, .kindUns) { display: flex; flex-direction: column; }
+.kindSideRow .kindSideT { margin-left: auto; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+:is(#plSchedList, .kindSchedList) .kindSideRow .usDot { background: var(--c); }
+.kindSideRow.ro { opacity: .5; }
+.kindSideRow.floating .usName { font-style: italic; }
+.kindSideRow[data-id] { cursor: default; }
+:is(#plUsList, .kindUsList) .kindSideRow { cursor: grab; touch-action: none; }
 .plFloat.fc { z-index: 5; }
 
 /* Place mode: the whole left sidebar (tabs, buttons, filters, focus rings) takes the Place amber, like the Place switch in the top bar; Event mode keeps the event blue */
-body.addPlaceMode #agenda { --accent: #ffb454; }
-body.addPlaceMode #agenda .agTabs button[aria-selected="true"], body.addPlaceMode #agenda #agTabs button[aria-selected="true"] { color: #ffe2bd; }
+body[data-kind]:not([data-kind="event"]) #agenda { --accent: var(--kind-accent); }
+body[data-kind]:not([data-kind="event"]) #agenda .agTabs button[aria-selected="true"], body[data-kind]:not([data-kind="event"]) #agenda #agTabs button[aria-selected="true"] { color: var(--kind-ink); }
 
 /* both kinds of floating cards stay on screen in both modes; the ones of the other kind are only shown: their container is inert (js/shared/kinds.js) */
 .floaters.otherKind > .fc { opacity: .3; filter: saturate(.6); }
+
+/* the place being added (bus "item-draft"): a translucent, dashed ghost that cannot be grabbed */
+.arcs .place.plGhost { opacity: .6; pointer-events: none; }
+.arcs .place.plGhost .placeBand { stroke-dasharray: 1.6 1.1; }
+.arcs .place.plGhost * { pointer-events: none; }

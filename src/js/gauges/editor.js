@@ -2,6 +2,7 @@ import { $$, $, isCore, blankGauge, CORE_BY_ID } from "../core/constants.js";
 import { GAUGE_DOMAIN_IDS, GAUGE_DOMAINS, guessDomain } from "../state/schema.js";
 import { save } from "../sync/persistence.js";
 import { pushUndo } from "../components/undo-bar.js";
+import { clampLeft } from "../ui/popup-position.js";
 import {
   gaugePop, gaugeGrid, gaugeAdd, setGaugeOpen, gaugeCat, gaugeNodes, levelWord, weekStats, gaugeLow, agoText,
   gaugeStale, gaugeTrend, touchGauge,
@@ -13,7 +14,7 @@ import { state } from "../store/data.js";
 function placeGaugePop(anchor) {
   const r = anchor.getBoundingClientRect(), w = Math.min(300, innerWidth - 16);
   gaugePop.style.width = `${w}px`;
-  gaugePop.style.left = `${Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2))}px`;
+  gaugePop.style.left = `${clampLeft(r.left + r.width / 2 - w / 2, w)}px`;
   if (r.top < innerHeight / 2) {   // the dials sit at the top on small screens: open the pop-up below them
     const top = Math.min(innerHeight - 180, r.bottom + 10);
     gaugePop.style.top = `${top}px`; gaugePop.style.bottom = "auto";

@@ -1,5 +1,6 @@
 import { $ } from "../core/constants.js";
-import { placeChoices, PLACE_COLORS } from "./places.js";
+import { placeChoices } from "./places.js";
+import { clampLeft, clampTop } from "../ui/popup-position.js";
 
 /* One way to give an event a place, everywhere: chips inside the event form, and a small menu from a row's Place button.
    A place is a name. Choosing a name for a timed event makes sure that place is on the clock where the event is
@@ -28,8 +29,8 @@ export function openPlaceMenu(anchor, { get, set }) {
   m.append(add);
   document.body.append(m); menu = m;
   const r = anchor.getBoundingClientRect();
-  m.style.left = Math.max(8, Math.min(innerWidth - m.offsetWidth - 8, r.left)) + "px";
-  m.style.top = Math.max(8, Math.min(innerHeight - m.offsetHeight - 8, r.bottom + 6)) + "px";
+  m.style.left = clampLeft(r.left, m.offsetWidth) + "px";
+  m.style.top = clampTop(r.bottom + 6, m.offsetHeight) + "px";
   document.addEventListener("pointerdown", outside, true);
 }
 

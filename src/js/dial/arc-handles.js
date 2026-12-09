@@ -1,5 +1,6 @@
 import { svgEl } from "../core/utils.js";
 import { clockEl, pt, f2 } from "./face.js";
+import { PATH } from "../core/icons.js";
 
 /* Draggable handles on an event's arcs. All three share one grip ("slicer"):
      start        - the event's start: dragging it back makes the event longer, its end stays where it is
@@ -12,7 +13,6 @@ export const hitW = () => Math.max(2.6, Math.min(5.5, 18 / ((clockEl.clientWidth
 const GRIP_LEN = 1.7; // how much room one grip takes along the arc (dial units): handles are kept this far apart
 export const HEAD_LEN = 4.6; // how far a head reaches across the arc (dial units, radially) at full size
 export const gripDeg = (r, k = 1) => ((GRIP_LEN * k) / r) * (180 / Math.PI);
-export const wrap1440 = (m) => ((m % 1440) + 1440) % 1440;
 export const showTail = (t, on) => { if (t) t.c.style.display = on ? "" : "none"; };
 // the head sits across the arc (its long side runs from the centre outwards): its centre line is the exact time it sets.
 // `k` is the head's size: 1 normally, smaller when many rings are stacked (see computeLanes) so neighbouring heads never touch
@@ -27,7 +27,7 @@ const BTN_R = 48.6; // radius their centres sit on
 export const BTN_ICONS = {
   notif: "M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0",   // bell
   dur:   "M4 12h13M13 7l5 5-5 5M21 6v12",                                              // arrow to a stop: give it a length
-  off:   "M6 6l12 12M18 6L6 18",                                                       // x
+  off:   PATH.cross,                                                       // x
 };
 export const BTN_TIPS = {
   notif: "Add a notification", dur: "Add a duration",

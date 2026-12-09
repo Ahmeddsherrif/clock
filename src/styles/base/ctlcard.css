@@ -38,58 +38,66 @@
 
 /* + in Scheduled and in Unscheduled: one button, same size, same place (top right of the card) */
 #agendaBody .usAdd,
-#placeSide .usAdd {
+:is(#placeSide, .kindSide) .usAdd {
   flex: none; width: 38px; height: 38px; min-width: 38px; padding: 0 0 2px; margin: 0 0 0 auto; border-radius: 50%; font-size: 22px; line-height: 1;
   display: grid; place-items: center;
 }
 #agendaBody > #unsched.agCard,
-#placeSide > #plUnsched.agCard { padding: 10px; }
+:is(#placeSide, .kindSide) > :is(#plUnsched, .kindUns).agCard { padding: 10px; }
 #agendaBody > #unsched > .usHead,
-#placeSide > #plUnsched > .usHead { min-height: 38px; margin: 0; padding: 0; gap: 8px; flex-wrap: nowrap; }
+:is(#placeSide, .kindSide) > :is(#plUnsched, .kindUns) > .usHead { min-height: 38px; margin: 0; padding: 0; gap: 8px; flex-wrap: nowrap; }
 #agendaBody,
-#placeSide { padding-top: 0; gap: 10px; }
+:is(#placeSide, .kindSide) { padding-top: 0; gap: 10px; }
 .ctlCard { margin-bottom: 10px; }
 
 /* ---------- Unscheduled: same isolation as Scheduled (header card on top, list card below, 10px between) ---------- */
 #agendaBody > #unsched.agCard,
-#placeSide > #plUnsched.agCard { padding: 0; gap: 10px; border: 0; border-radius: 0; background: none; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+:is(#placeSide, .kindSide) > :is(#plUnsched, .kindUns).agCard { padding: 0; gap: 10px; border: 0; border-radius: 0; background: none; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
 #agendaBody[data-tab="sched"] > #unsched,
-#placeSide[data-tab="sched"] > #plUnsched { display: none; }
+:is(#placeSide, .kindSide)[data-tab="sched"] > :is(#plUnsched, .kindUns) { display: none; }
 #agendaBody[data-tab="unsched"] > #unsched,
-#placeSide[data-tab="unsched"] > #plUnsched { display: flex; flex-direction: column; }
+:is(#placeSide, .kindSide)[data-tab="unsched"] > :is(#plUnsched, .kindUns) { display: flex; flex-direction: column; }
 #agendaBody > #unsched > .usHead,
 #agendaBody > #unsched > .usList,
 #agendaBody > #unsched > .usEmpty,
-#placeSide > #plUnsched > .usHead,
-#placeSide > #plUnsched > .usList,
-#placeSide > #plUnsched > .usEmpty {
+:is(#placeSide, .kindSide) > :is(#plUnsched, .kindUns) > .usHead,
+:is(#placeSide, .kindSide) > :is(#plUnsched, .kindUns) > .usList,
+:is(#placeSide, .kindSide) > :is(#plUnsched, .kindUns) > .usEmpty {
   box-sizing: border-box; border: 1px solid rgba(255,255,255,.1); border-radius: 18px; background: color-mix(in srgb, var(--panel) 86%, transparent);
 }
 #agendaBody > #unsched > .usHead,
-#placeSide > #plUnsched > .usHead { min-height: 60px; padding: 10px; margin: 0; align-items: center; }
+:is(#placeSide, .kindSide) > :is(#plUnsched, .kindUns) > .usHead { min-height: 60px; padding: 10px; margin: 0; align-items: center; }
 #agendaBody > #unsched > .usList,
-#placeSide > #plUnsched > .usList { padding: 8px; -webkit-mask: none; mask: none; }
+:is(#placeSide, .kindSide) > :is(#plUnsched, .kindUns) > .usList { padding: 8px; -webkit-mask: none; mask: none; }
 #agendaBody > #unsched > .usList:empty,
-#placeSide > #plUnsched > .usList:empty { display: none; }
+:is(#placeSide, .kindSide) > :is(#plUnsched, .kindUns) > .usList:empty { display: none; }
 #agendaBody > #unsched > .usEmpty,
-#placeSide > #plUnsched > .usEmpty { margin: 0; padding: 18px 12px; text-align: center; border-style: solid; }
+:is(#placeSide, .kindSide) > :is(#plUnsched, .kindUns) > .usEmpty { margin: 0; padding: 18px 12px; text-align: center; border-style: solid; }
 #agendaBody > #unsched > .usEmpty[hidden],
-#placeSide > #plUnsched > .usEmpty[hidden] { display: none; }
+:is(#placeSide, .kindSide) > :is(#plUnsched, .kindUns) > .usEmpty[hidden] { display: none; }
 #agendaBody > #unsched.drop > .usHead,
 #agendaBody > #unsched.drop > .usList,
 #agendaBody > #unsched.drop > .usEmpty,
-#placeSide > #plUnsched.drop > .usHead,
-#placeSide > #plUnsched.drop > .usList,
-#placeSide > #plUnsched.drop > .usEmpty { border-color: var(--accent); }
+:is(#placeSide, .kindSide) > :is(#plUnsched, .kindUns).drop > .usHead,
+:is(#placeSide, .kindSide) > :is(#plUnsched, .kindUns).drop > .usList,
+:is(#placeSide, .kindSide) > :is(#plUnsched, .kindUns).drop > .usEmpty { border-color: var(--accent); }
 #agendaBody > #unsched.drop,
-#placeSide > #plUnsched.drop { box-shadow: none; background: none; }
+:is(#placeSide, .kindSide) > :is(#plUnsched, .kindUns).drop { box-shadow: none; background: none; }
 
 /* every gap between stacked cards in the sidebar is the same 10px */
 .agenda { gap: 10px; }
 .ctlCard { margin-bottom: 0; }
 #agendaBody > #schedCard,
-#placeSide > #plSchedCard { row-gap: 0; }
+:is(#placeSide, .kindSide) > :is(#plSchedCard, .kindSched) { row-gap: 0; }
 #agendaBody > #schedCard > #agList:not(:empty),
 #agendaBody > #schedCard > .agEmpty:not([hidden]),
-#placeSide > #plSchedCard > #plSchedList:not(:empty),
-#placeSide > #plSchedCard > .agEmpty:not([hidden]) { margin-top: 10px; }
+:is(#placeSide, .kindSide) > :is(#plSchedCard, .kindSched) > :is(#plSchedList, .kindSchedList):not(:empty),
+:is(#placeSide, .kindSide) > :is(#plSchedCard, .kindSched) > .agEmpty:not([hidden]) { margin-top: 10px; }
+
+/* ---------- bulk buttons of the Unscheduled header (folded in from usbulk.css; same place in the cascade) ---------- */
+.usHead .usBulk { flex: 1 1 0; min-width: 0; height: 38px; padding: 0 8px; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin: 0; }
+.usHead .usAdd { margin-left: 0; flex: none; }
+#agendaBody > #schedCard > .schedHead,
+:is(#placeSide, .kindSide) > :is(#plSchedCard, .kindSched) > .schedHead { gap: 8px; }
+#agendaBody > #schedCard > .schedHead,
+:is(#placeSide, .kindSide) > :is(#plSchedCard, .kindSched) > .schedHead { grid-column: 1 / -1; justify-self: stretch; margin: 10px; }

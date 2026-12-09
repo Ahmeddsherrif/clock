@@ -15,7 +15,7 @@ export const eventSpan = (event) => (event.alarm ? 0 : event.durationMinutes);
 export const eventIsPast = (event, now) =>
   !event.allDay && toMin(event.time) + eventSpan(event) < now.getHours() * 60 + now.getMinutes();
 // "happening now" = all-day events, plus timed events that have started and not yet ended
-const eventTail = (event) => (event.allDay || event.alarm ? 0 : Math.max(0, toMin(event.time) + event.durationMinutes - 1440)); // minutes that run past midnight
+export const eventTail = (event) => (event.allDay || event.alarm ? 0 : Math.max(0, toMin(event.time) + event.durationMinutes - 1440)); // minutes that run past midnight
 export const eventIsNow = (event, now) => {
   if (event.allDay) return true;
   const m = now.getHours() * 60 + now.getMinutes();

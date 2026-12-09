@@ -98,7 +98,7 @@
 
 /* ---------- event rows: name on top, time below (never overlaps the check) ---------- */
 #agList,
-#plSchedList { display: flex; flex-direction: column; gap: 6px; padding: 0; margin: 0; list-style: none; }
+:is(#plSchedList, .kindSchedList) { display: flex; flex-direction: column; gap: 6px; padding: 0; margin: 0; list-style: none; }
 .ag {
   display: grid; align-items: center; column-gap: 10px; row-gap: 1px; min-height: 52px;
   grid-template-columns: 24px auto minmax(0, 1fr) auto auto;
@@ -444,68 +444,68 @@
 
 /* Scheduled | Unscheduled stays put and nothing passes behind it: the list below scrolls on its own, an empty line apart */
 #agendaBody,
-#placeSide { overflow: hidden; padding-top: 2px; }
+:is(#placeSide, .kindSide) { overflow: hidden; padding-top: 2px; }
 #agendaBody > #agTabs,
-#placeSide > #agTabs { position: relative; top: auto; flex: none; margin: 0 0 6px; }
+:is(#placeSide, .kindSide) > #agTabs { position: relative; top: auto; flex: none; margin: 0 0 6px; }
 #agendaBody > .agCard,
-#placeSide > .agCard { flex: 0 1 auto; min-height: 0; overflow: hidden auto; scrollbar-width: none; }
+:is(#placeSide, .kindSide) > .agCard { flex: 0 1 auto; min-height: 0; overflow: hidden auto; scrollbar-width: none; }
 #agendaBody > .agCard > *,
-#placeSide > .agCard > * { flex-shrink: 0; }
+:is(#placeSide, .kindSide) > .agCard > * { flex-shrink: 0; }
 
 /* card headers stay still and only the rows under them scroll, so nothing is sliced at a card's top edge */
 #agendaBody > .agCard,
-#placeSide > .agCard { overflow: hidden; padding: 10px; }
+:is(#placeSide, .kindSide) > .agCard { overflow: hidden; padding: 10px; }
 #agendaBody > #schedCard,
-#placeSide > #plSchedCard { grid-template-rows: auto minmax(0, 1fr) auto; align-content: start; row-gap: 4px; }
+:is(#placeSide, .kindSide) > :is(#plSchedCard, .kindSched) { grid-template-rows: auto minmax(0, 1fr) auto; align-content: start; row-gap: 4px; }
 #agendaBody > #schedCard > .schedHead,
-#placeSide > #plSchedCard > .schedHead { grid-row: 1; align-self: center; margin: 0; padding: 0; min-height: 38px; }
+:is(#placeSide, .kindSide) > :is(#plSchedCard, .kindSched) > .schedHead { grid-row: 1; align-self: center; margin: 0; padding: 0; min-height: 38px; }
 #agendaBody > #schedCard .ddBtn,
 #agendaBody > #schedCard .usAdd,
-#placeSide > #plSchedCard .ddBtn,
-#placeSide > #plSchedCard .usAdd { min-height: 38px; height: 38px; }
+:is(#placeSide, .kindSide) > :is(#plSchedCard, .kindSched) .ddBtn,
+:is(#placeSide, .kindSide) > :is(#plSchedCard, .kindSched) .usAdd { min-height: 38px; height: 38px; }
 #agendaBody > #schedCard .usAdd,
-#placeSide > #plSchedCard .usAdd { width: 38px; padding: 0; border-radius: 999px; }
+:is(#placeSide, .kindSide) > :is(#plSchedCard, .kindSched) .usAdd { width: 38px; padding: 0; border-radius: 999px; }
 #agendaBody > #schedCard > #agList,
-#placeSide > #plSchedCard > #plSchedList { grid-row: 2; align-self: stretch; min-height: 0; max-height: 100%; }
+:is(#placeSide, .kindSide) > :is(#plSchedCard, .kindSched) > :is(#plSchedList, .kindSchedList) { grid-row: 2; align-self: stretch; min-height: 0; max-height: 100%; }
 #agendaBody > #schedCard > .agEmpty,
-#placeSide > #plSchedCard > .agEmpty { grid-row: 3; }
+:is(#placeSide, .kindSide) > :is(#plSchedCard, .kindSched) > .agEmpty { grid-row: 3; }
 #agendaBody > #unsched > #usList,
-#placeSide > #plUnsched > #plUsList { flex: 0 1 auto; min-height: 0; }
+:is(#placeSide, .kindSide) > :is(#plUnsched, .kindUns) > :is(#plUsList, .kindUsList) { flex: 0 1 auto; min-height: 0; }
 #agendaBody > #schedCard > #agList,
 #agendaBody > #unsched > #usList,
-#placeSide > #plSchedCard > #plSchedList,
-#placeSide > #plUnsched > #plUsList {
+:is(#placeSide, .kindSide) > :is(#plSchedCard, .kindSched) > :is(#plSchedList, .kindSchedList),
+:is(#placeSide, .kindSide) > :is(#plUnsched, .kindUns) > :is(#plUsList, .kindUsList) {
   overflow: hidden auto; overscroll-behavior: auto; scrollbar-width: none; padding: 8px 0 10px;
   -webkit-mask: linear-gradient(transparent, #000 8px, #000 calc(100% - 14px), transparent); mask: linear-gradient(transparent, #000 8px, #000 calc(100% - 14px), transparent);
 }
 @media (max-width: 1199px), (max-aspect-ratio: 1/1) { .agenda #agendaBody,
-.agenda #placeSide { max-height: max(340px, calc(100dvh - 200px)); } }
+.agenda :is(#placeSide, .kindSide) { max-height: max(340px, calc(100dvh - 200px)); } }
 @media (max-width: 340px) { #agendaBody > .agCard,
-#placeSide > .agCard { padding: 8px 6px; } #agendaBody > #schedCard,
-#placeSide > #plSchedCard { column-gap: 5px; } }
+:is(#placeSide, .kindSide) > .agCard { padding: 8px 6px; } #agendaBody > #schedCard,
+:is(#placeSide, .kindSide) > :is(#plSchedCard, .kindSched) { column-gap: 5px; } }
 
 /* two separate cards: the day controls on top, the scheduled events below */
 #agendaBody > #schedCard,
-#placeSide > #plSchedCard { padding: 0; row-gap: 10px; border: 0; border-radius: 0; background: none; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+:is(#placeSide, .kindSide) > :is(#plSchedCard, .kindSched) { padding: 0; row-gap: 10px; border: 0; border-radius: 0; background: none; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
 #agendaBody > #schedCard::before,
 #agendaBody > #schedCard > #agList,
 #agendaBody > #schedCard > .agEmpty,
-#placeSide > #plSchedCard::before,
-#placeSide > #plSchedCard > #plSchedList,
-#placeSide > #plSchedCard > .agEmpty { box-sizing: border-box; border: 1px solid rgba(255,255,255,.1); border-radius: 18px; background: color-mix(in srgb, var(--panel) 86%, transparent); }
+:is(#placeSide, .kindSide) > :is(#plSchedCard, .kindSched)::before,
+:is(#placeSide, .kindSide) > :is(#plSchedCard, .kindSched) > :is(#plSchedList, .kindSchedList),
+:is(#placeSide, .kindSide) > :is(#plSchedCard, .kindSched) > .agEmpty { box-sizing: border-box; border: 1px solid rgba(255,255,255,.1); border-radius: 18px; background: color-mix(in srgb, var(--panel) 86%, transparent); }
 #agendaBody > #schedCard::before,
-#placeSide > #plSchedCard::before { content: ""; grid-row: 1; grid-column: 1 / -1; align-self: stretch; }
+:is(#placeSide, .kindSide) > :is(#plSchedCard, .kindSched)::before { content: ""; grid-row: 1; grid-column: 1 / -1; align-self: stretch; }
 #agendaBody > #schedCard > #agList,
-#placeSide > #plSchedCard > #plSchedList { padding: 8px; -webkit-mask: none; mask: none; }
+:is(#placeSide, .kindSide) > :is(#plSchedCard, .kindSched) > :is(#plSchedList, .kindSchedList) { padding: 8px; -webkit-mask: none; mask: none; }
 #agendaBody > #schedCard > #agList:empty,
-#placeSide > #plSchedCard > #plSchedList:empty { display: none; }
+:is(#placeSide, .kindSide) > :is(#plSchedCard, .kindSched) > :is(#plSchedList, .kindSchedList):empty { display: none; }
 #agendaBody > #schedCard > .agEmpty,
-#placeSide > #plSchedCard > .agEmpty { margin: 0; padding: 18px 12px; }
+:is(#placeSide, .kindSide) > :is(#plSchedCard, .kindSched) > .agEmpty { margin: 0; padding: 18px 12px; }
 #agendaBody > #schedCard > .agEmpty[hidden],
-#placeSide > #plSchedCard > .agEmpty[hidden] { display: none; }
+:is(#placeSide, .kindSide) > :is(#plSchedCard, .kindSched) > .agEmpty[hidden] { display: none; }
 /* no divider above the first heading: the card's own edge is enough */
 #agendaBody > #schedCard > #agList > .agGroup:first-child,
-#placeSide > #plSchedCard > #plSchedList > .agGroup:first-child { margin-top: 0; padding-top: 4px; border-top: 0; }
+:is(#placeSide, .kindSide) > :is(#plSchedCard, .kindSched) > :is(#plSchedList, .kindSchedList) > .agGroup:first-child { margin-top: 0; padding-top: 4px; border-top: 0; }
 /* Now / Next under the time: two aligned rows */
 .nowNext { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; }
 .nowNext .nnRow { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 6px 12px 6px 6px; border: 1px solid var(--mx-edge); border-radius: 12px; background: rgba(255, 255, 255, .035); font-size: 13px; line-height: 1.3; }
@@ -526,13 +526,13 @@
 
 /* event rows: the place goes on its own third row under the time, so a long place never crowds the time or the buttons */
 #agList .ag,
-#plSchedList .ag { grid-template-areas: "check name name settings delete" "check time time settings delete" "check place place settings delete"; }
+:is(#plSchedList, .kindSchedList) .ag { grid-template-areas: "check name name settings delete" "check time time settings delete" "check place place settings delete"; }
 #agList .ag > .evPlaces,
-#plSchedList .ag > .evPlaces { justify-self: start; max-width: 100%; margin-top: 3px; }
+:is(#plSchedList, .kindSchedList) .ag > .evPlaces { justify-self: start; max-width: 100%; margin-top: 3px; }
 #agList .ag > .evPlaces[hidden],
-#plSchedList .ag > .evPlaces[hidden] { display: none; }
+:is(#plSchedList, .kindSchedList) .ag > .evPlaces[hidden] { display: none; }
 #agList .ag > .evPlaces .evPl,
-#plSchedList .ag > .evPlaces .evPl { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+:is(#plSchedList, .kindSchedList) .ag > .evPlaces .evPl { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 
 /* the "Place" row under "Now": a pin in the place's colour in front of its name */
 /* HERE and NOW use the colours of the Place / Event switch */

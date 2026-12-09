@@ -4,7 +4,7 @@ import { $, } from "../core/constants.js";
 import { clamp } from "../core/utils.js";
 import { clockEl } from "../dial/face.js";
 import { fmtHM, fmt12 } from "../domain/time.js";
-import { state } from "../store/data.js";
+import { display } from "../store/selectors.js";
 
 export const ZONE_OUT = 66;   // the drop zone around the dial, in dial units (the rim is 50): a little beyond the hour numbers
 export const dialGeom = () => { const rc = clockEl.getBoundingClientRect(); return { cx: rc.left + rc.width / 2, cy: rc.top + rc.height / 2, W: rc.width }; };
@@ -13,14 +13,14 @@ export const dialGeom = () => { const rc = clockEl.getBoundingClientRect(); retu
 export function dialSpotAt(x, y) {
   const g = dialGeom(), dx = x - g.cx, dy = y - g.cy, r = Math.hypot(dx, dy) / g.W * 100;
   if (r > ZONE_OUT) return null;
-  const dial24 = !!state.display.dial24, steps = dial24 ? 288 : 144;
+  const dial24 = !!display().dial24, steps = dial24 ? 288 : 144;
   const deg = ((Math.atan2(dx, -dy) * 180) / Math.PI + 360) % 360;
   const k = Math.round((deg / 360) * steps) % steps, m = k * 5, a = (k / steps) * 360;
   let half, t;
   if (dial24) { t = m; half = m < 720 ? "am" : "pm"; }
   else {
     const outside = r >= 48.2;   // the ring of ticks: inside it is the half the dial keeps inside, outside it the other one
-    half = outside ? (state.display.insideHalf === "am" ? "pm" : "am") : state.display.insideHalf;
+    half = outside ? (display().insideHalf === "am" ? "pm" : "am") : display().insideHalf;
     t = half === "am" ? m : m + 720;
   }
   return { time: fmtHM(t), half, a, ex: g.cx + Math.sin((a * Math.PI) / 180) * 0.482 * g.W, ey: g.cy - Math.cos((a * Math.PI) / 180) * 0.482 * g.W };

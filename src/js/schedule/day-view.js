@@ -1,3 +1,4 @@
+import { catHidden, filteredOut } from "./filters.js";
 import { eventStartsOn } from "../domain/events.js";
 import { dayKey } from "../domain/time.js";
 import { templateForDate } from "../domain/templates.js";
@@ -13,7 +14,13 @@ export let editingTpl = "";
    turns freely round the day (past midnight it simply carries on), and exists only while designing: a real day always follows the real time. */
 export let scrubMin = 0, scrubDirty = false, scrubDrag = null;
 export const previewing = () => !!editingTpl;
+/* The day the home lists show. Normally today; the calendar points it at the day it is looking at, so the sidebar (which is the home
+   panel) lists THAT day's events and places, and "+" adds to it. Every list and form already asks clockNow(), so nothing else changes. */
+let viewDay = null;
+export const setViewDay = (date) => { viewDay = date ? new Date(date.getFullYear(), date.getMonth(), date.getDate()) : null; };
+export const viewedDay = () => viewDay;
 export const clockNow = () => {
+  if (!editingTpl && viewDay) { const n = new Date(); return new Date(viewDay.getFullYear(), viewDay.getMonth(), viewDay.getDate(), n.getHours(), n.getMinutes(), n.getSeconds()); }
   if (!editingTpl) return new Date();
   const d = new Date();
   d.setHours(Math.floor(scrubMin / 60) % 24, scrubMin % 60, 0, 0);
@@ -34,11 +41,13 @@ export const eventOccursOn = (event, date) => {
 };
 export const eventsForDate = (date = new Date()) =>
   state.labels.filter((event) => eventOccursOn(event, date));
-export const catHidden = (cat) => state.display.hiddenCats.includes(cat || "");
+export { catHidden };
 // what the dial and the day list show: events of categories that were switched off are left out
-export let placeFilter = () => false;   // set by the Places filter: true = leave this event out
-export const setPlaceFilter = (fn) => (placeFilter = fn);
-export const shownEventsForDate = (date = new Date()) => eventsForDate(date).filter((event) => !catHidden(event.cat) && !placeFilter(event));
+/* ONE rule for "which events show on this day", used by Today (dial, agenda, chimes) and by the Calendar (grid, month, stats):
+   the day's events, minus hidden categories and minus what the filters (time, priority) leave out. Only the drawing differs.
+   `cat` narrows to one category (the calendar's category tabs); `now` is the time of day the time filter measures against. */
+export const shownEventsForDate = (date = new Date(), cat = null, now = clockNow()) =>
+  eventsForDate(date).filter((event) => (cat === null || (event.cat || "") === cat) && !catHidden(event.cat) && !filteredOut(event, date, now));
 export function setEditingTpl(value) { return (editingTpl = value); }
 export function setScrubMin(value) { return (scrubMin = value); }
 export function setScrubDirty(value) { return (scrubDirty = value); }

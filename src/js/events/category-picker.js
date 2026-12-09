@@ -8,6 +8,7 @@ import { lwCollapsed } from "../windows/window-state.js";
 import { renderLabelList } from "../windows/events-list.js";
 import { toast } from "../components/toast.js";
 import { state } from "../store/data.js";
+import { hiddenCats, catHidden, showCat, hideCat, toggleCat } from "../schedule/filters.js";
 
 export let quick, qForm;
 export let qCat = null, qModel = null;
@@ -66,13 +67,13 @@ export function mountCatPicker(host, { get, set, done = () => {} }) {
       lwCollapsed.add(k.id);
       pushUndo(`Added category: ${k.name}`, () => {
         state.categories = state.categories.filter((x) => x !== k);
-        state.display.hiddenCats = state.display.hiddenCats.filter((x) => x !== k.id);
+        showCat(k.id);
         state.labels.forEach((l) => { if (l.cat === k.id) { l.cat = ""; l.color = state.uncategorizedColor; } });
         catPickers.forEach((x) => { if (x.host.isConnected) { if (x.get() === k.id) x.set(""); x.render(); } });
         renderLabelList(); buildFace(); buildAgenda(); save();
       });
     }
-    state.display.hiddenCats = state.display.hiddenCats.filter((x) => x !== k.id);   // a category you just made or picked must show
+    showCat(k.id);   // a category you just made or picked must show
     draft = null;
     set(k.id);
     render(); renderLabelList(); save();

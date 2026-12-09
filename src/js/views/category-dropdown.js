@@ -5,6 +5,8 @@ import { closeQuick } from "../events/quick-add.js";
 import { commitHiddenCats } from "../events/category-visibility.js";
 import { setVisPop, setCatUiReady, setVisReady, applyVis } from "./visibility-menu.js";
 import { state } from "../store/data.js";
+import { clampLeft } from "../ui/popup-position.js";
+import { hiddenCats } from "../schedule/filters.js";
 
 let catBtn, catStack, catLbl;
 let catPop;
@@ -64,7 +66,7 @@ export function refreshCatUI() {
 function placeCatPop() {
   if (matchMedia("(max-width: 600px)").matches) { catPop.style.left = catPop.style.top = ""; return; }
   const r = catBtn.getBoundingClientRect(), pw = catPop.offsetWidth, ph = catPop.offsetHeight;
-  const left = Math.max(8, Math.min(innerWidth - pw - 8, r.left));
+  const left = clampLeft(r.left, pw);
   let top = r.bottom + 8;
   if (top + ph > innerHeight - 8) top = Math.max(8, innerHeight - ph - 8);
   catPop.style.left = `${Math.round(left)}px`; catPop.style.top = `${Math.round(top)}px`;
@@ -106,7 +108,7 @@ export function init() {
   catBody.addEventListener("change", (e) => {
     const row = e.target.closest(".catRow");
     if (!row) return;
-    const id = row.dataset.id, hidden = state.display.hiddenCats.filter((x) => x !== id);
+    const id = row.dataset.id, hidden = hiddenCats().filter((x) => x !== id);
     commitHiddenCats(e.target.checked ? hidden : [...hidden, id]);
   });
   catBody.addEventListener("click", (e) => {

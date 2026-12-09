@@ -12,7 +12,7 @@ import { replaceDone } from "../store/done.js";
 import { tailDrag } from "../dial/arc-handles.js";
 import { drag, cardDrag } from "../interactions/drag-event.js";
 import { gDrag } from "../gauges/gestures.js";
-import { placeBusy } from "../places/places.js";
+import { dialLayersBusy } from "../shared/dial-layers.js";
 import { fileBuffer, playChime } from "../audio/chime-player.js";
 import { loadStoredFile } from "../audio/sound-file-store.js";
 import { audible, claim } from "../scheduler/minute-events.js";
@@ -25,7 +25,7 @@ import { applyNotes, pushNotes } from "../unscheduled/notebook.js";
  * ------------------------------------------------------------------ */
 let liveT = 0, pointerDownAt = 0, lastInputAt = 0;
 // mid-gesture: dragging a pill or handle or gauge, holding a slider, typing. Incoming changes wait for a calm moment.
-const editingBusy = () => !!(drag || tailDrag || gDrag || cardDrag || placeBusy()) || (pointerDownAt && Date.now() - pointerDownAt < 10000) || Date.now() - lastInputAt < 1200;
+const editingBusy = () => !!(drag || tailDrag || gDrag || cardDrag || dialLayersBusy()) || (pointerDownAt && Date.now() - pointerDownAt < 10000) || Date.now() - lastInputAt < 1200;
 
 function receive(kind, json) {
   if (typeof json !== "string" || json === liveSeen[kind]) return;

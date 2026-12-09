@@ -15,8 +15,9 @@ import { visPop } from "../views/visibility-menu.js";
 import { toast } from "../components/toast.js";
 import { editingTpl } from "../schedule/day-view.js";
 import { looseHidden, usList, addCard, addQuota, usAddBtn, usEmpty, modeCards, inMode, isLocked, detachAllEvents, deleteAllEvents } from "./cards-model.js";
-import { renderAgain, renderCards } from "./cards-view.js";
-import { lastCardDrag } from "./cards-drag.js";
+import { cardsChanged } from "../store/cards.js";
+
+import { lastCardDrag } from "../shared/card-drag.js";
 import { tpop, nc, cpop, openNewCard } from "./popups.js";
 import { state } from "../store/data.js";
 import { pfxRowHTML, startPrefix, rememberPrefix, fullName } from "../core/prefix.js";
@@ -76,8 +77,8 @@ export function init() {
     if (!moved.length) return toast("Nothing is floating");
     const before = moved.map((k) => k.pos);
     moved.forEach((k) => { k.pos = null; });
-    renderCards(); save();
-    pushUndo(`Moved ${moved.length} to the list`, () => { moved.forEach((k, i) => { k.pos = before[i]; }); renderCards(); save(); });
+    cardsChanged();
+    pushUndo(`Moved ${moved.length} to the list`, () => { moved.forEach((k, i) => { k.pos = before[i]; }); cardsChanged(); });
   });
   $("#looseClear").addEventListener("click", (e) => {
     const b = e.currentTarget;
@@ -85,8 +86,8 @@ export function init() {
     if (b.dataset.sure !== "1") { b.dataset.sure = "1"; b.textContent = "Tap again to confirm"; setTimeout(() => { b.dataset.sure = ""; b.textContent = "Delete unscheduled"; }, 4000); return; }
     b.dataset.sure = ""; b.textContent = "Delete unscheduled";
     const all = modeCards().filter((k) => !isLocked(k));
-    state.cards = state.cards.filter((k) => !all.includes(k)); renderCards(); save();
-    pushUndo(`Deleted ${all.length} unscheduled`, () => { state.cards = state.cards.concat(all); renderCards(); save(); });
+    state.cards = state.cards.filter((k) => !all.includes(k)); cardsChanged();
+    pushUndo(`Deleted ${all.length} unscheduled`, () => { state.cards = state.cards.concat(all); cardsChanged(); });
   });
 
   // drop-in places for detaching: the event menu and the event settings

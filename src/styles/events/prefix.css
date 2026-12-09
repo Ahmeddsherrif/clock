@@ -23,7 +23,10 @@ div.renRow { display: flex; flex-flow: row nowrap; align-items: baseline; gap: 3
 .renRow.fcRen { min-width: 180px; }
 /* the tag shown on an event: bold, exactly the category colour, like the checkbox ring and the "in 4h" text (--c) */
 /* names are shown in full, prefix included: no "…" and no line limit on pills and floating cards (long words wrap) */
-.evPrefix { color: var(--c, #7b9cff); font-weight: 800; font-style: normal; overflow-wrap: anywhere; display: inline; }
+/* the tag is ONE unbreakable word ("[Vodafone]" never splits before the "]"); only a tag wider than the whole pill is cut with "…" */
+.evPrefix { color: var(--c, #7b9cff); font-weight: 800; font-style: normal; white-space: nowrap; overflow-wrap: normal; word-break: keep-all; display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
+/* the same tag drawn inside an SVG label (place pills): the colour is set on the tspan, the weight is shared */
+tspan.evPrefix { font-weight: 800; font-style: normal; }
 .mark.clamp span, .mark.clamp.oneline span { display: block; -webkit-line-clamp: unset; line-clamp: unset; overflow: visible; white-space: normal; text-overflow: clip; overflow-wrap: anywhere; }
 .fcName { display: block; -webkit-line-clamp: unset; line-clamp: unset; overflow: visible; overflow-wrap: anywhere; }
 /* Settings > Prefix style: the word "prefix" is a fixed, highlighted variable between two editable boxes */

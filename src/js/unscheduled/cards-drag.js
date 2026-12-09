@@ -1,5 +1,4 @@
 import { startCardPress as startCard } from "../shared/card-drag.js";
-export { lastCardDrag } from "../shared/card-drag.js";
 import { clampPos } from "../shared/floating.js";
 import { $ } from "../core/constants.js";
 import { floatColor } from "../state/load-and-backups.js";
@@ -16,7 +15,7 @@ import { closeCardPops, openTimePop, openCatPop } from "./popups.js";
 import { state } from "../store/data.js";
 import { clockEl } from "../dial/face.js";
 import { dialMin } from "../dial/angles.js";
-import { poolRuleBreak } from "./cards-model.js";
+import { poolRuleBreak, clearSpot } from "./cards-model.js";
 
 /* while a habit with rules is dragged: the allowed slots glow on the dial, the rest is dimmed */
 let allowedEl = null;
@@ -43,8 +42,8 @@ const HOOKS = {
   dockBox: () => usBox,
   begin: (d) => { closeCardPops(); hideEventMenu(); showAllowed(d.k); },
   end: () => hideAllowed(),
-  schedule: (k, spot, drop) => scheduleCard(k, spot.time, drop),
-  move: (k, pos) => moveCard(k, pos),
+  schedule: (k, spot, drop) => scheduleCard(k, spot.time, drop, spot.day || ""),
+  move: (k, pos) => moveCard(k, pos ? clearSpot(pos, k) : pos),
   rerender: () => renderCards(),
 };
 const startCardPress = (e, k, el, from) => startCard(e, k, el, from, HOOKS);

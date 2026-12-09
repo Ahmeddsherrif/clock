@@ -19,6 +19,7 @@ import { closeEventSettings, deleteEvent, placeEventSettings, openEventSettings 
 import { setPanel } from "../views/settings-panel-toggle.js";
 import { toast } from "../components/toast.js";
 import { state } from "../store/data.js";
+import { hiddenCats, catHidden, showCat, hideCat, toggleCat } from "../schedule/filters.js";
 
 function openLabelsWin() {
   setPanel(false); twin.hidden = true; wwin.hidden = true;
@@ -144,15 +145,15 @@ export function init() {
       if (isCore(k.id)) return toast(`${k.name} is a default category, so it stays. You can change its color.`);
       const idx = state.categories.indexOf(k), moved = state.labels.filter((l) => l.cat === k.id);
       state.categories = state.categories.filter((x) => x !== k);
-      const wasOff = state.display.hiddenCats.includes(k.id);
-      state.display.hiddenCats = state.display.hiddenCats.filter((x) => x !== k.id);
+      const wasOff = catHidden(k.id);
+      showCat(k.id);
       moved.forEach((l) => { l.cat = ""; });
       lwCollapsed.delete(k.id);
       lwCollapsed.add("");
       pushUndo(`Removed ${k.name}`, () => {
         state.categories.splice(Math.min(idx, state.categories.length), 0, k);
         moved.forEach((l) => { l.cat = k.id; });
-        if (wasOff) state.display.hiddenCats.push(k.id);
+        if (wasOff) hideCat(k.id);
         lwCollapsed.add(k.id);
         eventsChanged();
       });

@@ -1,5 +1,5 @@
 import { eventsChanged, updateEvent, ensureEventPlace } from "../store/events.js";
-import { fmtHM, fmt12, toMin } from "../domain/time.js";
+import { fmtHM, fmt12, toMin, wrapDay } from "../domain/time.js";
 import { MAX_DUR, eventTimeText } from "../domain/events.js";
 import { clamp } from "../core/utils.js";
 import { eventColor } from "../state/load-and-backups.js";
@@ -8,7 +8,7 @@ import { labelNodes, clockEl } from "../dial/face.js";
 import { dialMin } from "../dial/angles.js";
 import { clockNow } from "../schedule/day-view.js";
 import { updatePastEventDim } from "../events/live-status.js";
-import { tailDrag, setTailDrag, wrap1440 } from "../dial/arc-handles.js";
+import { tailDrag, setTailDrag } from "../dial/arc-handles.js";
 import { renderGeom } from "../dial/arc-geometry.js";
 import { relaneLive } from "../dial/lanes.js";
 import { buildFace } from "../dial/build-face.js";
@@ -20,7 +20,7 @@ import { pushUndo } from "../components/undo-bar.js";
 import { fmtLeft } from "../timers/timers.js";
 import { renderLabelList } from "../windows/events-list.js";
 import { state } from "../store/data.js";
-import { isPlaceMode } from "../ui/add-mode.js";
+import { isActiveKind } from "../shared/kinds.js";
 
 /* ---- drag the handles of an arc ----
    start         the event's start. Drag it back (anticlockwise) to make the event longer: the end stays where it is.
@@ -63,7 +63,7 @@ function tailMove(e) {
   if (changed) {
     // the saved values follow the goal at once; only what is drawn is eased
     if (g.dur <= 0) l.alarm = true; else { l.alarm = false; l.durationMinutes = g.dur; }
-    l.time = fmtHM(wrap1440(Math.round(g.start)));
+    l.time = fmtHM(wrapDay(Math.round(g.start)));
     if (t.kind === "rem") {   // only the notification handle touches the notification: dragging the event's start or end never adds one
       if (g.win <= 0) { l.reminder = false; l.windowMin = t.win0; }   // dragged to 0: it is removed; turning it back on restores its old length
       else { l.reminder = true; l.windowMin = g.win; }
@@ -135,7 +135,7 @@ function tailEnd(e) {
 export function init() {
   onLayers("pointerdown", (e) => {
     const hit = e.target.closest && e.target.closest("[data-tail]");
-    if (!hit || e.button > 0 || tailDrag || drag || isPlaceMode()) return;   // events can only be moved in Event mode
+    if (!hit || e.button > 0 || tailDrag || drag || !isActiveKind("event")) return;   // events can only be moved in Event mode
     const n = nodeOf(hit);
     if (!n) return;
     const l = n.l, kind = hit.dataset.tail;

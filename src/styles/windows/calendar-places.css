@@ -1,0 +1,146 @@
+/* ===== places: bigger than events, always grabbable ===== */
+.calPlace { z-index: 0; border-radius: 0 10px 10px 0; border-left-width: 4px; opacity: 1;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--pc) 30%, transparent), color-mix(in srgb, var(--pc) 14%, transparent) 40%, color-mix(in srgb, var(--pc) 10%, transparent));
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--pc) 35%, transparent), inset -1px 0 0 color-mix(in srgb, var(--pc) 22%, transparent), 0 0 0 1px rgba(0,0,0,.25); }
+.calPlace small { left: 22px; font-weight: 650; opacity: .95; text-shadow: 0 1px 2px rgba(0,0,0,.6); }
+/* grip rail: sits above every event, so the place can be grabbed even when events hide all of it */
+.calPlGrip { position: absolute; left: 0; top: 0; bottom: 0; width: 15px; z-index: 40; pointer-events: auto; cursor: grab; touch-action: none; border-radius: 0 6px 6px 0;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--pc) 45%, transparent), color-mix(in srgb, var(--pc) 12%, transparent)); transition: background .15s; }
+.calPlGrip::after { content: ""; position: absolute; left: 6px; top: 50%; width: 3px; height: 22px; margin-top: -11px; border-radius: 2px; background: radial-gradient(circle, rgba(255,255,255,.75) 1px, transparent 1.4px) 0 0 / 3px 5px; opacity: .55; }
+.calPlGrip:hover { background: linear-gradient(90deg, color-mix(in srgb, var(--pc) 70%, transparent), color-mix(in srgb, var(--pc) 22%, transparent)); }
+.calPlGrip:hover::after { opacity: 1; }
+.calPlace.dragging .calPlGrip { cursor: grabbing; }
+/* the place's block itself must be hit-testable for the grip even for own-day places */
+.calPlace.own { pointer-events: none; } .calPlace.own .calPlGrip, .calPlace.own .calPlHandle { pointer-events: auto; }
+/* events: lifted cards inside the place */
+.calEv { border-radius: 9px; box-shadow: 0 2px 6px rgba(0,0,0,.45), 0 0 0 1px rgba(16,18,22,.9), inset 0 1px 0 rgba(255,255,255,.14); }
+/* place mode: events become click-through so the whole place can be dragged / stretched */
+#calWin.addPlace .calEv, #calWin.addPlace .calChip { pointer-events: none; opacity: .72; }
+#calWin.addPlace .calPlHandle { z-index: 41; height: clamp(4px, 30%, 10px); }
+
+/* place name written sideways inside the grip rail */
+.calPlGrip { width: 19px; overflow: hidden; }
+.calPlGrip::after { display: none; }
+.calPlGrip i { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; display: flex; align-items: center; justify-content: flex-start; padding: 8px 0; box-sizing: border-box; writing-mode: vertical-rl; transform: rotate(180deg); font-style: normal; font-size: 10.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: color-mix(in srgb, var(--pc) 35%, #fff); text-shadow: 0 1px 2px rgba(0,0,0,.6); pointer-events: none; }
+.calPlace > small { display: none; }
+
+/* place popup: time fields get a full row so hour / minute / AM-PM are never cut off */
+.calPlDlg { width: min(340px, calc(100vw - 16px)); }
+.calPlDlg .plRow { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.calPlDlg .plS { display: flex; width: 100%; align-items: center; gap: 6px; }
+.calPlDlg .plS > * { flex: 1 1 0; min-width: 0; }
+.calPlDlg .plS > .tsep, .calPlDlg .plS > span:not(.dd) { flex: none; }
+.calPlDlg .plS .dd { display: flex; min-width: 0; }
+.calPlDlg .plS .dd > .ddBtn { width: 100%; min-width: 0; padding: 0 8px; gap: 4px; justify-content: space-between; overflow: visible; }
+.calPlDlg .plS .dd > .ddBtn > span { overflow: visible; text-overflow: clip; white-space: nowrap; }
+.calPlDlg .plRow label:last-child input { width: 100%; }
+
+/* place popup: the ":" must not stretch */
+.calPlDlg .plS > i { flex: none; }
+.calPlDlg .plS .dd > .ddBtn { min-width: 0 !important; }
+/* sideways rail: name + time + length, like an event's info */
+.calPlGrip { width: 21px; }
+.calPlGrip i { gap: 8px; font-size: 11px; }
+.calPlGrip i em { font-style: normal; font-weight: 500; letter-spacing: .02em; text-transform: none; opacity: .75; font-variant-numeric: tabular-nums; }
+
+/* ===== place popup: same look as the event settings popup ===== */
+.calPlDlg { width: min(400px, calc(100vw - 16px)); padding: 0; gap: 0; overflow: hidden; display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line); border-top: 1px solid var(--line); border-radius: 16px; box-shadow: 0 16px 48px rgba(0,0,0,.7); }
+.calPlDlg .plHead { align-items: center; padding: 14px 16px 10px; border-bottom: 1px solid var(--line); }
+.calPlDlg h4 { font-size: 17px; font-weight: 700; }
+.calPlDlg .plHead small { color: var(--muted); font-size: 12px; }
+.calPlDlg .plBody { display: flex; flex-direction: column; gap: 12px; padding: 14px 16px; min-height: 0; overflow-y: auto; }
+.calPlDlg .plBody label, .calPlDlg .evField { font-size: 12px; color: color-mix(in srgb, var(--text) 82%, transparent); }
+.calPlDlg input { height: 36px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel-2); }
+.calPlDlg .plRow { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; align-items: end; }
+.calPlDlg .plS { display: inline-flex; width: auto; gap: 5px; align-items: center; }
+.calPlDlg .plS > * { flex: 0 0 auto; }
+.calPlDlg .plS .dd > .ddBtn { width: auto; padding: 6px 6px 6px 10px; justify-content: flex-start; }
+.calPlDlg .plS .dd-t12h > .ddBtn { min-width: 58px; } .calPlDlg .plS .dd-t12m > .ddBtn { min-width: 62px; } .calPlDlg .plS .dd-t12p > .ddBtn { min-width: 64px; }
+.calPlDlg .plPreB, .calPlDlg .plChip { padding: 5px 12px; height: auto; border: 1px solid var(--line); border-radius: 999px; background: var(--panel-2); font-size: 13px; }
+.calPlDlg .plPreB[aria-pressed="true"] { border-color: var(--pc); box-shadow: inset 0 0 0 1px var(--pc); background: var(--panel-2); }
+.calPlDlg .plLen { margin: -4px 0 0; }
+.calPlDlg .plBtns { padding: 10px 14px max(10px, env(safe-area-inset-bottom)); border-top: 1px solid var(--line); gap: 8px; }
+.calPlDlg .plBtns .btn { height: auto; padding: 8px 14px; border-radius: 10px; font-size: 13px; }
+.calPlDlg .plBtns .btn.danger { color: #ff9a9a; }
+.calPlDlg .plBtns .btn.pri { background: #eceef4; color: #000; border-color: transparent; font-weight: 600; }
+.calPlDlg .plBtns .btn.pri:hover { background: #fff; }
+.calPlDlg .plBtns .btn.pri:disabled { opacity: .4; }
+
+/* ===== sideways place label: same pieces as an event (dot, bold name, time, AM/PM pill, length) ===== */
+.calPlGrip i { gap: 6px; align-items: center; text-transform: none; letter-spacing: 0; font-size: 12px; color: #e8ebf2; text-shadow: none; }
+.calPlGrip i s { flex: none; width: 8px; height: 8px; border-radius: 50%; background: rgba(10,12,18,.5); box-shadow: 0 0 0 1.5px rgba(255,255,255,.4); }
+.calPlGrip i b { flex: 0 1 auto; min-height: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 600; font-size: 12.5px; }
+.calPlGrip i span { flex: none; font-weight: 500; opacity: .85; font-variant-numeric: tabular-nums; }
+.calPlGrip i u { flex: none; text-decoration: none; padding: 4px 1px; border-radius: 999px; background: rgba(255,255,255,.2); box-shadow: inset 0 0 0 1px rgba(255,255,255,.22); font-size: 9.5px; font-weight: 700; letter-spacing: .03em; line-height: 1.5; }
+.calPlGrip i em { flex: none; font-style: normal; font-weight: 600; opacity: .75; margin-left: auto; }
+
+/* past time is dimmed (places and events), like the arcs on the dial */
+.calPastShade { position: absolute; left: 0; right: 0; top: 0; z-index: 29; pointer-events: none; background: rgba(9,11,15,.5); -webkit-backdrop-filter: saturate(.45) brightness(.85); backdrop-filter: saturate(.45) brightness(.85); }
+
+/* the past shade must sit above every event / alarm (they use z-index up to 1500), the red line above the shade */
+.calPastShade { z-index: 1600; }
+.calNow { z-index: 1700 !important; } .calNow .calNowTime { z-index: 1701; }
+
+/* hovered / dragged events stay under the past shade and the red line */
+.calEv:hover, .calEv.dragging, .calChip.dragging { z-index: 1599; }
+
+/* places: hovering never brightens them (so past ones stay dimmed); the grip just shows its cursor */
+.calPlGrip:hover { background: linear-gradient(90deg, color-mix(in srgb, var(--pc) 45%, transparent), color-mix(in srgb, var(--pc) 12%, transparent)); }
+.calPlace, .calPlace.dragging { z-index: 0 !important; }
+
+/* live glow only on the undimmed (still ahead) part of the event */
+.calEv.live { animation: liveSheen calc(4.5s / var(--live-speed)) ease-in-out infinite; box-shadow: 0 2px 6px rgba(0,0,0,.45), 0 0 0 1px rgba(16,18,22,.9), inset 0 1px 0 rgba(255,255,255,.14); }
+.calLiveGlow { position: absolute; pointer-events: none; z-index: 1599; outline: 1px solid color-mix(in srgb, var(--c) 70%, transparent); outline-offset: -1px; animation: liveRing calc(2.4s / var(--live-speed)) ease-out infinite; }
+@media (prefers-reduced-motion: reduce) { .calLiveGlow, .calEv.live { animation: none; } }
+
+/* place rail: AM/PM pill with the same sun / moon icon as events, no length */
+.calPlGrip i u.evAp { --c: var(--pc); display: inline-flex; align-items: center; gap: 3px; padding-block: 1px; padding-inline: 4px 6px; background: color-mix(in srgb, var(--pc) 28%, rgba(200,204,214,.30)); border: 1px solid color-mix(in srgb, var(--pc) 30%, rgba(200,204,214,.45)); color: color-mix(in srgb, var(--pc) 22%, #e6e8ee); box-shadow: none; font-size: 10px; line-height: 1.4; }
+
+/* place label: starts at the top-left of the place and reads top to bottom */
+.calPlGrip i { transform: none; justify-content: flex-start; align-items: center; padding: 8px 0; }
+.calPlGrip i em { display: none; }
+
+/* place rail on the RIGHT edge: label starts at the top right and reads top to bottom */
+.calPlGrip { left: auto; right: 0; border-radius: 6px 0 0 6px; background: linear-gradient(270deg, color-mix(in srgb, var(--pc) 45%, transparent), color-mix(in srgb, var(--pc) 12%, transparent)); }
+.calPlGrip:hover { background: linear-gradient(270deg, color-mix(in srgb, var(--pc) 45%, transparent), color-mix(in srgb, var(--pc) 12%, transparent)); }
+.calPlace { border-radius: 10px 0 0 10px; }
+.calPlace { background: linear-gradient(270deg, color-mix(in srgb, var(--pc) 30%, transparent), color-mix(in srgb, var(--pc) 14%, transparent) 40%, color-mix(in srgb, var(--pc) 10%, transparent)); }
+
+/* place rail: pin icon in the place's colour instead of the hollow circle */
+.calPlGrip i s.plPin { flex: none; width: 13px; height: 13px; border-radius: 0; box-shadow: none; background: var(--pc);
+  -webkit-mask: var(--placeIcon) center / contain no-repeat; mask: var(--placeIcon) center / contain no-repeat;
+  filter: drop-shadow(0 0 1.5px rgba(0,0,0,.7)); transform: rotate(90deg); }
+
+/* AM / PM pill in the sideways place label: sized with the text (logical sizes, so it follows the vertical writing mode) and never wider than the rail */
+#calWin .calPlGrip i u.evAp { padding: 0; padding-block: 1px; padding-inline: 4px 6px; box-sizing: border-box; max-inline-size: 100%; flex: none; width: auto; line-height: 1.3; }
+#calWin .calPlGrip i u.evAp::before { width: 9px; height: 9px; }
+.calPlGrip i { min-width: 0; }
+.calPlGrip i b { min-inline-size: 0; }
+/* short places: drop the least important pieces first (pill, then time), the name keeps the room */
+/* the rail adapts to its REAL height (container queries, so zoom level and place length both count): pill goes first, then the time, then the pin; the name keeps the room and ellipsizes */
+.calPlGrip { container: plgrip / size; }
+.calPlGrip i b { flex: 0 1 auto; min-inline-size: 0; }
+@container plgrip (max-height: 159px) { #calWin .calPlGrip i { gap: 4px; } #calWin .calPlGrip i u.evAp { padding-inline: 3px 4px; font-size: 9px; } #calWin .calPlGrip i u.evAp::before { width: 8px; height: 8px; } }
+@container plgrip (max-height: 134px) { #calWin .calPlGrip i u.evAp { display: none; } }
+@container plgrip (max-height: 92px) { #calWin .calPlGrip i span { display: none; } #calWin .calPlGrip i { padding-block: 5px; } }
+@container plgrip (max-height: 70px) { #calWin .calPlGrip i s.plPin { display: none; } #calWin .calPlGrip i { padding-block: 3px; } #calWin .calPlGrip i b { font-size: 11px; } }
+@container plgrip (max-height: 26px) { #calWin .calPlGrip i b { display: none; } }
+@media (max-width: 700px) { .calPlGrip i u.evAp { font-size: 9px; padding-inline: 3px 4px; } .calPlGrip i s.plPin { width: 11px; height: 11px; } }
+
+/* the place being added: shown on the grid while its dialog is open, like a new event */
+.calPlDraft { position: absolute; left: 0; right: 0; z-index: 1; pointer-events: none; box-sizing: border-box; background: color-mix(in srgb, var(--pc) 28%, transparent); border-left: 3px solid var(--pc); outline: 1px dashed var(--pc); outline-offset: -1px; overflow: hidden; }
+.calPlDraft small { position: absolute; top: 3px; left: 6px; font-size: 10px; letter-spacing: .04em; text-transform: uppercase; color: color-mix(in srgb, var(--pc) 70%, #fff); }
+.calPlDraft.bad { --pc: #ff6b6b; }
+/* zoom redraws every frame: keep the browser from smoothing the scroll and from fighting touch gestures */
+.calScroll { overscroll-behavior: contain; }
+
+/* ---- the calendar's left side is the home "Today" panel (#agenda), moved in while the calendar is open ---- */
+#calWin .calSide > .agenda { position: static !important; transform: none !important; visibility: visible !important; opacity: 1 !important; display: flex !important; flex: 1 1 auto; width: 330px !important; max-width: 100%; height: auto !important; min-height: 0; margin: 0; border-radius: 0; box-shadow: none; overflow-y: auto; }
+#calWin .calSide > .agenda .drawerHead { display: none; }
+
+/* dragging a card onto the grid: the ghost glides between time steps instead of jumping */
+.calGhost { transition: top .07s ease-out, height .07s ease-out; }
+body.dragCard .calScroll { scroll-behavior: auto; }
+
+/* the day column the sidebar is showing (week view) */
+.calCol.sel { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent); }

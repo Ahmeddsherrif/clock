@@ -1,13 +1,13 @@
-import { toMin } from "../domain/time.js";
+import { toMin, wrapDay } from "../domain/time.js";
 import { MAX_DUR, eventIsPast, splitSegs } from "../domain/events.js";
 import { labelNodes, gCtl } from "./face.js";
 import { dialMin } from "./angles.js";
 import { clockNow } from "../schedule/day-view.js";
-import { HEAD_LEN, tailDrag, wrap1440 } from "./arc-handles.js";
+import { HEAD_LEN, tailDrag } from "./arc-handles.js";
 import { renderGeom } from "./arc-geometry.js";
 import { drag } from "../interactions/drag-event.js";
 import { state } from "../store/data.js";
-import { renderPlaces } from "../places/places.js";
+import { renderDialLayers } from "../shared/dial-layers.js";
 
 /* Lanes: the rings an event's arc and heads sit on.
    Everything still to come lives in the INNER band: the first ring is just inside the ticks and each further ring steps
@@ -56,7 +56,7 @@ function computeLanes() {
   const spans = [];
   labelNodes.forEach((n) => {
     const l = n.l, g = tailDrag && tailDrag.id === l.id ? tailDrag.goal : null;
-    const start = wrap1440(g ? g.start : toMin(l.time));
+    const start = wrapDay(g ? g.start : toMin(l.time));
     const dur = g ? Math.min(g.dur, MAX_DUR) : l.alarm ? 0 : Math.min(l.durationMinutes, MAX_DUR);
     const back = l.reminder ? Math.min(g ? g.win : l.windowMin, D) : 0;
     n.isPast = eventIsPast(l, now);
@@ -97,7 +97,7 @@ function computeLanes() {
   labelNodes.forEach((n) => { n.kT = kAll; });
   pastRim = Math.max(OUTER_R, ...spans.filter((sp) => sp.pm !== insidePM).map((sp) => sp.rT)) + 1.8;
   reorderLayers();
-  renderPlaces();
+  renderDialLayers();
 }
 let laneRaf = 0, laneLast = 0;
 function laneTick(now) {

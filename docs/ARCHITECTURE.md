@@ -67,6 +67,19 @@ Paths are under `src/web/scripts/app/`. The matching styles are in `src/web/styl
 | `components/`| time picker, toast, undo                                              |
 | `app/`       | global shortcuts and start-up                                         |
 
+## Deploys and saved data
+
+Pushing new code must never damage the database. Open copies of the page (phones, Lively, old tabs) keep running the old code
+until they refresh, and the old and new code write to the same documents. `src/js/sync/cloud.js` protects the data in three ways:
+
+1. **Unknown fields are kept.** `sanitize()` drops fields it does not know, so an older copy would erase what a newer one added the next
+   time it saved. Before every `config` send, `graftUnknown()` (cloud-protocol.js) copies those fields over from the database copy.
+2. **Version gate.** Every node carries `v` = `SCHEMA_VERSION`. A copy that reads data with a higher `v` stops reading and writing
+   (sync shows "paused") until auto refresh gives it the new code. Bump `SCHEMA_VERSION` only when the *meaning* of saved data changes
+   (a field renamed, split or re-interpreted); adding a field or setting needs no bump.
+3. **Start-up guard.** In the first 90 seconds after the page opens, a send that would drop the item count below 40% of the database copy
+   is held back and nothing is written.
+
 ## Rules
 
 1. **The `app` files share one scope.** The build joins them into a single function, so a name declared in one file is

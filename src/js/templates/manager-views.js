@@ -1,8 +1,9 @@
 import { activeHabits } from "../habits/habits.js";
-import { dayKey, toMin } from "../domain/time.js";
+import { dayKey, toMin, todayKey } from "../domain/time.js";
 import { tplColorOf, WEEK_START } from "../domain/templates.js";
 import { $, uid } from "../core/constants.js";
 import { toast } from "../components/toast.js";
+import { ITEM_COLORS } from "../domain/palette.js";
 import { mkEl } from "../core/utils.js";
 import { save } from "../sync/persistence.js";
 import { tplForDate, editingTpl } from "../schedule/day-view.js";
@@ -10,6 +11,7 @@ import { setText } from "../sidebar/readout-and-panel.js";
 import { twin, wwin } from "../windows/window-state.js";
 import { confirmDialog } from "../components/confirm-dialog.js";
 import { pushUndo } from "../components/undo-bar.js";
+import { setDayPlan } from "./day-actions.js";
 import { instantiateDay, todaySnap, restoreSnap, ensureDay, redrawToday, DAY_SHORT, dayIsCustom, dayMisaligned, tplToday, tplName, fillSelect, wkName, tplListEl, tplBar, tplBarPick } from "./day-instances.js";
 import { renderWeekPlans, renderPlanner, planChanged, newWeekPlan } from "./week-planner.js";
 import { startEditTpl, startBlankTpl, keepBlankTpl, copyTpl, deleteTpl, pickToday } from "./actions.js";
@@ -26,11 +28,12 @@ import { fmt12 } from "../domain/time.js";
 import { PRI_GROUPS, priKey } from "../domain/priority.js";
 import { eventColor, evMono } from "../state/load-and-backups.js";
 import { GEAR_ICON } from "../core/constants.js";
+import { trackPointer } from "../ui/pointer-track.js";
 
 export let tplDeleting = "", wkDeleting = "";
 export let plannerOpen;
 export function dayStatus() {
-  const key = dayKey(new Date()), rec = state.plan.days[key], want = tplForDate(new Date());
+  const key = todayKey(), rec = state.plan.days[key], want = tplForDate(new Date());
   const modified = dayMisaligned(key, new Date()), drift = !!rec && rec.tpl !== want;
   return { key, rec, want, modified, drift, used: rec ? rec.tpl : want };
 }
@@ -41,7 +44,7 @@ export function renderTemplates() {
   document.querySelectorAll("#modeDock .modeBtn").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mode === mode)));
   document.body.dataset.mode = mode;
   const list = state.templates.map((t) => [t.id, t.name]);
-  const key = dayKey(new Date()), picked = state.plan.dates[key] || "";
+  const key = todayKey(), picked = state.plan.dates[key] || "";
   const auto = tplForDate(new Date(), true);
   const cs = dayStatus(), tag = cs.modified ? "*" : "";
   const shown = picked || auto || "none";   // no "Automatic" entry: an unpicked day simply shows the template it uses (or Blank)
@@ -136,7 +139,7 @@ const TAB_ICONS = {
 };
 
 /* Day colours: ten basic colours in a small palette instead of the browser's free colour picker */
-const DAY_COLORS = ["#7b9cff", "#5fcf9f", "#ffb454", "#ff7a90", "#c08bff", "#4fd1e0", "#e6d36a", "#9aa6b8", "#ff8a4c", "#e8e8ec"];
+const DAY_COLORS = [...ITEM_COLORS, "#ff8a4c", "#e8e8ec"];
 function dayColorBtn(cls, current, onPick) {
   const b = mkEl("button", cls + " dayColorBtn"); b.type = "button"; b.title = "Day colour"; b.setAttribute("aria-label", "Day colour"); b.style.setProperty("--tc", current);
   b.addEventListener("click", (e) => {
@@ -196,12 +199,11 @@ function startDrag(e, row) {
     if (next) { if (row.nextElementSibling !== next) list.insertBefore(row, next); } else if (list.lastElementChild !== row) list.append(row);
   };
   const end = () => {
-    removeEventListener("pointermove", move); removeEventListener("pointerup", end); removeEventListener("pointercancel", end);
     if (!dsDragging) return;
     dsDragging = false; dsDragged = true; setTimeout(() => { dsDragged = false; });   // the click that ends a drag does not select
     row.classList.remove("drag"); saveOrder([...list.children].map((c) => c.dataset.id));
   };
-  addEventListener("pointermove", move); addEventListener("pointerup", end); addEventListener("pointercancel", end);
+  trackPointer(move, end);
 }
 function dayRow(t) {
   const on = editingTpl === t.id, n = tplEvents(t.id).length, hue = tplColorOf(state.templates, t.id);
@@ -450,7 +452,7 @@ function stripEl(id) {   // the day at a glance, midnight to midnight
 }
 /** make `days` (weekday numbers, 0 = Sunday) repeat `tplId` ("" = nothing). Today follows its weekday: if today has custom changes, ask first. */
 async function applyWeekdays(days, tplId) {
-  const todayKey = dayKey(new Date()), hitsToday = days.includes(new Date().getDay()) && dayIsCustom(todayKey);
+  const tKey = todayKey(), hitsToday = days.includes(new Date().getDay()) && dayIsCustom(tKey);
   let replaceToday = false;
   if (hitsToday) {
     replaceToday = await confirmDialog({
@@ -462,7 +464,7 @@ async function applyWeekdays(days, tplId) {
   const snap = replaceToday ? todaySnap() : null, before = state.templates.map((t) => [t, (t.repeatDays || []).slice()]);
   state.templates.forEach((t) => { t.repeatDays = (t.repeatDays || []).filter((x) => !days.includes(x)); });
   const t = state.templates.find((x) => x.id === tplId); if (t) t.repeatDays = [...new Set([...t.repeatDays, ...days])].sort();
-  if (replaceToday) delete state.plan.dates[todayKey], instantiateDay(todayKey, tplForDate(new Date()));
+  if (replaceToday) delete state.plan.dates[tKey], instantiateDay(tKey, tplForDate(new Date()));
   pushUndo(days.length > 1 ? "Weekly pattern changed" : `${FULL_DAY[days[0]]} changed`, () => { before.forEach(([x, r]) => { x.repeatDays = r; }); if (snap) restoreSnap(snap); save(); ensureDay(); eventsChanged(); renderTemplates(); });
   save(); ensureDay(); eventsChanged(); redrawToday(); renderTemplates();   // eventsChanged: the calendar's day dropdowns follow
 }
@@ -504,7 +506,7 @@ function renderWeekdayPlanner() {
     const sel = document.createElement("select"); sel.className = "pnPick"; sel.setAttribute("aria-label", `Day for ${DAY_SHORT[d.getDay()]} ${fmt.format(d)}`);
     [["", `Follow pattern${auto ? ` (${tplName(auto)})` : ""}`], ["none", "Blank day"], ...tpls.map((t) => [t.id, t.name])].forEach(([v, n]) => sel.append(new Option(n, v)));
     sel.value = picked;
-    sel.addEventListener("change", () => { if (i === 0) { pickToday(sel.value); return; } if (sel.value) state.plan.dates[k] = sel.value; else delete state.plan.dates[k]; planChanged(); });
+    sel.addEventListener("change", () => { if (i === 0) { pickToday(sel.value); return; } setDayPlan(k, sel.value); planChanged(); });
     cell.append(sel); strip.append(cell);
   }
 
@@ -518,4 +520,4 @@ function renderWeekdayPlanner() {
   box.append(head, bar, quick, grid, ahead, strip, wait);
 }
 
-document.addEventListener("cards-rendered", () => { if (side && editingTpl) renderDesignSide(); else paintRoutinesLeft(); });
+subscribe("cards-rendered", () => { if (side && editingTpl) renderDesignSide(); else paintRoutinesLeft(); });

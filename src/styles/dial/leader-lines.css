@@ -67,3 +67,9 @@ body.pillsHover .arcs .lg > g.focus .conn, body.pillsHover .arcs .lg > g.peek .c
 /* make room beside the clock while pills are showing */
 /* the dial always stays in the exact centre of the screen: pills never push it sideways */
 .stage, body.hasPills .stage { padding: 0; }
+
+/* narrow pill: the icon steps aside so a [Tag] prefix and the name keep the room */
+.mark.noIcon > i { display: none; }
+.mark.noIcon.stack { column-gap: 0; }
+.mark.noIcon.stack span { grid-column: 1 / -1; }
+.mark.noIcon.stack small { grid-column: 1 / -1; }

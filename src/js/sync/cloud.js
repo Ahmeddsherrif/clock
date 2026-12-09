@@ -8,7 +8,9 @@ import { handleLive } from "./incoming-changes.js";
 import { live } from "./tab-channel.js";
 import { state, running, doneState } from "../store/data.js";
 import { todayStr } from "../domain/time.js";
+import { setBusyProbe } from "../app/boot-bridge.js";
 import { notesJson, notesReady } from "../unscheduled/notebook.js";
+import { CLOUD_KEY, CLOUD_BASE, KINDS, SEND_GAP_MS, CHECK_MS, WATCHDOG_MS, SILENT_MS, isObj, sha256Hex, validNode, SCHEMA_VERSION, schemaOf, graftUnknown, lostMostItems, BOOT_GUARD_MS } from "./cloud-protocol.js";
 
 /* ------------------------------------------------------------------ *
  *  Cloud sync: Firebase Realtime Database only (plain HTTPS + server-sent events, no SDK, no server code)
@@ -24,27 +26,39 @@ import { notesJson, notesReady } from "../unscheduled/notebook.js";
  *    - The last shared copy is kept on this device, so edits made offline merge in on the next open.
  *  The database address and the key come from the page address (?db=...&key=...) and are never stored or hard-coded.
  * ------------------------------------------------------------------ */
-const CLOUD_KEY = "analogClock.cloud.v3";        // { linked, fp }  fp = one-way fingerprint of db+key (not usable to reach the data)
-const CLOUD_BASE = "analogClock.cloudBase.v3.";
-const KINDS = ["config", "running", "done", "notes"];
-const SEND_GAP_MS = { config: 350, running: 100, done: 100, notes: 1500 };   // minimum time between two sends of one kind
-const CHECK_MS = 15000, WATCHDOG_MS = 20000, SILENT_MS = 75000;              // the database sends a keep-alive about every 30 s
 export let cloud;
-const rt = { base: "", es: null, tree: {}, baselined: false, seen: {}, agreed: {}, sentAt: {}, timers: {}, inflight: new Set(), lastEvent: 0, retryT: 0 };
+const rt = { base: "", es: null, tree: {}, baselined: false, seen: {}, agreed: {}, sentAt: {}, timers: {}, inflight: new Set(), lastEvent: 0, retryT: 0, startedAt: Date.now() };
 
-const isObj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
-async function sha256Hex(text) {
-  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
-  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
-}
 const curJson = (k) => (k === "notes" ? notesJson() : JSON.stringify(k === "config" ? state : k === "running" ? running : doneState));
 const checking = (k) => { const t = cloud.check.get(k); return !!t && Date.now() - t < CHECK_MS; };
-const validNode = (n) => isObj(n) && typeof n.j === "string" && typeof n.t === "number";
 const persistBase = (k, json) => { try { localStorage.setItem(CLOUD_BASE + k, json); } catch {} };
+
+/* ---------------------------------------------------------------- deploy safety */
+// Publishing new code must never damage the saved data. Two rules:
+//  1. This copy never overwrites fields it does not know (a copy of the page that is a version behind keeps what the newer one added).
+//  2. Just after the page opens, a send that would erase most of the database copy is held back instead of sent.
+function protect(k, json) {
+  if (k !== "config") return json;
+  const node = rt.tree.config, raw = validNode(node) ? node.j : rt.agreed.config;
+  if (typeof raw !== "string" || !raw) return json;
+  try {
+    const mine = JSON.parse(json);
+    if (Date.now() - rt.startedAt < BOOT_GUARD_MS && lostMostItems(raw, mine)) return null;
+    return JSON.stringify(graftUnknown(raw, mine, sanitize));
+  } catch { return json; }
+}
+// the database holds data written by a newer version of the code: stop reading and writing until this page has updated itself
+function lockOut() {
+  if (cloud.locked) return;
+  cloud.locked = true; cloud.q.clear(); cloud.check.clear();
+  for (const k of KINDS) { clearTimeout(rt.timers[k]); rt.timers[k] = 0; }
+  paint();
+  try { if (typeof window.__clockUpdateCheck === "function") window.__clockUpdateCheck(); } catch {}
+}
 
 /* ---------------------------------------------------------------- sending */
 export function cloudSend(m) {   // newest copy of each kind only
-  if (!cloud.on || !KINDS.includes(m.k) || typeof m.json !== "string") return;
+  if (!cloud.on || cloud.locked || !KINDS.includes(m.k) || typeof m.json !== "string") return;
   cloud.q.set(m.k, m.json);
   if (cloud.ready) schedule(m.k, Math.max(0, SEND_GAP_MS[m.k] - (Date.now() - (rt.sentAt[m.k] || 0))));
 }
@@ -53,7 +67,7 @@ function schedule(k, ms) {
   rt.timers[k] = setTimeout(() => { rt.timers[k] = 0; flush(k); }, ms);
 }
 async function flush(k) {
-  if (!cloud.on || !cloud.ready) return;
+  if (!cloud.on || !cloud.ready || cloud.locked) return;
   if (checking(k)) return schedule(k, 300);   // news from the database is waiting to be merged in: send the merged copy, not this one
   const json = cloud.q.get(k);
   if (json === undefined || rt.inflight.has(k)) return;
@@ -61,7 +75,15 @@ async function flush(k) {
   syncNowBtn.classList.add("busy");
   let retryIn = 0;
   try {
-    const body = JSON.stringify({ c: live.id, j: json, t: { ".sv": "timestamp" } });
+    const out = protect(k, json);
+    if (out === null) { cloud.q.set(k, cloud.q.get(k) ?? json); retryIn = 5000; cloud.held = true; paint(); return; }   // held back: see protect()
+    cloud.held = false;
+    // first push after a new version of the code: keep the copy the database held so far, so a bad deploy can always be rolled back by hand
+    if (k === "config" && !rt.backedUp && validNode(rt.tree.config) && schemaOf(rt.tree.config) !== SCHEMA_VERSION) {
+      rt.backedUp = true;
+      try { await fetch(`${rt.base}/configBackup.json`, { method: "PUT", body: JSON.stringify(rt.tree.config), headers: { "Content-Type": "text/plain;charset=UTF-8" } }); } catch {}
+    }
+    const body = JSON.stringify({ c: live.id, j: out, t: { ".sv": "timestamp" }, v: SCHEMA_VERSION });
     const res = await fetch(`${rt.base}/${k}.json`, {
       method: "PUT", body, keepalive: body.length < 60000,   // keepalive lets a change still go out while the tab is closing
       headers: { "Content-Type": "text/plain;charset=UTF-8" },   // a "simple" request: no preflight round trip
@@ -129,6 +151,7 @@ function deliver() {
   for (const k of KINDS) {
     const node = rt.tree[k];
     if (!validNode(node)) continue;
+    if (schemaOf(node) > SCHEMA_VERSION) { lockOut(); return; }
     const id = node.t + "|" + node.c;
     if (!rt.baselined) { rt.seen[k] = id; continue; }   // what the database held at connect time was already merged by start()
     if (id === rt.seen[k]) continue;
@@ -193,6 +216,9 @@ export async function cloudStart(hadLocalData) {
   try { tree = await getTree(); }
   catch (error) { cloud.fails++; paint(error); setTimeout(() => cloudStart(hadLocalData), Math.min(30000, 2000 * cloud.fails)); return; }
   const have = KINDS.filter((k) => validNode(tree[k]));
+  if (have.some((k) => schemaOf(tree[k]) > SCHEMA_VERSION)) {   // newer data than this code understands: touch nothing, wait for the update
+    lockOut(); setTimeout(() => { cloud.locked = false; cloudStart(hadLocalData); }, 60000); return;
+  }
   /* The cloud copy is never overwritten from here by a first start:
        - blank or unreadable start: the cloud copy simply replaces it
        - this device has events or templates of its own and was never linked: they are merged INTO the cloud copy (the cloud wins any clash), nothing is lost */
@@ -239,7 +265,7 @@ export async function cloudStart(hadLocalData) {
 
 /** The round-arrows button: pull everything from the database, merge it, and send whatever it lacks. */
 export async function cloudSyncNow() {
-  if (!cloud.on || !cloud.ready) return;
+  if (!cloud.on || !cloud.ready || cloud.locked) return;
   syncNowBtn.classList.add("busy");
   try {
     const tree = await getTree();
@@ -255,6 +281,13 @@ export async function cloudSyncNow() {
 
 function paint(error) {
   if (!syncNowBtn) return;
+  if (cloud.locked) {
+    syncNowBtn.classList.add("off");
+    setSyncStatus("Your data in the cloud is newer than this copy of the page. Syncing is paused so nothing is overwritten; the page refreshes itself when the new version is available.");
+    syncNowBtn.title = "Paused until the page updates";
+    return;
+  }
+  if (cloud.held) setSyncStatus("A change that would have erased most of your data was held back for safety. Reload the page to take the cloud copy.");
   if (error || (cloud.fails && !cloud.connected)) {
     syncNowBtn.classList.add("off");
     setSyncStatus(`Can't reach the cloud${error ? ` (${error.message})` : ""}. Your changes are kept and will be sent when it's back.`);
@@ -287,7 +320,7 @@ export function init() {
     else { for (const k of KINDS) { try { localStorage.removeItem(CLOUD_BASE + k); } catch {} } }
   })();
   cloud.keyReady = ready;
-  window.__clockBusy = () => !!cloud.on && !cloud.fails && (rt.inflight.size > 0 || cloud.q.size > 0); // read by the auto-refresh: wait while changes are being sent
+  setBusyProbe(() => !!cloud.on && !cloud.fails && (rt.inflight.size > 0 || cloud.q.size > 0)); // read by the auto-refresh: wait while changes are being sent
   addEventListener("online", wake);
   addEventListener("focus", wake);
   document.addEventListener("visibilitychange", () => {

@@ -6,7 +6,7 @@ import { labelNodes, setArcPath, pt, f2, secondEl, minuteEl, hourEl } from "../d
 import { dialAngle, dialMin, minuteAngle, hourAngle } from "../dial/angles.js";
 import { scrubDirty, setScrubDirty, editingTpl, scrubMin, clockNow, previewing } from "../schedule/day-view.js";
 import { updatePastEventDim } from "../events/live-status.js";
-import { updatePlaceDim } from "../places/places.js";
+import { tickDialLayers } from "../shared/dial-layers.js";
 import { segEls, tailDrag, showTail } from "../dial/arc-handles.js";
 import { timerNodes, fmtLeft, updateComps } from "../timers/timers.js";
 import { lastRdReal, setLastRdReal, lastRd, setLastRd, setText, rdTime, rdNext } from "../sidebar/readout-and-panel.js";
@@ -16,7 +16,7 @@ import { isChecked } from "../store/done.js";
 
 function renderOverlays(now, nowFrac) {
   updatePastEventDim(now);
-  updatePlaceDim(now);   // place bands dim up to the hour hand, like the event arcs
+  tickDialLayers(now);   // every kind's dial layer dims up to the hour hand, like the event arcs
   // labels: thin remaining arc from "now" to the label line (hour scale)
   const aNowH = dialAngle(nowFrac);
   let next = null;

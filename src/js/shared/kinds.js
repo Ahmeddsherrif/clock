@@ -1,10 +1,10 @@
-/* Which kind of item is being worked on: "event" or "place" (the Event | Place switch).
+/* Which kind of item is being worked on: one of the KINDS ids (the top switch).
    Everything that exists for both kinds (floating cards, the sidebar lists) asks THIS module whether it is the active one,
    instead of checking the switch or the CSS class itself. The cards of the other kind stay visible but are inert:
    they cannot be dragged, renamed or clicked until their kind is switched on. */
-import { isPlaceMode, onAddMode } from "../ui/add-mode.js";
+import { addMode, onAddMode } from "../ui/add-mode.js";
 
-export const activeKind = () => (isPlaceMode() ? "place" : "event");
+export const activeKind = () => addMode();
 export const isActiveKind = (kind) => activeKind() === kind;
 
 const hosts = new Map();

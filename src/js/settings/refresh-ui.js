@@ -25,6 +25,7 @@ import { closeCardPops } from "../unscheduled/popups.js";
 import { state } from "../store/data.js";
 import { prefixParts, restylePrefixes } from "../core/prefix.js";
 import { eventsChanged } from "../store/events.js";
+import { emit, subscribe } from "../store/bus.js";
 
 export const applyView = () => {
   document.body.classList.toggle("simple", state.simpleView);
@@ -37,7 +38,7 @@ export const applyView = () => {
   layoutLabels();
 };
 
-import { renderPlaces } from "../places/places.js";
+import { renderDialLayers } from "../shared/dial-layers.js";
 export function refreshUI() {
   if (typeof ensureDay === "function" && ensureDay()) save();
   renderGauges(); applyGaugesCollapsed();
@@ -87,6 +88,7 @@ export function syncPicks() {
 
 /** Start-up work of this module. main.js calls it once, in load order. */
 export function init() {
+  subscribe("settings", refreshUI);
   panel.addEventListener("input", (e) => {
     const el = e.target;
     if (!el.dataset || !el.dataset.k) return;
@@ -101,11 +103,11 @@ export function init() {
     if (out) out.textContent = fmtOut(el.dataset.k, v);
     if (el.dataset.k === "simpleView") applyView();
     if (el.dataset.k === "display.vis.floaters") applyVis();
-    if (el.dataset.k === "display.fillArcs") layoutLabels();
+    if (el.dataset.k === "display.fillArcs" || el.dataset.k === "display.arcHash") { buildFace(); layoutLabels(); }
     if (el.dataset.k === "display.eventMono") { eventsChanged(); buildFace(); applyLiveFx(); renderCards(); renderLabelList(); }
-    if (el.dataset.k === "display.placeMono") document.dispatchEvent(new CustomEvent("place-mono"));
+    if (el.dataset.k === "display.placeMono") emit("place-mono");
     if (el.dataset.k === "display.pillsOnHover" || el.dataset.k === "display.placePillsOnHover" || el.dataset.k === "display.autoHideBars") applyView();
-    if (el.dataset.k.startsWith("display.place") || el.dataset.k === "display.showPlaces") renderPlaces();
+    if (el.dataset.k.startsWith("display.place") || el.dataset.k === "display.showPlaces") renderDialLayers();
     if (el.dataset.k.startsWith("display.live")) { applyLiveFx(); updatePastEventDim(clockNow()); }
     if (["display.numbers12", "display.numbers24", "display.ampm24"].includes(el.dataset.k)) applyDial();
     if (el.dataset.k === "display.stopwatchColor") applyStopwatchColor();

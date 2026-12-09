@@ -10,6 +10,7 @@ import { lwBody } from "../windows/window-state.js";
 import { openEventSettings, deleteEvent } from "./event-settings.js";
 import { detachEvent } from "../unscheduled/cards-model.js";
 import { state } from "../store/data.js";
+import { clampLeft, clampTop } from "../ui/popup-position.js";
 
 export let evMenu;
 let evMenuCtx = null;
@@ -36,8 +37,8 @@ export function showMenu(x, y, items, pick, touch = false) {
   evMenuCtx = { pick, at: touch ? performance.now() : -1e9 };
   evMenu.hidden = false;
   const w = evMenu.offsetWidth, h = evMenu.offsetHeight;
-  evMenu.style.left = `${Math.max(8, Math.min(innerWidth - w - 8, x + 10))}px`;
-  evMenu.style.top = `${Math.max(8, Math.min(innerHeight - h - 8, y + 10))}px`;
+  evMenu.style.left = `${clampLeft(x + 10, w)}px`;
+  evMenu.style.top = `${clampTop(y + 10, h)}px`;
   $("button", evMenu).focus({ preventScroll: true });
 }
 // rows in the day list and in the Events window: right-click, or hold a finger down

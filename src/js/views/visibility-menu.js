@@ -1,4 +1,4 @@
-import { closeOnOutside } from "../ui/dismiss.js";
+import { closeOnOutside, closeOnEscapeKey } from "../ui/dismiss.js";
 import { $ } from "../core/constants.js";
 import { save } from "../sync/persistence.js";
 import { layoutLabels } from "../dial/leader-lines.js";
@@ -15,6 +15,7 @@ import { closeEventSettings } from "../events/event-settings.js";
 import { closeLabelsWin } from "../windows/events-window.js";
 import { setPanel } from "./settings-panel-toggle.js";
 import { state } from "../store/data.js";
+import { clampTop } from "../ui/popup-position.js";
 
 /* ---- the eye: one pop-up to show or hide every part of the app ---- */
 export var visReady = false;
@@ -76,7 +77,7 @@ function placeVisPop() {
   if (phone) { visPop.style.left = visPop.style.top = visPop.style.right = visPop.style.bottom = ""; return; }
   let left = r.left - pw - 14;
   if (left < 8) left = Math.min(innerWidth - pw - 8, r.right + 14);
-  const top = Math.max(8, Math.min(innerHeight - ph - 8, r.top + r.height / 2 - ph / 2));
+  const top = clampTop(r.top + r.height / 2 - ph / 2, ph);
   visPop.style.left = `${Math.max(8, left)}px`; visPop.style.top = `${top}px`;
 }
 export function setVisPop(open) {
@@ -136,6 +137,6 @@ export function init() {
     applyVis(); save();
   });
   closeOnOutside(visPop, () => setVisPop(false), { keep: [eye], capture: true });
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !visPop.hidden) { setVisPop(false); eye.focus(); } });
+  closeOnEscapeKey(() => !visPop.hidden, () => { setVisPop(false); eye.focus(); });
   addEventListener("resize", () => { if (!visPop.hidden) placeVisPop(); });
 }

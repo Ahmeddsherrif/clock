@@ -4,7 +4,7 @@
  * Events of a habit carry `habit` = its id. A record no template uses is kept (with its history) but shown nowhere.
  */
 import { state } from "../store/data.js";
-import { subscribe } from "../store/bus.js";
+import { subscribe, emit } from "../store/bus.js";
 import { eventsChanged } from "../store/events.js";
 import { save } from "../sync/persistence.js";
 import { uid } from "../core/constants.js";
@@ -29,7 +29,7 @@ export function analyse(h, mins) {
   const full = mins.map((m) => m >= need), qual = full.filter(Boolean).length;
   return { need, nd, target, credit, total, extra: total - credit, left: target - credit, qual, full, part: mins.map((m) => m > 0 && m < need), met: qual >= nd };
 }
-export const hm = (m) => { m = Math.max(0, Math.round(m)); const h = Math.floor(m / 60), r = m % 60; return h ? (r ? `${h}h ${r}m` : `${h}h`) : `${r}m`; };
+export { fmtDuration as hm } from "../domain/time.js";
 export const wkStart = (d) => { const ws = Number(state.display.weekStart) || 0, x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() - ((x.getDay() - ws + 7) % 7)); return x; };
 export const weekKeys = (d) => { const s = wkStart(d); return Array.from({ length: 7 }, (_, i) => dayKey(new Date(s.getFullYear(), s.getMonth(), s.getDate() + i))); };
 export const placed = (h, keys) => state.labels.filter((l) => !l.tpl && l.habit === h.id && keys.includes(l.date));
@@ -78,7 +78,7 @@ function syncHabits() {
   });
   if (dirty) save();
   const now = JSON.stringify(activeHabits().map((h) => [h.id, h.name, h.cat, h.minutes, h.at]));
-  if (now !== sig || dirty) { sig = now; document.dispatchEvent(new CustomEvent("habits-changed")); }
+  if (now !== sig || dirty) { sig = now; emit("habits-changed"); }
   return dirty;
 }
 

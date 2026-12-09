@@ -18,7 +18,7 @@
 .agendaBody { display: flex; flex-direction: column; min-height: 0; }
 .agendaBody[hidden] { display: none; }
 #agList,
-#plSchedList { list-style: none; display: flex; flex-direction: column; gap: 2px; overflow-y: auto; min-height: 0; }
+:is(#plSchedList, .kindSchedList) { list-style: none; display: flex; flex-direction: column; gap: 2px; overflow-y: auto; min-height: 0; }
 .agGroup { list-style: none; padding: 9px 6px 3px; color: var(--muted); font-size: 12px; font-weight: 600; }
 .agGroup.sectionCategoryGroup { padding-left: 16px; }
 .ag {

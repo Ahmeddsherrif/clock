@@ -1,5 +1,6 @@
 import { closeOnEscape, closeOnOutside } from "./dismiss.js";
 import { $, body } from "./setup.js";
+import { clampLeft, clampTop } from "./popup-position.js";
 
 let addBtn, customMin, customAdd;
 let pop;
@@ -11,8 +12,8 @@ function popOpen() {
   const row = innerWidth <= innerHeight;          // upright: the timers run along the bottom, so open above
   const left = row ? r.left + r.width / 2 - w / 2 : r.left - w - 10;
   const top = row ? r.top - h - 10 : r.top + r.height / 2 - h / 2;
-  pop.style.left = Math.max(8, Math.min(innerWidth - w - 8, left)) + "px";
-  pop.style.top = Math.max(8, Math.min(innerHeight - h - 8, top)) + "px";
+  pop.style.left = clampLeft(left, w) + "px";
+  pop.style.top = clampTop(top, h) + "px";
   taIn.focus();
 }
 function popSubmit(v) {

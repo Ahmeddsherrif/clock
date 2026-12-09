@@ -1,6 +1,6 @@
 import { detachEvent } from "../unscheduled/cards-model.js";
 import { paintName } from "../core/prefix.js";
-import { toMin } from "../domain/time.js";
+import { toMin, wrapDay } from "../domain/time.js";
 import { eventSection, eventTimeText, eventIsPast } from "../domain/events.js";
 import { GEAR_ICON, $ } from "../core/constants.js";
 import { eventColor } from "../state/load-and-backups.js";
@@ -18,16 +18,15 @@ import { catUiReady } from "../views/visibility-menu.js";
 import { refreshCatUI } from "../views/category-dropdown.js";
 import { refresh as refreshViewControls } from "../views/view-controls.js";
 import { state } from "../store/data.js";
-import { placeChips, placeParts, partTime, activePlaces } from "../places/places.js";
+import { groupBy } from "../shared/list-groups.js";
+import { rangeSection } from "../domain/time.js";
+import { placeChips, placeParts, partTime } from "../places/places.js";
+import { activePlaces } from "../places/places-model.js";
 import { PRI_GROUPS, priKey, priTags } from "../domain/priority.js";
 
 /* Where a part of an event (its stretch inside one place) stands right now, on the repeating day: "now", "upcoming" or "past".
    A part after midnight belongs to the early hours of the same day (the event began the day before), so it is judged on its own. */
-function partSection(part, now) {
-  const m = now.getHours() * 60 + now.getMinutes(), a = ((part.from % 1440) + 1440) % 1440, b = a + (part.to - part.from);
-  if (b > 1440 ? (m >= a || m < b - 1440) : (m >= a && m < b)) return "now";
-  return b <= m ? "past" : "upcoming";
-}
+function partSection(part, now) { return rangeSection(part.from, part.to - part.from, now); }
 const secOf = (r, now) => (r.part ? partSection(r.part, now) : eventSection(r.l, now));
 export function buildAgenda() {
   agList.textContent = ""; setAgRefs([]);
@@ -40,7 +39,7 @@ export function buildAgenda() {
   const entries = [];
   ordered.forEach((l) => {
     const parts = placeParts(l);
-    if (parts.length > 1) parts.forEach((part, idx) => entries.push({ l, part, idx, cat: l.cat, a: ((part.from % 1440) + 1440) % 1440 }));
+    if (parts.length > 1) parts.forEach((part, idx) => entries.push({ l, part, idx, cat: l.cat, a: wrapDay(part.from) }));
     else entries.push({ l, part: null, idx: 0, cat: l.cat, a: l.allDay ? -1 : toMin(l.time) });
   });
   entries.forEach((e) => { e.sec = secOf(e, now); });
@@ -71,58 +70,19 @@ export function buildAgenda() {
     agList.appendChild(li);
     agRefs.push({ l, li, part, st: $(".st", li), ck: $(".ck", li), past: isPast, sec });
   };
-  const addCategoryGroups = (events, isPast = false) => {
-    const groups = new Map();
-    events.forEach((event) => {
-      const key = event.cat || "";
-      if (!groups.has(key)) groups.set(key, []);
-      groups.get(key).push(event);
-    });
-    const sortedGroups = [...groups.entries()].sort(([a], [b]) =>
-      (categoryOrder.get(a) ?? state.categories.length) - (categoryOrder.get(b) ?? state.categories.length));
-    sortedGroups.forEach(([categoryId, events]) => {
-      const heading = document.createElement("li");
-      heading.className = "agGroup sectionCategoryGroup";
-      heading.textContent = state.categories.find((category) => category.id === categoryId)?.name || "No category";
-      agList.appendChild(heading);
-      events.forEach((event) => addRow(event, false, isPast));
-    });
-  };
-  const addPriorityGroups = (events, isPast = false) => {
-    PRI_GROUPS.forEach((g) => {
-      const items = events.filter((event) => priKey(event.l) === g.key);
-      if (!items.length) return;
-      const heading = document.createElement("li");
-      heading.className = "agGroup sectionCategoryGroup priGroup";
-      heading.style.setProperty("--g", g.color);
-      heading.textContent = g.title;
-      agList.appendChild(heading);
-      items.forEach((event) => addRow(event, true, isPast));
-    });
-  };
-  const addPlaceGroups = (events, isPast = false) => {
-    const places = activePlaces(), groups = new Map();
-    events.forEach((entry) => {
-      const key = entry.part ? entry.part.p.id : (placeParts(entry.l)[0]?.p.id ?? "");
-      if (!groups.has(key)) groups.set(key, []);
-      groups.get(key).push(entry);
-    });
-    const rank = (id) => { const i = places.findIndex((p) => p.id === id); return i < 0 ? 1e6 : i; };
-    [...groups.entries()].sort(([a], [b]) => rank(a) - rank(b)).forEach(([id, items]) => {
-      const p = places.find((x) => x.id === id), heading = document.createElement("li");
-      heading.className = "agGroup sectionCategoryGroup priGroup";
-      heading.style.setProperty("--g", p ? p.color : "#6b7280");
-      heading.textContent = p ? p.name : "No place";
-      agList.appendChild(heading);
-      items.forEach((entry) => addRow(entry, true, isPast));
-    });
-  };
+  /* the grouping is the shared one (shared/list-groups.js groupBy): category, priority, or a kind (place); heading style follows the order */
   const addGrouped = (events, isPast = false) => {
     const order = state.display.labelOrder;
-    if (order === "category") addCategoryGroups(events, isPast);
-    else if (order === "priority") addPriorityGroups(events, isPast);
-    else if (order === "place") addPlaceGroups(events, isPast);
-    else events.forEach((event) => addRow(event, true, isPast));
+    const groups = groupBy(order, events, { of: (e) => e.l, linkName: (e) => (e.part ? e.part.p.name : (placeParts(e.l)[0]?.p.name || "")) });
+    if (!groups) return events.forEach((entry) => addRow(entry, true, isPast));
+    groups.forEach((g) => {
+      const heading = document.createElement("li");
+      heading.className = "agGroup sectionCategoryGroup" + (order === "category" ? "" : " priGroup");
+      if (order !== "category") heading.style.setProperty("--g", g.color);
+      heading.textContent = g.name;
+      agList.appendChild(heading);
+      g.items.forEach((entry) => addRow(entry, order !== "category", isPast));
+    });
   };
   const addSectionHeading = (cls, text) => {
     const heading = document.createElement("li");
@@ -172,7 +132,7 @@ export function updateAgenda(now) {
   if (!agList.querySelector(".ren") && agRefs.some((r) => r.sec !== secOf(r, now))) { buildAgenda(); return; }
   const m = now.getHours() * 60 + now.getMinutes();
   // minutes until a row starts: a part is judged on its own stretch, a whole event as before
-  const until = (r) => (r.part ? (r.sec === "now" ? 0 : (((r.part.from % 1440) + 1440) % 1440) - m) : minutesUntilEvent(r.l, now));
+  const until = (r) => (r.part ? (r.sec === "now" ? 0 : (wrapDay(r.part.from)) - m) : minutesUntilEvent(r.l, now));
   agRefs.forEach((r) => { r.past = r.part ? r.sec === "past" : eventIsPast(r.l, now); });
   let next = null, best = Infinity;
   agRefs.forEach((r) => {
@@ -208,7 +168,7 @@ function showChecks({ rebuild }) {
 /** Start-up work of this module. main.js calls it once, in load order. */
 export function init() {
   subscribe("done", showChecks);
-  document.addEventListener("agenda-rebuild", () => { if (!agList.querySelector(".ren")) buildAgenda(); });
+  subscribe("agenda-rebuild", () => { if (!agList.querySelector(".ren")) buildAgenda(); });
   agList.addEventListener("click", (e) => {
     if (e.target.closest(".ren")) return;
     const li = e.target.closest(".ag");

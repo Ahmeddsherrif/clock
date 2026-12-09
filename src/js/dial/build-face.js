@@ -11,8 +11,10 @@ import { hitW, BTN_TIPS, BTN_ICONS, BTN_ICON_OF, showTail } from "./arc-handles.
 import { LANE_TOP, relaneLive } from "./lanes.js";
 import { layoutLabels } from "./leader-lines.js";
 import { buildAgenda } from "../sidebar/agenda-list.js";
-import { renderPlaces } from "../places/places.js";
+import { renderDialLayers } from "../shared/dial-layers.js";
 import { setLastVisibleEventIds } from "../scheduler/minute-events.js";
+import { attachItemControls } from "../components/item-controls.js";
+import { controlsFor } from "../shared/item-ops.js";
 
 /* Timed events live on the dial; all-day events appear only in today's list. */
 export function buildFace() {
@@ -50,7 +52,10 @@ export function buildFace() {
       [[0, .04], [.5, .15], [.82, .38], [.95, .72], [1, .96]].forEach(([o, op]) => n.gAm.append(svgEl("stop", { offset: o, "stop-color": color, "stop-opacity": op })));
       n.gPm = svgEl("linearGradient", { id: n.gid + "p", x1: 0, y1: 0, x2: 2.6, y2: 0, gradientUnits: "userSpaceOnUse", spreadMethod: "repeat", gradientTransform: "rotate(45)" });
       [[0, .1], [.16, .1], [.3, .68], [.62, .68], [.76, .1], [1, .1]].forEach(([o, op]) => n.gPm.append(svgEl("stop", { offset: o, "stop-color": color, "stop-opacity": op })));
-      const defs = svgEl("defs"); defs.append(n.gAm, n.gPm);
+      // hashed arc: diagonal stripes like the pill's, a tinted gap between solid stripes
+      n.gHash = svgEl("pattern", { id: n.gid + "h", width: .62, height: .62, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)" });
+      n.gHash.append(svgEl("rect", { x: 0, y: 0, width: .62, height: .62, fill: color, "fill-opacity": .3 }), svgEl("rect", { x: 0, y: 0, width: .3, height: .62, fill: color }));
+      const defs = svgEl("defs"); defs.append(n.gAm, n.gPm, n.gHash);
       n.dur._n = n.durPast._n = n.durFar._n = n;
       n.g.append(defs, n.durHit, n.durPast, n.dur, n.durFar, n.durEnd);
       if (l.alarm) n.dur.style.display = n.durEnd.style.display = n.durHit.style.display = "none";   // an alarm has no length to show
@@ -117,8 +122,7 @@ export function buildFace() {
     el.style.setProperty("--c", color);
     el.innerHTML = '<i></i><small></small><span dir="auto"></span>';
     paintName(el.lastChild, l.name || "Event");
-    { const x = document.createElement("button"); x.type = "button"; x.className = "chipX"; x.setAttribute("aria-label", `Delete ${l.name || "event"}`); x.title = "Delete"; x.innerHTML = '<svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>'; x.dataset.id = l.id; el.appendChild(x); }
-    { const u = document.createElement("button"); u.type = "button"; u.className = "chipX chipU"; u.setAttribute("aria-label", `Unschedule ${l.name || "event"}`); u.title = "Unschedule: it floats here until you set a time"; u.innerHTML = '<svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 12h12"/></svg>'; u.dataset.id = l.id; el.appendChild(u); }
+    attachItemControls(el, { noun: "event", name: l.name, ...controlsFor("event", l.id) });   // delete, unschedule, settings: the same buttons and operations as on the calendar
     marksEl.appendChild(el);
     n.pill = el;
     if (n.fresh && !firstBuild) for (const x of [n.g, n.c, el]) x.classList.add("enter");   // newcomers fade in (not the whole dial on page load)
@@ -129,7 +133,7 @@ export function buildFace() {
   layoutLabels();
   buildAgenda();
   updatePastEventDim(clockNow());
-  renderPlaces();
+  renderDialLayers();
 }
 
 /** Start-up work of this module. main.js calls it once, in load order. */

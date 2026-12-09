@@ -1,12 +1,12 @@
-import { $, MAX_NAME } from "../core/constants.js";
+import { $ } from "../ui/setup.js";
+import { MAX_NAME } from "../core/constants.js";
 import { mkEl } from "../core/utils.js";
-import { paintName, splitPrefix, renameRow, pfxRowHTML, startPrefix, rememberPrefix, fullName } from "../core/prefix.js";
+import { paintName, splitPrefix, pfxRowHTML, startPrefix, rememberPrefix, fullName } from "../core/prefix.js";
 import { fmt12, fmtHM } from "../domain/time.js";
 import { eventColor, evMono } from "../state/load-and-backups.js";
 import { save } from "../sync/persistence.js";
 import { toast } from "../components/toast.js";
 import { openEventSettings } from "../events/event-settings.js";
-import { refreshUI } from "../settings/refresh-ui.js";
 import { state } from "../store/data.js";
 import { ensureEventPlace } from "../store/events.js";
 import { openPlaceMenu } from "../places/place-picker.js";
@@ -15,6 +15,13 @@ import { listCards, addCard, isLocked, removeCard, scheduleCard } from "./cards-
 import { renderCards } from "./cards-view.js";
 import { openTimePop, tpop } from "./popups.js";
 import { openCalendar, calendarOpen, dropTargetAt, showDropGhost, hideDropGhost, dateEvent, showInboxPanel, showCalendarPane } from "../calendar/calendar-view.js";
+import { emit, subscribe } from "../store/bus.js";
+import { renameInPlace } from "../components/rename-in-place.js";
+import { clampLeft, clampTop } from "../ui/popup-position.js";
+import { trackPointer } from "../ui/pointer-track.js";
+import { closeWhenOutside } from "../ui/dismiss.js";
+import { settingsChanged } from "../store/settings.js";
+import { hiddenCats, catHidden, showCat, hideCat, toggleCat } from "../schedule/filters.js";
 
 /* Inbox: every unscheduled event (the same cards as the sidebar list) sorted by urgency, shown as the side panel of the calendar.
    Type it, flag it urgent / important, give it a size, then drag it onto the calendar, or arm it and click a time. Events dragged back here lose their time. */
@@ -34,7 +41,7 @@ let armed = null, newUrg = false, newImp = false, newCat = "", groupBy = "urgenc
 const keyOf = (k) => (k.urg ? "u" : "") + (k.imp ? "i" : "") === "iu" ? "ui" : (k.urg ? "u" : "") + (k.imp ? "i" : "");
 const fmtEst = (m) => (m ? (m >= 60 ? `${m / 60}h` : `${m}m`) : "–");
 const cardById = (id) => listCards().find((k) => k.id === id);
-const changed = () => document.dispatchEvent(new Event("filter-changed"));   // the calendar and the inbox share the show / hide picks
+const changed = () => emit("filter-changed");   // the calendar and the inbox share the show / hide picks
 function place(k, day, minute) {
   const len = k.est || (k.ev && k.ev.durationMinutes) || 30, at = Math.min(1435, minute);
   k.ev = { alarm: false, durationMinutes: len, reminder: false, windowMin: 60, chime: true, sound: "default" };
@@ -52,13 +59,13 @@ export function placeArmed(day, minute) { const k = armedCard(); if (k) place(k,
 let catBar, catMenu;
 function renderCatBar(all) {
   if (!catBar) return;
-  const hid = state.display.hiddenCats || [], cats = [...state.categories.map((c) => ({ id: c.id, name: c.name, color: c.color })), { id: "", name: "No category", color: state.uncategorizedColor }];
+  const hid = hiddenCats(), cats = [...state.categories.map((c) => ({ id: c.id, name: c.name, color: c.color })), { id: "", name: "No category", color: state.uncategorizedColor }];
   catBar.textContent = "";
   cats.forEach((c) => {
     const n = all.filter((k) => (k.cat || "") === c.id).length, on = !hid.includes(c.id);
     const b = mkEl("button", "stCatChip"); b.type = "button"; b.style.setProperty("--cc", c.color); b.setAttribute("aria-pressed", String(on)); b.title = on ? "Hide " + c.name : "Show " + c.name;
     b.innerHTML = "<i></i><span></span><em></em>"; b.children[1].textContent = c.name; b.children[2].textContent = n ? String(n) : "";
-    b.addEventListener("click", () => { const h = state.display.hiddenCats || (state.display.hiddenCats = []), j = h.indexOf(c.id); j < 0 ? h.push(c.id) : h.splice(j, 1); save(); refreshUI(); changed(); });
+    b.addEventListener("click", () => { toggleCat(c.id); settingsChanged(); changed(); });
     catBar.append(b);
   });
 }
@@ -67,16 +74,16 @@ function openCatMenu(anchor, k) {
   closeCatMenu();
   const m = mkEl("div", "stCatMenu"); m.setAttribute("role", "menu");
   const opt = (id, name, color) => { const b = mkEl("button", "stCatOpt" + ((k.cat || "") === id ? " on" : "")); b.type = "button"; b.style.setProperty("--cc", color); b.innerHTML = "<i></i><span></span>"; b.lastChild.textContent = name;
-    b.addEventListener("click", () => { k.cat = id; if (id) state.display.hiddenCats = (state.display.hiddenCats || []).filter((x) => x !== id); closeCatMenu(); save(); refreshUI(); renderCards(); changed(); }); m.append(b); };
+    b.addEventListener("click", () => { k.cat = id; if (id) showCat(id); closeCatMenu(); settingsChanged(); renderCards(); changed(); }); m.append(b); };
   state.categories.forEach((c) => opt(c.id, c.name, c.color)); opt("", "No category", state.uncategorizedColor);
   document.body.append(m); catMenu = m;
-  const r = anchor.getBoundingClientRect(); m.style.left = Math.max(8, Math.min(innerWidth - m.offsetWidth - 8, r.left)) + "px"; m.style.top = Math.max(8, Math.min(innerHeight - m.offsetHeight - 8, r.bottom + 6)) + "px";
+  const r = anchor.getBoundingClientRect(); m.style.left = clampLeft(r.left, m.offsetWidth) + "px"; m.style.top = clampTop(r.bottom + 6, m.offsetHeight) + "px";
 }
 export const inboxElement = () => win;
 export function renderInbox() { render(); }
 function render() {
   if (!win || !calendarOpen()) return;
-  const all = listCards(), hid = state.display.hiddenCats || [];
+  const all = listCards(), hid = hiddenCats();
   const po = state.display.priOnly || [], cards = all.filter((k) => !hid.includes(k.cat || "") && (!po.length || po.some((f) => (f === "u" ? k.urg : f === "i" ? k.imp : !k.urg && !k.imp))));   // same show / hide as the calendar sidebar
   renderNewCats();
   if (cards.length && !cards.some((k) => k.id === armed)) armed = null;
@@ -143,7 +150,7 @@ function resetNew() {
   renderNewCats(); renderPreview();
 }
 let pickBtn;
-function hiddenCount() { return (state.display.hiddenCats || []).length; }
+function hiddenCount() { return hiddenCats().length; }
 function renderNewCats() {   // the one category button: shows the pick for the next item, and how many categories are hidden
   if (!pickBtn) return;
   const cat = state.categories.find((c) => c.id === newCat), hid = hiddenCount();
@@ -156,15 +163,15 @@ function renderNewCats() {   // the one category button: shows the pick for the 
 function renderPreview() {}
 function fillNewCatMenu(m) {
   m.textContent = "";
-  const hid = state.display.hiddenCats || [];
+  const hid = hiddenCats();
   const row = (id, name, color) => {
     const r = mkEl("div", "stCatRow" + (newCat === id && id ? " on" : "")); r.style.setProperty("--cc", color);
     const pick = mkEl("button", "stCatPick"); pick.type = "button"; pick.setAttribute("role", "menuitemradio"); pick.setAttribute("aria-checked", String(newCat === id));
     pick.innerHTML = "<i></i><span></span>"; pick.lastChild.textContent = name;
-    pick.addEventListener("click", () => { newCat = newCat === id ? "" : id; if (id && hid.includes(id)) state.display.hiddenCats = hid.filter((x) => x !== id); closeCatMenu(); save(); refreshUI(); changed(); renderNewCats(); (dumpMode ? dumpEl : input).focus(); });
-    const eye = mkEl("button", "stCatEye"); eye.type = "button"; const shown = !(state.display.hiddenCats || []).includes(id); eye.setAttribute("aria-pressed", String(shown)); eye.title = shown ? "Hide " + name : "Show " + name; eye.setAttribute("aria-label", eye.title);
+    pick.addEventListener("click", () => { newCat = newCat === id ? "" : id; if (id && hid.includes(id)) showCat(id); closeCatMenu(); settingsChanged(); changed(); renderNewCats(); (dumpMode ? dumpEl : input).focus(); });
+    const eye = mkEl("button", "stCatEye"); eye.type = "button"; const shown = !catHidden(id); eye.setAttribute("aria-pressed", String(shown)); eye.title = shown ? "Hide " + name : "Show " + name; eye.setAttribute("aria-label", eye.title);
     eye.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
-    eye.addEventListener("click", () => { const h = state.display.hiddenCats || (state.display.hiddenCats = []), j = h.indexOf(id); j < 0 ? h.push(id) : h.splice(j, 1); save(); refreshUI(); changed(); renderNewCats(); });
+    eye.addEventListener("click", () => { toggleCat(id); settingsChanged(); changed(); renderNewCats(); });
     r.append(pick, eye); m.append(r);
   };
   state.categories.forEach((c) => row(c.id, c.name, c.color)); row("", "No category", state.uncategorizedColor);
@@ -174,7 +181,7 @@ function toggleNewCatMenu(anchor) {
   closeCatMenu();
   const m = mkEl("div", "stCatMenu stCatMenuNew"); m.setAttribute("role", "menu"); m.dataset.src = "new";
   fillNewCatMenu(m); document.body.append(m); catMenu = m; anchor.setAttribute("aria-expanded", "true");
-  const r = anchor.getBoundingClientRect(); m.style.left = Math.max(8, Math.min(innerWidth - m.offsetWidth - 8, r.left)) + "px"; m.style.top = Math.max(8, Math.min(innerHeight - m.offsetHeight - 8, r.bottom + 6)) + "px";
+  const r = anchor.getBoundingClientRect(); m.style.left = clampLeft(r.left, m.offsetWidth) + "px"; m.style.top = clampTop(r.bottom + 6, m.offsetHeight) + "px";
 }
 function toggleDump(on) {
   dumpMode = on; dumpEl.hidden = !on; input.closest(".pfxRow").hidden = on; dumpBtn.textContent = on ? "Single line" : "Brain dump";
@@ -209,8 +216,8 @@ export function init() {
   grpSeg.style.gridTemplateColumns = "repeat(4, 1fr)";
   grpSeg.addEventListener("click", (e) => { const b = e.target.closest("button[data-o]"); if (!b) return; byName = b.dataset.o === "name"; try { localStorage.setItem("clock.inboxByName", byName ? "1" : "0"); } catch {} if (byName) { syncGroupChips(); render(); return; } const sel = $("#labelOrder"); sel.value = b.dataset.o; sel.dispatchEvent(new Event("change", { bubbles: true })); syncGroupChips(); render(); });
   $(".stLeft", win).insertBefore(mkEl("div", "agBar stGroupBar"), listEl); $(".stGroupBar", win).append(grpSeg); syncGroupChips();
-  document.addEventListener("filter-changed", () => { renderCards(); render(); });
-  document.addEventListener("pointerdown", (e) => { if (catMenu && !catMenu.contains(e.target) && !e.target.closest(".stCatBtn, .stPickBtn")) closeCatMenu(); }, true);
+  subscribe("filter-changed", () => { renderCards(); render(); });
+  closeWhenOutside(() => !!catMenu, (target) => catMenu.contains(target), closeCatMenu, { keep: [".stCatBtn, .stPickBtn"], capture: true });
   dumpEl = $(".stDump", win); dumpBtn = $(".stDumpBtn", win);
   const dumpGo = $(".stDumpGo", win);
   dumpBtn.addEventListener("click", () => { toggleDump(!dumpMode); dumpGo.hidden = !dumpMode; });
@@ -236,13 +243,7 @@ export function init() {
     else if (a === "gear") { openEventSettings(k.id, b); return; }
     save(); renderCards(); render();
   });
-  const rename = (nm, k) => {   // click the name: rename in place
-    const rr = renameRow(k.name, MAX_NAME, "stRen"), inp = rr.row;
-    nm.textContent = ""; nm.append(inp); rr.nm.focus(); rr.nm.select();
-    let done = false; const fin = (ok) => { if (done) return; done = true; const v = rr.value().slice(0, MAX_NAME); if (ok && v) { k.name = v; save(); } renderCards(); render(); };
-    inp.addEventListener("keydown", (ev) => { ev.stopPropagation(); if (ev.key === "Enter") fin(true); else if (ev.key === "Escape") fin(false); });
-    inp.addEventListener("focusout", (ev) => { if (!rr.inRow(ev)) fin(true); });
-  };
+  const rename = (nm, k) => renameInPlace(nm, k.name, { max: MAX_NAME, cls: "stRen", onCommit: (v) => { k.name = v; save(); }, onClose: () => { renderCards(); render(); } });   // click the name: rename in place
   // dragging works with a finger, a pen or a mouse: grab the handle (a mouse can grab the whole card), move over the timeline, let go
   listEl.addEventListener("pointerdown", (e) => {
     dragged = false;
@@ -260,15 +261,15 @@ export function init() {
       raf = requestAnimationFrame(scroll);
     };
     const done = (ev) => {
-      removeEventListener("pointermove", move); removeEventListener("pointerup", done); removeEventListener("pointercancel", done); cancelAnimationFrame(raf);
+      cancelAnimationFrame(raf);
       fly.remove(); hideDropGhost(); li.classList.remove("dragging");
       const t = ev.type === "pointerup" && dropTargetAt(ev.clientX, ev.clientY);
       if (t) place(k, t.day, t.minute);
     };
-    addEventListener("pointermove", move); addEventListener("pointerup", done); addEventListener("pointercancel", done);
+    trackPointer(move, done);
     move(e); raf = requestAnimationFrame(scroll);
   });
-  document.addEventListener("cards-rendered", render);
+  subscribe("cards-rendered", render);
   document.addEventListener("keydown", (e) => {   // Escape first lets go of an armed card, before the calendar closes
     if (e.key !== "Escape" || !armed || !calendarOpen() || (tpop && !tpop.hidden) || e.target.closest(".stRen, .stIn")) return;
     e.stopImmediatePropagation(); armed = null; render();

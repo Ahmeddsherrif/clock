@@ -249,8 +249,8 @@ body:not(.tplEdit) .dsDaysPop { display: none; }
 /* left sidebar: Routines tab; right sidebar: Days | Weeks tabs */
 .agendaBody[data-tab="routines"] > #schedCard,
 .agendaBody[data-tab="routines"] > #unsched,
-.agendaBody[data-tab="routines"] > #plSchedCard,
-.agendaBody[data-tab="routines"] > #plUnsched { display: none !important; }
+.agendaBody[data-tab="routines"] > :is(#plSchedCard, .kindSched),
+.agendaBody[data-tab="routines"] > :is(#plUnsched, .kindUns) { display: none !important; }
 .agendaBody:not([data-tab="routines"]) > #agRoutines { display: none; }
 #agRoutines { display: flex; flex-direction: column; gap: 10px; }
 #agRoutines .dsRout { display: flex; flex-direction: column; gap: 8px; }

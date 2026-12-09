@@ -1,8 +1,11 @@
+import { KINDS, registerKind } from "../shared/item-kinds.js";
 import { eventsChanged, findEvent, removeEvent, restoreEvent, ensureEventPlace } from "../store/events.js";
 import { $ } from "../core/constants.js";
 import { save, saveDone } from "../sync/persistence.js";
 import { buildFace } from "../dial/build-face.js";
 import { pushUndo } from "../components/undo-bar.js";
+import { emit } from "../store/bus.js";
+import { cardsChanged } from "../store/cards.js";
 import {
   eventSettingsTitle, eventSettingsBody, lwCollapsed, catOf, eventSettings, eventSettingsId, setEventSettingsId,
   eventSettingsReturnFocus, setEventSettingsReturnFocus, lwin, nextFive,
@@ -12,7 +15,6 @@ import { isLocked, cardOf, removeCard, detachEvent, scheduleCard, updateQuota, q
 import { editingTpl } from "../schedule/day-view.js";
 import { toast } from "../components/toast.js";
 import { uid } from "../core/constants.js";
-import { renderCards } from "../unscheduled/cards-view.js";
 import { eventForm } from "./event-form.js";
 import { renderLabelList } from "../windows/events-list.js";
 import { state, doneState } from "../store/data.js";
@@ -28,7 +30,7 @@ export function fillEventSettings(item) {
   const pool = editingTpl ? poolOf(item, card) : null;
   eventSettingsBody.appendChild(eventForm(model, { unscheduled: !!card, onChange: (f) => (card ? cardEdited(card, model) : eventEdited(item, f)), pool, onPool: (p) => poolEdited(item, card, pool, p) }));
   $("#eventSettingsDelete").hidden = !!(card && isLocked(card));
-  const b = $("#eventSettingsDetach");
+  const b = $("#eventSettingsDetach"); b.hidden = false;
   b.textContent = card ? "Schedule" : "Unschedule";
   b.title = card ? "Put it on the clock" : "Take it off the clock and keep it as a floating card";
 }
@@ -65,7 +67,7 @@ function poolEdited(item, card, pool, key) {
     if (card) { toast("To remove a pool, delete it."); return refillSettings(); }
     item.quota = ""; item.minMinutes = 0;
     if (!state.labels.some((l) => l.tpl && l.quota === q.id)) state.quotas = state.quotas.filter((x) => x !== q);
-    eventsChanged(); renderCards(); save(); return refillSettings();
+    eventsChanged(); cardsChanged(); return refillSettings();
   }
   if (!(times >= 1 && times <= 7) || !(minutes >= 5 && minutes <= 720)) { toast("Sessions: 1 to 7 a week. Minutes: 5 to 720."); return refillSettings(); }
   if (q) { updateQuota(q.id, { name: q.name, times, minutes }); return refillSettings(); }
@@ -74,7 +76,7 @@ function poolEdited(item, card, pool, key) {
   if (card) {   // an unscheduled card becomes the pool itself
     if (card.pos) nq.pos = { x: card.pos.x, y: card.pos.y };
     state.cards = state.cards.filter((k) => k !== card);
-    state.quotas.push(nq); renderCards(); save();
+    state.quotas.push(nq); cardsChanged();
     const id = "quota_" + nq.id; setEventSettingsId(id);
     return refillSettings();
   }
@@ -86,7 +88,7 @@ function cardEdited(k, model) {
   if (k.quota) { const q = poolQuota(k); if (q) { q.name = model.name; q.cat = model.cat || ""; } }
   k.name = model.name; k.cat = model.cat; k.place = model.place || ""; if (k.place && k.ev && k.ev.alarm) { k.ev.alarm = false; if (!(k.ev.durationMinutes > 0)) k.ev.durationMinutes = 30; model.placeOff = false; } k.urg = !!model.urg; k.imp = !!model.imp;
   eventSettingsTitle.textContent = `${k.name} settings`;
-  save(); renderCards();
+  cardsChanged();
 }
 // the element an item is shown as, for the settings window to open beside
 function shownAs(id) {
@@ -96,7 +98,9 @@ function shownAs(id) {
 }
 export function openSettingsBeside(id) { openEventSettings(id, shownAs(id)); }
 /* The footer button: unschedule an event, or schedule a card. The window stays open on the result. */
-export function toggleScheduled() {
+/** the footer button of the settings window: each kind says what it does (hooks.toggleShown) */
+export const toggleScheduled = () => { const id = eventSettingsId; if (id) KINDS[eventSettings.dataset.kind || "event"].hooks.toggleShown(id); };
+function toggleEventScheduled() {
   const id = eventSettingsId, card = id && cardOf(id);
   if (!id) return;
   if (!card) { const k = detachEvent(id); if (k) openSettingsBeside(k.id); return; }
@@ -157,8 +161,9 @@ export function closeEventSettings() {
   else if (!lwin.hidden) $("#lwClose").focus();
   else $("#gear").focus();
 }
-export function deleteEvent(id) {
-  if (eventSettings.dataset.kind === "place") { document.dispatchEvent(new CustomEvent("place-settings-delete")); return; }   // the shared window is showing a place
+/** delete the item the shared settings window (or a list) points at: each kind says how (shared/item-kinds.js) */
+export const deleteEvent = (id) => KINDS[eventSettings.dataset.kind || "event"].hooks.deleteShown(id);
+function deleteEventItem(id) {
   const card = cardOf(id);
   if (card) return removeCard(card);
   if (!findEvent(id)) return;
@@ -166,6 +171,8 @@ export function deleteEvent(id) {
   const removed = removeEvent(id);
   pushUndo(`Removed event: ${removed.event.name || "event"}`, () => restoreEvent(removed));
 }
+
+registerKind("event", { deleteShown: deleteEventItem, toggleShown: () => toggleEventScheduled() });
 
 /** Start-up work of this module. main.js calls it once, in load order. */
 export function init() {

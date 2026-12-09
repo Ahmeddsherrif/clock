@@ -1,0 +1,60 @@
+/* ---- top bar, organised in clusters: [Unscheduled] | [navigate: ‹ Today › · title · date · filter] ····· [create: Event / Place · Follow] | [view: Day / Week / Month] [✕] ---- */
+.calGrp { display: flex; align-items: center; gap: 10px; min-width: 0; }
+@media (max-width: 1099px) { .calGrp { display: contents; } }   /* narrow screens keep their own flat layout */
+@media (min-width: 1100px) {
+  #calWin .calBar { gap: 14px; padding: 12px 20px; position: relative; background: linear-gradient(180deg, #181c26 0%, #0f1218 100%); border-bottom: 0; }
+  #calWin .calBar::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--accent) 45%, transparent) 20%, rgba(255,255,255,.08) 55%, transparent); pointer-events: none; }
+  .gSide { padding-right: 14px; border-right: 1px solid rgba(255,255,255,.09); }
+  .gNav { flex: 0 1 auto; gap: 12px; }
+  .gNav .calTitle { font-size: 21px; font-weight: 700; letter-spacing: -.02em; margin: 0 2px 0 2px; }
+  .gView { padding-left: 14px; border-left: 1px solid rgba(255,255,255,.09); }
+  .gTools { gap: 10px; }
+  #calWin .calBar :is(.calNavGroup, .seg2, .addModeSeg, .calAdd .addModeSeg) { height: 42px; border-radius: 14px; }
+  #calWin .calBar .calAdd .addModeSeg { box-sizing: border-box; padding: 3px; display: inline-flex; align-items: center; gap: 2px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08); }
+  #calWin .calBar .calAdd .addModeSeg button { height: 34px; border-radius: 10px; padding: 0 13px; }
+  #calWin .calBar .calFollow { height: 42px; margin: 0; padding: 0 16px 0 13px; display: inline-flex; align-items: center; gap: 8px; border-radius: 14px; border: 1px solid rgba(255,255,255,.08); background: rgba(255,255,255,.04); color: #b9c0ce; }
+  #calWin .calBar .calFollow::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #5b6372; transition: background .15s, box-shadow .15s; }
+  #calWin .calBar .calFollow:hover { background: rgba(255,255,255,.08); color: #fff; }
+  #calWin .calBar .calFollow[aria-pressed="true"] { color: #ffb3b3; background: rgba(255,77,77,.14); border-color: rgba(255,77,77,.5); }
+  #calWin .calBar .calFollow[aria-pressed="true"]::before { background: #ff4d4d; box-shadow: 0 0 0 3px rgba(255,77,77,.22), 0 0 10px rgba(255,77,77,.7); }
+  #calWin .calBar .calClose { margin-left: 2px; }
+  #calWin .calBar .calJump { width: 42px; height: 42px; }
+}
+@media (min-width: 1100px) and (max-width: 1399px) {
+  #calWin .calBar { gap: 10px; padding: 12px 14px; }
+  .gSide { padding-right: 10px; } .gView { padding-left: 10px; gap: 8px; } .gTools { gap: 8px; } .gNav { gap: 8px; }
+  .gNav .calTitle { font-size: 18px; }
+  #calWin .calBar .calSideBtn { padding: 0 12px !important; }
+  #calWin .calBar :is(.calNavGroup, .seg2) button { padding: 0 10px !important; }
+  #calWin .calBar .calAdd .addModeSeg button { padding: 0 10px; }
+  #calWin .calBar .calFollow { padding: 0 12px 0 10px; }
+}
+/* phones and small tablets: row 1 = menu, navigate, date, title, close; row 2 = add / view / follow side by side (3 rows on the narrowest phones: title gets its own row) */
+@media (max-width: 759px) {
+  body #calWin .calBar { flex-wrap: wrap; gap: 8px; padding: 8px 10px; align-items: center; }
+  body #calWin .calBar .calSideBtn { order: 1; } body #calWin .calBar .calNavGroup { order: 2; } body #calWin .calBar .calJump { order: 3; } body #calWin .calBar .calFilter { order: 4; }
+  body #calWin .calBar .calTitle { order: 5; flex: 1 1 0; min-width: 0; margin: 0 2px; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  body #calWin .calBar .calClose { order: 6; margin-left: 0; width: 40px; height: 40px; }
+  body #calWin .calBar .calSpace { display: block; order: 7; flex: 0 0 100%; height: 0; margin: -4px 0; }
+  body #calWin .calBar .calMenuSel { display: flex; order: 8; flex: 1 1 0; min-width: 0; }
+  body #calWin .calBar .calMenuSel[hidden] { display: none; }
+  body #calWin .calBar .calViewSel { order: 9; }
+  body #calWin .calBar .calMenuSel :is(.ddBtn, select:not(.ddNative)) { width: 100%; justify-content: space-between; height: 40px; }
+  body #calWin .calBar .calFollow { order: 10; flex: 1 1 0; height: 40px; margin: 0; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: 14px; border: 1px solid rgba(255,255,255,.08); background: rgba(255,255,255,.04); color: #b9c0ce; }
+  body #calWin .calBar .calFollow[hidden] { display: none; }
+  body #calWin .calBar .calFollow::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #5b6372; }
+  body #calWin .calBar .calFollow[aria-pressed="true"] { color: #ffb3b3; background: rgba(255,77,77,.14); border-color: rgba(255,77,77,.5); }
+  body #calWin .calBar .calFollow[aria-pressed="true"]::before { background: #ff4d4d; box-shadow: 0 0 0 3px rgba(255,77,77,.22), 0 0 10px rgba(255,77,77,.7); }
+  body #calWin .calBar .calSideBtn, body #calWin .calBar .calJump { height: 40px; }
+  body #calWin .calBar .calNavGroup { height: 40px; }
+  body #calWin.sideOpen .calBar .calClose { margin-left: auto; }
+  body #calWin.sideOpen .calBar .calSpace, body #calWin.sideOpen .calBar .calFollow { display: none; }
+}
+@media (max-width: 479px) {
+  body #calWin .calBar .calClose { margin-left: auto; }
+  body #calWin .calBar .calTitle { order: 7; flex: 0 0 100%; margin: 0 2px; }
+  body #calWin .calBar .calSpace { order: 8; display: none; }
+  body #calWin .calBar .calAddSel { order: 9; } body #calWin .calBar .calViewSel { order: 10; } body #calWin .calBar .calFollow { order: 11; }
+}
+@media (max-width: 759px) { body #calWin .calBar .calMenuSel > .dd { flex: 1 1 auto; display: flex; min-width: 0; } body #calWin .calBar .calMenuSel .ddBtn { flex: 1 1 auto; } }
+@media (max-width: 479px) { body #calWin .calBar .calFollow { flex: 0 0 auto; padding: 0 12px; } }

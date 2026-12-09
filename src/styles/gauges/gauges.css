@@ -221,7 +221,7 @@
   .agenda .drawerHead { position: sticky; top: 0; z-index: 2; background: var(--panel); }
   .agenda .agendaBody { flex: none; }
   .agenda #agList,
-.agenda #plSchedList { flex: none; overflow: visible; }
+.agenda :is(#plSchedList, .kindSchedList) { flex: none; overflow: visible; }
 
   .agenda .gauges { position: static; width: auto; margin-top: auto; padding: 10px 4px 0; border-top: 1px solid var(--line); gap: 8px; }
   .agenda .gaugeBar { order: -1; pointer-events: auto; }

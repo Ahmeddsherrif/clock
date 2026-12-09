@@ -1,12 +1,12 @@
 import { activeHabits, templateEventOf } from "../habits/habits.js";
 import { setAddMode } from "../ui/add-mode.js";
 import { dropEvent, eventsChanged, removeEvent, restoreEvent } from "../store/events.js";
-import { fmt12, toMin, dayKey } from "../domain/time.js";
+import { fmt12, toMin, dayKey, wrapDay } from "../domain/time.js";
 import { $, MAX_NAME, uid } from "../core/constants.js";
 import { clamp } from "../core/utils.js";
 import { ZONE_OUT, dialGeom } from "../shared/dial-drop.js";
 import { clampPos } from "../shared/floating.js";
-import { registerFloaters } from "../shared/kinds.js";
+import { registerFloaters, activeKind } from "../shared/kinds.js";
 import { save, saveDone } from "../sync/persistence.js";
 import { clockEl, labelNodes } from "../dial/face.js";
 import { dialMin } from "../dial/angles.js";
@@ -16,23 +16,27 @@ import { createLabel } from "../events/create-event.js";
 import { pushUndo } from "../components/undo-bar.js";
 import { eventSettingsId } from "../windows/window-state.js";
 import { renderLabelList } from "../windows/events-list.js";
-import { closeEventSettings } from "../events/event-settings.js";
+import { closeEventSettings, openEventSettings } from "../events/event-settings.js";
 import { toast } from "../components/toast.js";
-import { renderCards } from "./cards-view.js";
+import { cardsChanged, cardsRedraw } from "../store/cards.js";
 import { closeCardPops } from "./popups.js";
 import { state, doneState } from "../store/data.js";
+import { ICON_CROSS, ICON_CROSS_L } from "../core/icons.js";
+import { addCardTo, removeCardFrom, moveCardTo, unscheduleItem, createPool, updatePool } from "../shared/card-store.js";
+import { registerKind, has, KINDS } from "../shared/item-kinds.js";
+import { eventSection } from "../domain/events.js";
+import { poolSessions, poolMinutesLeft, poolHere } from "../domain/pools.js";
 
 export let floatersEl, wireSvg, wirePath, wireBack, wireDot, wireTip;
 export let usBox, usList, usEmpty, usCount, usAddBtn;
 const MAX_CARDS = 60;
-export { ZONE_OUT, dialGeom };   // (shared with places: shared/dial-drop.js)
 export const CARD_ICON = {
   time: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
   dock: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg>',
   float: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-8 8"/><path d="M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/></svg>',
-  x: '<svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  x: ICON_CROSS,
   cat: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.3" fill="currentColor"/></svg>',
-  del: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  del: ICON_CROSS_L,
   grip: '<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>',
 };
 export const cardOf = (id) => state.cards.find((k) => k.id === id) || habitCards().find((k) => k.id === id) || quotaCards().find((k) => k.id === id);
@@ -50,9 +54,9 @@ export function habitCards() {
 }
 /* Weekly pools (Design only): a weekly pool (e.g. Reading, 3 days a week, 1 hour) waits in the Unscheduled list of EVERY template.
    Each session dragged into any template uses one up; unscheduling it (or deleting it from the template) gives it back. */
-export const quotaUsed = (id) => new Set(state.labels.filter((l) => l.tpl && l.quota === id).map((l) => l.tpl)).size;   // sessions already claimed: one per template, however it is split
+export const quotaUsed = (id) => poolSessions(state.labels, id);   // sessions already claimed: one per template, however it is split
 /* minutes of this pool's session still to place in the template being designed (a session can be split: 30 min now, 20 min later); extra minutes beyond it are allowed and just ignored here */
-export const quotaRemaining = (q) => q.noSplit && state.labels.some((l) => l.tpl === editingTpl && l.quota === q.id) ? 0 : Math.max(0, q.minutes - state.labels.filter((l) => l.tpl === editingTpl && l.quota === q.id).reduce((a, l) => a + (l.durationMinutes || 0), 0));
+export const quotaRemaining = (q) => q.noSplit && poolHere(state.labels, q.id, editingTpl) ? 0 : poolMinutesLeft(q, state.labels, editingTpl, (l) => l.durationMinutes || 0);
 export const quotaLeft = (q) => Math.max(0, q.times - quotaUsed(q.id));
 export function quotaCards() {
   if (!editingTpl) return [];
@@ -60,25 +64,13 @@ export function quotaCards() {
     where: state.templates.filter((t) => state.labels.some((l) => l.tpl === t.id && l.quota === q.id)).map((t) => t.name), pos: q.pos || null,
     ev: { alarm: false, durationMinutes: Math.max(5, q.noSplit ? q.minutes : quotaRemaining(q)), reminder: false, windowMin: 60, chime: true, sound: "default" }, virtual: true }));
 }
-export function updateQuota(id, { name, times, minutes }) {
-  const q = state.quotas.find((x) => x.id === id);
-  if (!q) return;
-  q.name = String(name || q.name).trim().slice(0, MAX_NAME) || q.name; q.times = clamp(Math.round(times) || q.times, 1, 7); q.minutes = clamp(Math.round(minutes) || q.minutes, 5, 720);
-  state.labels.forEach((l) => { if (l.tpl && l.quota === id) { l.minMinutes = q.noSplit ? q.minutes : 0; if (q.noSplit && !l.alarm && l.durationMinutes < q.minutes) l.durationMinutes = q.minutes; } });
-  eventsChanged(); renderCards(); save();
-}
+export const updateQuota = (id, patch) => updatePool("event", id, patch);   // the shared pool code; afterPoolUpdate (below) fixes the sessions
 export function addQuota({ name, times, minutes, noSplit, place, from, to }) {
-  name = String(name || "").trim().slice(0, MAX_NAME);
-  if (!name) return null;
-  if ((state.quotas || []).length >= 30) { toast("30 weekly pools is the max"); return null; }
-  const q = { id: uid(), name, cat: "", times: clamp(Math.round(times) || 3, 1, 7), minutes: clamp(Math.round(minutes) || 60, 5, 720) };
-  if (noSplit) q.noSplit = true;
-  if (String(place || "").trim()) q.place = String(place).trim();
-  if (/^\d\d:\d\d$/.test(from || "") && /^\d\d:\d\d$/.test(to || "")) { q.from = from; q.to = to; }
-  state.quotas.push(q);
-  renderCards(); save();
-  pushUndo(`Added: ${q.name}`, () => { state.quotas = state.quotas.filter((x) => x !== q); renderCards(); save(); });
-  return q;
+  const extra = {};
+  if (noSplit) extra.noSplit = true;
+  if (String(place || "").trim()) extra.place = String(place).trim();
+  if (/^\d\d:\d\d$/.test(from || "") && /^\d\d:\d\d$/.test(to || "")) { extra.from = from; extra.to = to; }
+  return createPool("event", { name, times, minutes, ...extra });
 }
 export const isLocked = (k) => !!k.habit && activeHabits().some((h) => h.id === k.habit);   // a session left over from a removed habit can still be deleted
 /* a weekly pool waits in Unscheduled while this template still has minutes to place, and a session is left for it (each session belongs to one template; it can be split into parts there) */
@@ -89,44 +81,18 @@ export const typing = () => !!document.activeElement && !!document.activeElement
 
 /* ---- cards: create, change, remove ---- */
 export function addCard({ name, cat = "", pos = null, habit = "", est = 0 }) {
-  setAddMode("event");   // an unscheduled item is never a place: places always have a time
+  if (!has(activeKind(), "unscheduled")) setAddMode("event");   // a kind that always needs a time (places) cannot hold an unscheduled item
   name = String(name || "").trim().slice(0, MAX_NAME);
   if (!name) return null;
-  if (state.cards.length >= MAX_CARDS) { toast(`${MAX_CARDS} unscheduled events is the max`); return null; }
   const k = { id: uid(), name, cat: state.categories.some((c) => c.id === cat) ? cat : "", tpl: editingTpl, pos, ev: null };
   if (habit) { k.habit = habit; k.est = est; }
-  state.cards.push(k);
-  renderCards(); save();
-  pushUndo(`Added: ${k.name}`, () => { state.cards = state.cards.filter((x) => x !== k); renderCards(); save(); });
-  return k;
+  return addCardTo("event", k);   // the shared store: cap, save, redraw, undo
 }
 export function removeCard(k, label = "Removed") {
-  if (k.quota) {   // a weekly pool: the sessions already placed in templates stay
-    const q = state.quotas.find((x) => x.id === k.quota), i = state.quotas.indexOf(q);
-    if (!q) return;
-    state.quotas.splice(i, 1); renderCards(); save();
-    pushUndo(`${label}: ${q.name}`, () => { state.quotas.splice(Math.min(i, state.quotas.length), 0, q); renderCards(); save(); });
-    return;
-  }
-  if (isLocked(k)) return toast("Unscheduled routines can't be deleted. Unmark it in its day (Design mode).");
-  const i = state.cards.indexOf(k);
-  if (i < 0) return;
-  if (eventSettingsId === k.id) closeEventSettings();
-  state.cards.splice(i, 1);
-  closeCardPops();
-  renderCards(); save();
-  pushUndo(`${label}: ${k.name}`, () => { state.cards.splice(Math.min(i, state.cards.length), 0, k); renderCards(); save(); });
+  if (!k.quota && isLocked(k)) return toast("Unscheduled routines can't be deleted. Unmark it in its day (Design mode).");
+  removeCardFrom("event", k, { label, onRemove: () => { if (eventSettingsId === k.id) closeEventSettings(); closeCardPops(); } });
 }
-export function moveCard(k, pos) {   // pos = {x,y} floats it there, null parks it in the list
-  if (k.quota) {   // a weekly pool can float on the screen: its spot is kept on the pool
-    const q = state.quotas.find((x) => x.id === k.quota);
-    if (q) { if (pos) q.pos = clampPos(pos); else delete q.pos; }
-    renderCards(); save(); return;
-  }
-  if (k.virtual) return renderCards();   // a habit's own entry stays in the list
-  k.pos = pos ? clampPos(pos) : null;
-  renderCards(); save();
-}
+export const moveCard = (k, pos) => moveCardTo("event", k, pos);   // pos = {x,y} floats it there, null parks it in the list
 /* wire a card to the dial: it becomes a real event for today and the card is gone (Undo brings it back) */
 export function scheduleCard(k, time, dropPos, day = "") {
   if (k.quota && !k.est) { toast(`All of ${k.name} is placed in this day.`); return false; }
@@ -140,10 +106,10 @@ export function scheduleCard(k, time, dropPos, day = "") {
   const i = state.cards.indexOf(k);
   if (i >= 0) state.cards.splice(i, 1);
   closeCardPops();
-  renderCards(); save();
+  cardsChanged();
   pushUndo(`${k.name} set to ${fmt12(time)}`, () => {
     if (i >= 0) state.cards.splice(Math.min(i, state.cards.length), 0, k);
-    dropEvent(l); renderCards();
+    dropEvent(l); cardsRedraw();
   });
   return l;
 }
@@ -154,26 +120,36 @@ function cardFromLabel(l) {
 }
 /* the other way: take an event off the clock and keep it as a floating card, peeling off at the angle it had on the dial */
 export function detachEvent(id, toList = false) {   // toList: park it in the list instead of floating it on the screen
-  const i = state.labels.findIndex((x) => x.id === id);
-  if (i < 0) return;
-  if (state.cards.length >= MAX_CARDS) return toast(`${MAX_CARDS} unscheduled events is the max`);
-  const l = state.labels[i];
-  const k = cardFromLabel(l);
-  const D = dialMin(), a = (((toMin(l.time) % D) + D) % D) / D * 360;
-  k.pos = toList ? null : pillSpot(id) || spotNearAngle(a) || freeSpot();
-  if (toList || l.habit) k.est = l.durationMinutes || 0;
-  if (eventSettingsId === id) closeEventSettings();
-  state.cards.push(k);
-  const removed = removeEvent(id);   // saves the new card with it
-  renderCards();
-  if (!k.pos && !toList) toast("No room on the screen: it is in the Unscheduled list");
-  pushUndo(`Unscheduled: ${l.name || "event"}`, () => {
-    state.cards = state.cards.filter((x) => x !== k);
-    restoreEvent(removed);
-    renderCards();
-  });
-  return k;
+  const l = state.labels.find((x) => x.id === id);
+  return l ? unscheduleItem("event", l, { toList }) : undefined;
 }
+/* what only events do when they go on / off the clock (the rest is shared/card-store.js) */
+registerKind("event", {
+  ops: {   // the operations Today and the calendar share (shared/item-ops.js)
+    open: (id, anchor) => openEventSettings(id, anchor),
+    unschedule: (id, o = {}) => detachEvent(id, !!o.toList),
+    remove: (id) => KINDS.event.hooks.deleteShown(id),
+  },
+  afterPoolUpdate(q) {
+    state.labels.forEach((l) => { if (l.tpl && l.quota === q.id) { l.minMinutes = q.noSplit ? q.minutes : 0; if (q.noSplit && !l.alarm && l.durationMinutes < q.minutes) l.durationMinutes = q.minutes; } });
+    eventsChanged();
+  },
+  addCard: (d) => addCard(d),
+  section: (l, now) => eventSection(l, now),
+  toCard(l, { toList }) {
+    const k = cardFromLabel(l), D = dialMin(), a = (((toMin(l.time) % D) + D) % D) / D * 360;
+    k.pos = toList ? null : clearSpot(pillSpot(l.id)) || spotNearAngle(a) || freeSpot();
+    if (toList || l.habit) k.est = l.durationMinutes || 0;
+    return k;
+  },
+  detach(l) {
+    if (eventSettingsId === l.id) closeEventSettings();
+    const removed = removeEvent(l.id);   // saves the new card with it
+    return () => restoreEvent(removed);
+  },
+  afterUnschedule(k, { toList }) { cardsRedraw(); if (!k.pos && !toList) toast("No room on the screen: it is in the Unscheduled list"); },
+  undoLabel: (l) => `Unscheduled: ${l.name || "event"}`,
+});
 // where an event's pill is on the screen now, as a card position
 function pillSpot(id) {
   const n = labelNodes.find((x) => x.l.id === id), r = n && n.pill.getBoundingClientRect();
@@ -184,7 +160,21 @@ function pillSpot(id) {
 const outsideDial = (x, y) => { const g = dialGeom(); return Math.hypot(x - g.cx, y - g.cy) / g.W * 100 > ZONE_OUT + 6; };
 const CARD_W = 190, CARD_H = 56;
 const roomAt = (x, y) => x >= CARD_W / 2 + 6 && x <= innerWidth - CARD_W / 2 - 6 && y >= CARD_H / 2 + 6 && y <= innerHeight - CARD_H / 2 - 6;
-const clearOfCards = (x, y, except) => modeCards().every((o) => o === except || !o.pos || Math.hypot(o.pos.x * innerWidth - x, o.pos.y * innerHeight - y) > 70);
+/** every card floating on the screen right now, of EVERY kind (events, places, ...): they share one screen, so they must share one idea of "taken" */
+export const floatingNow = () => Object.values(KINDS).flatMap((K) => state[K.stores.cards] || []).filter((k) => k.pos && inMode(k));
+const FLOAT_W = 150, FLOAT_H = 46;   // the room one floating card needs (their real width varies with the name)
+const clearOfCards = (x, y, except) => floatingNow().every((o) => o === except || Math.abs(o.pos.x * innerWidth - x) >= FLOAT_W || Math.abs(o.pos.y * innerHeight - y) >= FLOAT_H);
+/** the nearest spot to `pos` (fractions of the window) where a new floating card does not sit on another one; `pos` itself when it is already free */
+export function clearSpot(pos, except) {
+  if (!pos) return pos;
+  const x0 = pos.x * innerWidth, y0 = pos.y * innerHeight;
+  if (clearOfCards(x0, y0, except)) return pos;
+  for (let r = 24; r <= 480; r += 24) for (let a = 0; a < 360; a += 30) {
+    const x = x0 + Math.cos((a * Math.PI) / 180) * r * 1.6, y = y0 + Math.sin((a * Math.PI) / 180) * r;
+    if (roomAt(x, y) && clearOfCards(x, y, except)) return clampPos({ x: x / innerWidth, y: y / innerHeight });
+  }
+  return pos;
+}
 // the nearest spot to a direction on the dial that is on screen, off the dial and not on top of another card (as fractions)
 function spotNearAngle(a) {
   const g = dialGeom(), R = g.W * (ZONE_OUT + 8) / 100;
@@ -246,17 +236,17 @@ export function detachAllEvents() {
     const k = cardFromLabel(l);
     // floats exactly where its pill was (not docked); only if that is unknown does it fall back to a nearby free spot
     const D = dialMin(), a = (((toMin(l.time) % D) + D) % D) / D * 360;
-    k.pos = spots.get(id) || spotNearAngle(a) || freeSpot();
+    k.pos = clearSpot(spots.get(id)) || spotNearAngle(a) || freeSpot();
     if (!k.pos) noRoom++;
     if (eventSettingsId === id) closeEventSettings();
     state.cards.push(k); made.push(k); removedAll.push(removeEvent(id));
   }
-  renderCards();
+  cardsRedraw();
   if (noRoom) toast(`No room on the screen for ${noRoom}: in the Unscheduled list`);
   pushUndo(`Unscheduled ${removedAll.length} events`, () => {
     state.cards = state.cards.filter((x) => !made.includes(x));
     removedAll.slice().reverse().forEach((r) => r && restoreEvent(r));
-    renderCards();
+    cardsRedraw();
   });
 }
 
@@ -264,8 +254,8 @@ export function deleteAllEvents() {
   const ids = state.labels.filter((l) => (l.tpl || "") === editingTpl).map((l) => l.id);
   if (!ids.length) return toast("Nothing to delete");
   const removed = ids.map((id) => { if (eventSettingsId === id) closeEventSettings(); return removeEvent(id); });
-  renderCards();
-  pushUndo(`Deleted ${removed.length} scheduled events`, () => { removed.slice().reverse().forEach((r) => r && restoreEvent(r)); renderCards(); });
+  cardsRedraw();
+  pushUndo(`Deleted ${removed.length} scheduled events`, () => { removed.slice().reverse().forEach((r) => r && restoreEvent(r)); cardsRedraw(); });
 }
 
 /** the optional rules of a weekly habit: a message when dropping it at `time` for `dur` minutes breaks one, else "" */
@@ -279,7 +269,7 @@ export function poolRuleBreak(k, time, dur) {
   }
   if (k.rulePlace) {
     const arcs = (state.places || []).filter((p) => p.enabled !== false && p.tpl === editingTpl && String(p.name || "").trim().toLowerCase() === k.rulePlace.toLowerCase());
-    const ok = arcs.some((p) => { const s0 = ((p.start % 1440) + 1440) % 1440, l = (((p.end - p.start) % 1440) + 1440) % 1440 || 1440, off = (((start - s0) % 1440) + 1440) % 1440; return off + len <= l; });
+    const ok = arcs.some((p) => { const s0 = wrapDay(p.start), l = wrapDay((p.end - p.start)) || 1440, off = wrapDay((start - s0)); return off + len <= l; });
     if (!ok) return `${k.name} can only be scheduled in ${k.rulePlace}${arcs.length ? "" : ". Add that place on the clock first"}.`;
   }
   return "";

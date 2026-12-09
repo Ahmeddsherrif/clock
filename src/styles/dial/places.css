@@ -125,7 +125,6 @@ body.placeDragging, body.placeDragging * { cursor: grabbing !important; user-sel
 .plRow .plRen { min-width: 0; width: 100%; font-size: 15px; }
 .plShowRow { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .evFormFoot { display: flex; gap: 8px; margin-top: 10px; }
-#eventSettings[data-kind="place"] #eventSettingsDetach { display: none; }
 
 /* places footer: fills the card width; "+ Place" is the narrow button, the settings button gets the room so its text fits on one line (same font and height as the events footer) */
 #pwin .lwFoot { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
@@ -160,7 +159,7 @@ body.placePillsHover .arcs .place:not(:hover) .placeLbl { pointer-events: none; 
 body.placePillsHover .arcs .place:hover .plLead { opacity: .7; }
 
 /* Event mode: places are look-only, so they do not show a grab cursor */
-body:not(.addPlaceMode) .arcs .placeBand, body:not(.addPlaceMode) .arcs .placeHit, body:not(.addPlaceMode) .arcs .placeEdgeHit { cursor: default; }
+body[data-kind="event"] .arcs .placeBand, body[data-kind="event"] .arcs .placeHit, body[data-kind="event"] .arcs .placeEdgeHit { cursor: default; }
 
 /* place pill controls: gear, - (unschedule) and x (delete) on hover, like an event pill */
 .arcs .plLbBtn { display: none; cursor: pointer; color: #aeb6c6; }

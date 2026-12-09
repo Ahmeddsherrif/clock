@@ -1,5 +1,6 @@
 /* Hover (or keyboard focus) on any button shows a small info card: its name, what it does and its shortcut.
    It replaces the browser's plain title tooltip: the title text is moved to data-tip so nothing shows twice. */
+import { clampLeft, clampTop } from "./popup-position.js";
 const RICH = {
   gear: ["Settings", "Clock face, events, sounds, places and your data."],
   dialBtn: ["24-hour view", "Show the whole day in one turn of the dial instead of two."],
@@ -46,7 +47,7 @@ export function init() {
     tip.dataset.side = side;
     let x = side === "left" ? r.left - w - gap : r.left + r.width / 2 - w / 2, y = side === "left" ? r.top + r.height / 2 - ht / 2 : r.bottom + gap;
     if (side === "below" && y + ht > innerHeight - 8) { y = r.top - ht - gap; tip.dataset.side = "above"; }
-    tip.style.left = Math.max(8, Math.min(innerWidth - w - 8, x)) + "px"; tip.style.top = Math.max(8, Math.min(innerHeight - ht - 8, y)) + "px";
+    tip.style.left = clampLeft(x, w) + "px"; tip.style.top = clampTop(y, ht) + "px";
     tip.style.visibility = ""; tip.classList.add("in"); cur = el;
   }
   const find = (n) => (n && n.closest ? n.closest("[title],[data-tip]") : null);

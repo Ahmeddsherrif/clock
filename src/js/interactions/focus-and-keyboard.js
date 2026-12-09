@@ -1,7 +1,7 @@
-import { isPlaceMode } from "../ui/add-mode.js";
+import { isActiveKind } from "../shared/kinds.js";
 import { subscribe } from "../store/bus.js";
 import { nudgeEvent } from "../store/events.js";
-import { toMin, fmtHM } from "../domain/time.js";
+import { toMin, fmtHM, wrapDay } from "../domain/time.js";
 import { $$ } from "../core/constants.js";
 import { save } from "../sync/persistence.js";
 import { labelNodes, gLabels, gCtl, focusN, setFocusN, arcsEl, marksEl } from "../dial/face.js";
@@ -51,7 +51,7 @@ export function init() {
   subscribe("event-nudged", showNudge);
   onLayers("pointerdown", (e) => {
     const hit = e.target.closest && e.target.closest("[data-move]");
-    if (!hit || e.button > 0 || drag || tailDrag || isPlaceMode()) return;   // events can only be moved in Event mode
+    if (!hit || e.button > 0 || drag || tailDrag || !isActiveKind("event")) return;   // events can only be moved in Event mode
     const n = nodeOf(hit);
     if (!n) return;
     e.preventDefault(); e.stopPropagation();
@@ -86,7 +86,7 @@ export function init() {
     else return;
     e.preventDefault();
     const before = n.l.time;
-    const step = e.shiftKey ? 1 : 5, m = (((toMin(before) + dir * step) % 1440) + 1440) % 1440;
+    const step = e.shiftKey ? 1 : 5, m = wrapDay(toMin(before) + dir * step);
     const reached = fmtHM(m);
     if (reached === before) return;
     nudgeEvent(n.l.id, reached);

@@ -2,31 +2,21 @@ import { uid } from "../core/constants.js";
 import { mkEl } from "../core/utils.js";
 import { toast } from "../components/toast.js";
 import { onPinch } from "../ui/pinch.js";
-import { addCard } from "./cards-model.js";
-import { renderCards } from "./cards-view.js";
-import { save as saveState } from "../sync/persistence.js";
 import { merge3, same } from "../domain/merge.js";
 import { post } from "../sync/tab-channel.js";
 import { liveBase, liveSeen } from "../sync/agreed-copies.js";
 import { state } from "../store/data.js";
 import { cloud } from "../sync/cloud.js";
+import { trackPointer } from "../ui/pointer-track.js";
+import { SCALES, SEC_COLORS, INKS, HLS, PALETTE } from "./notebook-constants.js";
+import { kvGet, kvSet, kvDel } from "./notebook-storage.js";
+import { mid, seg, stroke, bbox, inside } from "./notebook-ink.js";
 
 /* Notebook: one endless blank page per page-tab, with OneNote's pen tools only: pen, highlighter, eraser, lasso select + move, hand.
    Stored on this device (IndexedDB) AND synced as the cloud kind "notes" (merged stroke by stroke, so two devices never overwrite each other).
    Layout of the synced copy: { notebooks:[{id,name,color}], sections:[{id,nb,name,color}], templates, pageList: [{id,sec,title,t}], pages: { id: {id,sec,title,paper,strokes:[{id,k,c,w,pts}]} } } */
-const SCALES = [0.3, 0.5, 0.7, 0.9, 1, 1.25, 1.5, 2, 3];
-const SEC_COLORS = ["#7b9cff", "#5fcf9f", "#ffd166", "#ff8a7e", "#c58bff", "#4dd0e1"];
-const INKS = { dark: ["#f4f6fb", "#ff6b5e", "#ffd166", "#7b9cff", "#5fcf9f", "#c58bff"], light: ["#14171c", "#d6362a", "#b07a00", "#2455d6", "#1b8a5a", "#7a3bc7"] };
-const HLS = ["#ffd166", "#5fcf9f", "#7b9cff", "#ff8a7e", "#c58bff"];
-const PALETTE = ["#7b9cff", "#5fcf9f", "#ffd166", "#ff8a7e", "#c58bff", "#4dd0e1", "#ff6b9d", "#ff9f43", "#a3e635", "#2dd4bf", "#60a5fa", "#a78bfa", "#f472b6", "#94a3b8"];
-const INK_NAME = "✎ Note";
 
 /* ---- storage ---- */
-let mem = {}, dbp = null;
-const idb = () => dbp || (dbp = new Promise((res, rej) => { if (!window.indexedDB) return rej(new Error("no idb")); const r = indexedDB.open("clockNotes", 1); r.onupgradeneeded = () => r.result.createObjectStore("kv"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }));
-const kvGet = (k) => idb().then((db) => new Promise((res, rej) => { const q = db.transaction("kv").objectStore("kv").get(k); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); })).catch(() => mem[k]);
-const kvSet = (k, v) => idb().then((db) => new Promise((res, rej) => { const t = db.transaction("kv", "readwrite"); t.objectStore("kv").put(v, k); t.oncomplete = res; t.onerror = () => rej(t.error); })).catch(() => { mem[k] = v; });
-const kvDel = (k) => idb().then((db) => new Promise((res) => { const t = db.transaction("kv", "readwrite"); t.objectStore("kv").delete(k); t.oncomplete = res; t.onerror = res; })).catch(() => { delete mem[k]; });
 
 /* ---- state ---- */
 let meta = { notebooks: [], sections: [], pages: [], templates: [], nb: "", sec: "", page: "" }, cache = {}, page = null, loaded = false, ready = null, uiBuilt = false;
@@ -109,22 +99,7 @@ async function loadNotes() {
 }
 
 /* ---- drawing ---- */
-const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-const lw = (s, p) => s.w * (0.45 + p * 1.15);
-function seg(ctx, s, i, last) {
-  const P = s.pts; ctx.save(); ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.strokeStyle = s.c; ctx.fillStyle = s.c;
-  if (P.length === 1) { ctx.beginPath(); ctx.arc(P[0][0], P[0][1], (s.k === "hl" ? s.w * 2 + 3 : lw(s, P[0][2]) / 2), 0, 6.3); ctx.fill(); ctx.restore(); return; }
-  const m0 = i === 1 ? P[0] : mid(P[i - 2], P[i - 1]), m1 = last ? P[i] : mid(P[i - 1], P[i]);
-  ctx.lineWidth = s.k === "hl" ? s.w * 4 + 6 : lw(s, P[i][2]); ctx.beginPath(); ctx.moveTo(m0[0], m0[1]); ctx.quadraticCurveTo(P[i - 1][0], P[i - 1][1], m1[0], m1[1]); ctx.stroke(); ctx.restore();
-}
 export const drawSegment = seg;
-const stroke = (ctx, s) => { if (s.pts.length === 1) seg(ctx, s, 0); for (let i = 1; i < s.pts.length; i++) seg(ctx, s, i, i === s.pts.length - 1); };
-const boxes = new WeakMap();
-function bbox(s) {
-  let b = boxes.get(s); if (b) return b;
-  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; s.pts.forEach((p) => { if (p[0] < x0) x0 = p[0]; if (p[0] > x1) x1 = p[0]; if (p[1] < y0) y0 = p[1]; if (p[1] > y1) y1 = p[1]; });
-  const pad = (s.k === "hl" ? s.w * 2 + 3 : s.w * 1.4) + 3; b = [x0 - pad, y0 - pad, x1 + pad, y1 + pad]; boxes.set(s, b); return b;
-}
 function sizeStage() {
   if (!stage) return;
   W = stage.clientWidth; H = stage.clientHeight; dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, 2));
@@ -161,7 +136,6 @@ function drawSel() {
   ((page && page.tags) || []).forEach((t) => { const w = c.measureText(t.t).width + 12 / scale, h = 18 / scale; c.fillStyle = "rgba(155,107,255,.92)"; c.fillRect(t.x, t.y - h - 4 / scale, w, h); c.fillStyle = "#fff"; c.fillText(t.t, t.x + 6 / scale, t.y - h / 2 - 4 / scale); });
   if (selBarEl) selBarEl.hidden = !sel.length;
 }
-const inside = (poly, x, y) => { let r = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const a = poly[i], b = poly[j]; if ((a[1] > y) !== (b[1] > y) && x < ((b[0] - a[0]) * (y - a[1])) / (b[1] - a[1]) + a[0]) r = !r; } return r; };
 
 /* ---- pointer input ---- */
 let rc = null;
@@ -366,11 +340,10 @@ function dragSec(e, tab, s) {   // drag a section tab sideways to reorder (mouse
     tabs.forEach((t, i) => { if (i === i0) return; t.style.transform = to > i0 && i > i0 && i <= to ? `translateX(${-w}px)` : to < i0 && i < i0 && i >= to ? `translateX(${w}px)` : ""; });
   };
   const end = (ev) => {
-    if (ev.pointerId !== id) return; removeEventListener("pointermove", mv); removeEventListener("pointerup", end); removeEventListener("pointercancel", end);
     if (!on) return; secDragged = true; setTimeout(() => { secDragged = false; }, 0);
     tabs.forEach((t) => { t.style.transform = ""; t.classList.remove("dragging"); }); secsEl.classList.remove("sorting"); reorderSec(s.id, to);
   };
-  addEventListener("pointermove", mv); addEventListener("pointerup", end); addEventListener("pointercancel", end);
+  trackPointer(mv, end, { pointerId: id });
 }
 function gotoSec(id) {
   if (!meta.sections.some((s) => s.id === id)) return; if (page && saveT) flush();

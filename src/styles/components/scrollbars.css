@@ -2,7 +2,7 @@
 #agList,
 .lwBody,
 .panel,
-#plSchedList {
+:is(#plSchedList, .kindSchedList) {
   color-scheme: dark;
   scrollbar-width: thin;
   scrollbar-color: rgba(255,255,255,.16) transparent;
@@ -11,11 +11,11 @@
 #agList:hover,
 .lwBody:hover,
 .panel:hover,
-#plSchedList:hover { scrollbar-color: rgba(255,255,255,.38) transparent; }
+:is(#plSchedList, .kindSchedList):hover { scrollbar-color: rgba(255,255,255,.38) transparent; }
 #agList::-webkit-scrollbar-button,
 .lwBody::-webkit-scrollbar-button,
 .panel::-webkit-scrollbar-button,
-#plSchedList::-webkit-scrollbar-button { display: none; }
+:is(#plSchedList, .kindSchedList)::-webkit-scrollbar-button { display: none; }
 
 /* every scroller (event list drawer included): slim, rounded, translucent - no arrows, no grey track */
 html,
@@ -31,7 +31,7 @@ body,
 .lwin,
 .quick,
 .ccList,
-#plSchedList {
+:is(#plSchedList, .kindSchedList) {
   color-scheme: dark;
   scrollbar-width: thin;
   scrollbar-color: rgba(150,170,255,.28) transparent;
@@ -41,30 +41,30 @@ body,
 .lwBody:hover,
 #agList:hover,
 .calScroll:hover,
-#plSchedList:hover { scrollbar-color: rgba(150,170,255,.55) transparent; }
+:is(#plSchedList, .kindSchedList):hover { scrollbar-color: rgba(150,170,255,.55) transparent; }
 /* older Safari / WebKit fallback */
 .agenda::-webkit-scrollbar,
 .panel::-webkit-scrollbar,
 .lwBody::-webkit-scrollbar,
 #agList::-webkit-scrollbar,
 .calScroll::-webkit-scrollbar,
-#plSchedList::-webkit-scrollbar { width: 8px; height: 8px; background: transparent; }
+:is(#plSchedList, .kindSchedList)::-webkit-scrollbar { width: 8px; height: 8px; background: transparent; }
 .agenda::-webkit-scrollbar-track,
 .panel::-webkit-scrollbar-track,
 .lwBody::-webkit-scrollbar-track,
 #agList::-webkit-scrollbar-track,
 .calScroll::-webkit-scrollbar-track,
-#plSchedList::-webkit-scrollbar-track { background: transparent; }
+:is(#plSchedList, .kindSchedList)::-webkit-scrollbar-track { background: transparent; }
 .agenda::-webkit-scrollbar-thumb,
 .panel::-webkit-scrollbar-thumb,
 .lwBody::-webkit-scrollbar-thumb,
 #agList::-webkit-scrollbar-thumb,
 .calScroll::-webkit-scrollbar-thumb,
-#plSchedList::-webkit-scrollbar-thumb { background: rgba(150,170,255,.3); border-radius: 8px; border: 2px solid transparent; background-clip: padding-box; }
+:is(#plSchedList, .kindSchedList)::-webkit-scrollbar-thumb { background: rgba(150,170,255,.3); border-radius: 8px; border: 2px solid transparent; background-clip: padding-box; }
 .agenda::-webkit-scrollbar-thumb:hover,
 .panel::-webkit-scrollbar-thumb:hover,
 .lwBody::-webkit-scrollbar-thumb:hover,
 #agList::-webkit-scrollbar-thumb:hover,
 .calScroll::-webkit-scrollbar-thumb:hover,
-#plSchedList::-webkit-scrollbar-thumb:hover { background: rgba(150,170,255,.6); background-clip: padding-box; }
+:is(#plSchedList, .kindSchedList)::-webkit-scrollbar-thumb:hover { background: rgba(150,170,255,.6); background-clip: padding-box; }
 .agenda::-webkit-scrollbar-button, .panel::-webkit-scrollbar-button, .calScroll::-webkit-scrollbar-button { display: none; }

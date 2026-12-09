@@ -11,7 +11,7 @@ body.autoHideBars:not(.noHoverBars).nearTop .addModeDock, body.autoHideBars:not(
 
 /* Place mode: events cannot be stretched, so their handles are not shown */
 #calWin.addPlace .calEv .calResize { display: none; }
-body.addPlaceMode .mark .handle, body.addPlaceMode [data-tail], body.addPlaceMode [data-move] { cursor: default; }
+body:not([data-kind="event"]) .mark .handle, body:not([data-kind="event"]) [data-tail], body:not([data-kind="event"]) [data-move] { cursor: default; }
 
 /* touch: a faint pill on the edge of each hidden bar shows where to tap */
 .barPeek { position: fixed; z-index: 5; pointer-events: none; border-radius: 3px; background: rgba(255,255,255,.28); transition: opacity .2s ease; display: none; }

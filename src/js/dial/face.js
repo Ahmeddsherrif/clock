@@ -1,4 +1,4 @@
-import { toMin } from "../domain/time.js";
+import { toMin, wrapDay } from "../domain/time.js";
 import { $ } from "../core/constants.js";
 import { svgEl } from "../core/utils.js";
 import { save } from "../sync/persistence.js";
@@ -70,12 +70,18 @@ export function setArcPath(el, r, a0, sweep) {
   } else {
     el.setAttribute("d", arcD(r, a0, sweep));
   }
+  // plain arcs follow the AM / PM line style of Settings: a dashed or dotted half is hashed with diagonal stripes like the pill beside it, a solid half is plain
+  if (el._n && el._n.gid) {
+    const pm = el._pm !== undefined ? el._pm : isPmNode(el._n), ls = state.display.fillArcs || !state.display.arcHash ? "solid" : pm ? state.display.pmLine : state.display.amLine;
+    el.style.strokeDasharray = ""; el.style.strokeLinecap = "";
+    el.style.stroke = ls === "dashed" || ls === "dotted" ? `url(#${el._n.gid}h)` : "";
+  }
   // event wedges: AM = a glow that deepens toward the rim, PM (12 h dial only) = fine night stripes, so the two read apart
   el.style.fill = !state.display.fillArcs || outer ? "none"
     : el._n ? `url(#${el._n.gid}${(el._pm !== undefined ? el._pm : isPmNode(el._n)) && !state.display.dial24 ? "p" : "a"})`
     : el.getAttribute("stroke") || "currentColor";
 }
-const isPmNode = (n) => ((((n.gStart ?? toMin(n.l.time)) % 1440) + 1440) % 1440) >= 720;
+const isPmNode = (n) => wrapDay(n.gStart ?? toMin(n.l.time)) >= 720;
 const line = (a, r0, r1, color, w, op = 1) => {
   const [x0, y0] = pt(r0, a), [x1, y1] = pt(r1, a);
   return svgEl("line", { x1: f2(x0), y1: f2(y0), x2: f2(x1), y2: f2(y1), stroke: color, "stroke-width": w, opacity: op });

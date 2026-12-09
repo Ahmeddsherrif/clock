@@ -54,24 +54,24 @@ body.tplEdit .habTray, body.nbFocus .habTray { display: none !important; }
 /* ---- scheduled event rows: one responsive grid (check | name/time/place | actions) at every width ----
    Overrides the older conflicting row grids; #agList keeps it stronger than the media-query variants. */
 #agList .ag,
-#plSchedList .ag {
+:is(#plSchedList, .kindSchedList) .ag {
   grid-template-columns: 24px minmax(0, 1fr) auto;
   grid-template-areas: "check name acts" "check time acts" "check place acts";
   column-gap: 8px; align-items: center; min-width: 0; box-sizing: border-box;
 }
 #agList .ag .ck,
-#plSchedList .ag .ck { grid-area: check; align-self: center; }
+:is(#plSchedList, .kindSchedList) .ag .ck { grid-area: check; align-self: center; }
 #agList .ag .nm,
-#plSchedList .ag .nm { grid-area: name; min-width: 0; }
+:is(#plSchedList, .kindSchedList) .ag .nm { grid-area: name; min-width: 0; }
 #agList .ag .tm,
-#plSchedList .ag .tm { grid-area: time; justify-self: start; min-width: 0; max-width: 100%; }
+:is(#plSchedList, .kindSchedList) .ag .tm { grid-area: time; justify-self: start; min-width: 0; max-width: 100%; }
 #agList .ag > .evPlaces,
-#plSchedList .ag > .evPlaces { grid-area: place; min-width: 0; max-width: 100%; }
+:is(#plSchedList, .kindSchedList) .ag > .evPlaces { grid-area: place; min-width: 0; max-width: 100%; }
 #agList .ag .agActs,
-#plSchedList .ag .agActs { grid-area: acts; align-self: center; justify-self: end; flex: none; display: flex; flex-wrap: nowrap; gap: 2px; }
+:is(#plSchedList, .kindSchedList) .ag .agActs { grid-area: acts; align-self: center; justify-self: end; flex: none; display: flex; flex-wrap: nowrap; gap: 2px; }
 #agList .ag .agActs .eventAction,
-#plSchedList .ag .agActs .eventAction { flex: none; grid-area: auto; width: 28px; height: 28px; }
+:is(#plSchedList, .kindSchedList) .ag .agActs .eventAction { flex: none; grid-area: auto; width: 28px; height: 28px; }
 @media (pointer: coarse) { #agList .ag .agActs .eventAction,
-#plSchedList .ag .agActs .eventAction { width: 36px; height: 36px; min-width: 0; min-height: 0; } }
+:is(#plSchedList, .kindSchedList) .ag .agActs .eventAction { width: 36px; height: 36px; min-width: 0; min-height: 0; } }
 @media (max-width: 420px) { #agList .ag,
-#plSchedList .ag { grid-template-columns: 22px minmax(0, 1fr) auto; column-gap: 6px; } }
+:is(#plSchedList, .kindSchedList) .ag { grid-template-columns: 22px minmax(0, 1fr) auto; column-gap: 6px; } }

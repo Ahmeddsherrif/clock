@@ -6,27 +6,25 @@
  */
 import { state } from "../store/data.js";
 import { subscribe } from "../store/bus.js";
-import { save } from "../sync/persistence.js";
+import { setHabitLog } from "./habit-actions.js";
 import { dayKey, dateFromKey } from "../domain/time.js";
 import { $ } from "../core/constants.js";
+import { mkText } from "../core/utils.js";
 import { toast } from "../components/toast.js";
 import { analyse, dayNeed, needDays, hm, wkStart, weekKeys, placed, sum, catColor, activeHabits } from "./habits.js";
+import { clampLeft } from "../ui/popup-position.js";
+import { closeOnEscapeKey } from "../ui/dismiss.js";
 
 let win, body, summary, titleEl, railBtn, launchSub, view = "week", ref = new Date(), pop = null, lastHit = "", pressT = 0, pressed = false;
 const isOpen = () => !!win && !win.hidden;
 const OTHERS = ["#lwin", "#twin", "#wwin", "#pwin", "#panel", "#hwin"];
-const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 const logOf = (k, id) => (state.habitLog && state.habitLog[k] && state.habitLog[k][id]) || 0;
 const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
 const NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 function setLog(k, id, min) {
   lastHit = k + "|" + id;
-  if (!state.habitLog) state.habitLog = {};
-  const L = state.habitLog, m = Math.max(0, Math.min(1440, Math.round(Number(min) || 0)));
-  if (m > 0) (L[k] || (L[k] = {}))[id] = m;
-  else if (L[k]) { delete L[k][id]; if (!Object.keys(L[k]).length) delete L[k]; }
-  save(); render();
+  setHabitLog(k, id, min);   // saves and emits "habits-changed", which redraws this window
 }
 const weekAnalysis = (h, d) => analyse(h, weekKeys(d).map((k) => logOf(k, h.id)));
 /** weeks in a row with the goal met; this week does not break it while it is still in progress */
@@ -56,25 +54,25 @@ function render() {
   const doneDays = rows.reduce((a, r) => a + r.mins.filter((m) => m >= dayNeed(r.h)).length, 0);
   const metWeek = view === "week" ? rows.filter((r) => r.a.met).length : null, best = Math.max(0, ...habits.map(streak));
   win.querySelector("#htTiles").innerHTML = "";
-  [[view === "week" ? "Goals met" : "Routines", view === "week" ? `${metWeek}/${habits.length}` : String(habits.length)], ["Days done", String(doneDays)], ["Best streak", best ? `${best} wk` : "–"]].forEach(([l, v]) => { const t = el("div", "htTile"); t.append(el("small", "", l), el("b", "", v)); win.querySelector("#htTiles").append(t); });
+  [[view === "week" ? "Goals met" : "Routines", view === "week" ? `${metWeek}/${habits.length}` : String(habits.length)], ["Days done", String(doneDays)], ["Best streak", best ? `${best} wk` : "–"]].forEach(([l, v]) => { const t = mkText("div", "htTile"); t.append(mkText("small", "", l), mkText("b", "", v)); win.querySelector("#htTiles").append(t); });
   summary.textContent = habits.length ? (view === "week" ? `${metWeek} of ${habits.length} goals met this week` : `${doneDays} routine days this month`) : "No routines yet";
   const keep = body.scrollTop; body.textContent = "";
-  if (!habits.length) { const p = el("div", "htEmpty"); p.append(el("b", "", "No routines yet"), el("p", "", "In Design mode, add a routine under Routines or an event to a day, and it shows up here, ready to tick off.")); body.append(p); return; }
-  const grid = el("div", "htGrid " + view); grid.style.setProperty("--n", String(keys.length));
-  const head = el("div", "htRow htHead"); head.append(el("span", "htName"));
-  keys.forEach((k) => { const d = dateFromKey(k), c = el("span", "htDay" + (k === dayKey() ? " today" : ""), view === "week" ? NAMES[d.getDay()] : String(d.getDate())); if (view === "week") c.append(el("i", "", String(d.getDate()))); head.append(c); });
-  head.append(el("span", "htRes", view === "week" ? "Goal" : "Days")); grid.append(head);
+  if (!habits.length) { const p = mkText("div", "htEmpty"); p.append(mkText("b", "", "No routines yet"), mkText("p", "", "In Design mode, add a routine under Routines or an event to a day, and it shows up here, ready to tick off.")); body.append(p); return; }
+  const grid = mkText("div", "htGrid " + view); grid.style.setProperty("--n", String(keys.length));
+  const head = mkText("div", "htRow htHead"); head.append(mkText("span", "htName"));
+  keys.forEach((k) => { const d = dateFromKey(k), c = mkText("span", "htDay" + (k === dayKey() ? " today" : ""), view === "week" ? NAMES[d.getDay()] : String(d.getDate())); if (view === "week") c.append(mkText("i", "", String(d.getDate()))); head.append(c); });
+  head.append(mkText("span", "htRes", view === "week" ? "Goal" : "Days")); grid.append(head);
   const groups = [...state.categories.map((c) => ({ id: c.id, name: c.name })), { id: "", name: "No category" }];
   groups.forEach((g) => {
     const rs = rows.filter((r) => (state.categories.some((c) => c.id === r.h.cat) ? r.h.cat : "") === g.id); if (!rs.length) return;
-    const gh = el("div", "htCat"); gh.style.setProperty("--g", catColor(g.id)); gh.append(el("i"), el("b", "", g.name), el("small", "", String(rs.length))); grid.append(gh);
+    const gh = mkText("div", "htCat"); gh.style.setProperty("--g", catColor(g.id)); gh.append(mkText("i"), mkText("b", "", g.name), mkText("small", "", String(rs.length))); grid.append(gh);
     rs.forEach(({ h, mins, a }) => {
-      const r = el("div", "htRow"); r.style.setProperty("--g", catColor(h.cat));
-      const nm = el("span", "htName"); nm.append(el("em", "", h.icon || "✨"), el("b", "", h.name));
-      if (view === "week") nm.append(el("small", "", `${hm(dayNeed(h))} × ${needDays(h)} day${needDays(h) === 1 ? "" : "s"}`));
+      const r = mkText("div", "htRow"); r.style.setProperty("--g", catColor(h.cat));
+      const nm = mkText("span", "htName"); nm.append(mkText("em", "", h.icon || "✨"), mkText("b", "", h.name));
+      if (view === "week") nm.append(mkText("small", "", `${hm(dayNeed(h))} × ${needDays(h)} day${needDays(h) === 1 ? "" : "s"}`));
       r.append(nm);
       keys.forEach((k, i) => {
-        const st = cellState(h, k), c = el("button", "htCell " + st + (k === dayKey() ? " today" : "")); c.type = "button"; c.dataset.day = k; c.dataset.id = h.id;
+        const st = cellState(h, k), c = mkText("button", "htCell " + st + (k === dayKey() ? " today" : "")); c.type = "button"; c.dataset.day = k; c.dataset.id = h.id;
         const future = k > dayKey(); c.disabled = future && !st;
         c.title = `${h.name} · ${f.format(dateFromKey(k))}: ${mins[i] ? hm(mins[i]) : "nothing logged"} of ${hm(dayNeed(h))}${st === "plan" ? " · planned" : st === "miss" ? " · planned, not done" : ""}\nClick to tick · double-click to log minutes`;
         if (view === "week" && mins[i]) c.textContent = st === "done" ? "✓" : hm(mins[i]);
@@ -85,9 +83,9 @@ function render() {
         c.setAttribute("aria-label", `${h.name}, ${f.format(dateFromKey(k))}: ${st === "done" ? "done" : mins[i] ? hm(mins[i]) + " logged" : st === "miss" ? "planned, not done" : st === "plan" ? "planned" : "not done"}`);
         r.append(c);
       });
-      const res = el("span", "htRes" + (a && a.met ? " met" : ""));
-      if (view === "week") { res.append(el("b", "", `${a.qual}/${a.nd}`)); const bar = el("i", "htMeter"); bar.style.setProperty("--p", String(Math.min(100, Math.round((a.qual / a.nd) * 100)))); res.append(bar); const s = streak(h); if (s) res.append(el("small", "", `🔥 ${s}w`)); res.title = `${a.qual} of ${a.nd} days done${s ? ` · ${s} week${s === 1 ? "" : "s"} in a row` : ""}`; }
-      else res.append(el("b", "", String(mins.filter((m) => m >= dayNeed(h)).length)));
+      const res = mkText("span", "htRes" + (a && a.met ? " met" : ""));
+      if (view === "week") { res.append(mkText("b", "", `${a.qual}/${a.nd}`)); const bar = mkText("i", "htMeter"); bar.style.setProperty("--p", String(Math.min(100, Math.round((a.qual / a.nd) * 100)))); res.append(bar); const s = streak(h); if (s) res.append(mkText("small", "", `🔥 ${s}w`)); res.title = `${a.qual} of ${a.nd} days done${s ? ` · ${s} week${s === 1 ? "" : "s"} in a row` : ""}`; }
+      else res.append(mkText("b", "", String(mins.filter((m) => m >= dayNeed(h)).length)));
       r.append(res); grid.append(r);
     });
   });
@@ -100,17 +98,17 @@ function outside(e) { if (pop && !pop.contains(e.target)) closePop(); }
 function minutesPop(cell) {
   closePop();
   const h = state.habits.find((x) => x.id === cell.dataset.id), k = cell.dataset.day; if (!h || k > dayKey()) return;
-  const need = dayNeed(h), cur = logOf(k, h.id), d = el("div", "htPop");
+  const need = dayNeed(h), cur = logOf(k, h.id), d = mkText("div", "htPop");
   d.innerHTML = `<b></b><small></small><div class="htPopRow"><input type="number" min="0" max="1440" step="5" aria-label="Minutes done"><span>min</span></div><div class="htPopQ"></div><div class="htPopBtns"><button type="button" class="btn htClear">Clear</button><button type="button" class="btn pri htSave">Save</button></div>`;
   d.querySelector("b").textContent = h.name; d.querySelector("small").textContent = `${new Intl.DateTimeFormat(undefined, { weekday: "long", month: "short", day: "numeric" }).format(dateFromKey(k))} · counts from ${hm(need)}`;
   const inp = d.querySelector("input"); inp.value = cur || need;
-  [[need, "Full day"], [Math.max(5, Math.round(need / 2 / 5) * 5), "Half"], [10, "10m"], [30, "30m"]].forEach(([v, t]) => { const b = el("button", "htQ", t); b.type = "button"; b.addEventListener("click", () => { inp.value = v; }); d.querySelector(".htPopQ").append(b); });
+  [[need, "Full day"], [Math.max(5, Math.round(need / 2 / 5) * 5), "Half"], [10, "10m"], [30, "30m"]].forEach(([v, t]) => { const b = mkText("button", "htQ", t); b.type = "button"; b.addEventListener("click", () => { inp.value = v; }); d.querySelector(".htPopQ").append(b); });
   const save1 = () => { setLog(k, h.id, inp.value); closePop(); };
   d.querySelector(".htSave").addEventListener("click", save1); d.querySelector(".htClear").addEventListener("click", () => { setLog(k, h.id, 0); closePop(); });
   d.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Enter") save1(); else if (e.key === "Escape") closePop(); });
   document.body.append(d); pop = d;
   const r = cell.getBoundingClientRect(), w = d.offsetWidth, ht = d.offsetHeight;
-  d.style.left = `${Math.max(8, Math.min(innerWidth - w - 8, r.left - w / 2 + r.width / 2))}px`; d.style.top = `${r.bottom + ht + 12 > innerHeight ? Math.max(8, r.top - ht - 8) : r.bottom + 8}px`;
+  d.style.left = `${clampLeft(r.left - w / 2 + r.width / 2, w)}px`; d.style.top = `${r.bottom + ht + 12 > innerHeight ? Math.max(8, r.top - ht - 8) : r.bottom + 8}px`;
   setTimeout(() => { document.addEventListener("pointerdown", outside, true); inp.focus(); inp.select(); }, 0);
 }
 function tick(cell) {
@@ -132,7 +130,7 @@ export function init() {
   win = $("#htwin"); body = $("#htBody"); summary = $("#htSummary"); titleEl = $("#htTitle"); launchSub = $("#manageTrackerSub");
   if (!state.habitLog) state.habitLog = {};
   const mt = $("#manageTracker"); if (mt) mt.addEventListener("click", openTracker);
-  document.addEventListener("habits-changed", () => render());
+  subscribe("habits-changed", () => render());
   $("#htClose").addEventListener("click", closeTracker);
   win.querySelector(".htSeg").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) { view = b.dataset.v === "month" ? "month" : "week"; render(); } });
   win.querySelector(".hwNav").addEventListener("click", (e) => {
@@ -150,7 +148,7 @@ export function init() {
   body.addEventListener("contextmenu", (e) => { const c = e.target.closest(".htCell"); if (c && !c.disabled) { e.preventDefault(); minutesPop(c); } });
   const mo = new MutationObserver(() => { if (isOpen() && OTHERS.some((s) => { const e = $(s); return e && !e.hidden; })) closeTracker(); });
   OTHERS.forEach((s) => { const e = $(s); if (e) mo.observe(e, { attributes: true, attributeFilter: ["hidden"] }); });
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && isOpen() && !pop) closeTracker(); });
+  closeOnEscapeKey(() => isOpen() && !pop, closeTracker);
   subscribe("events", render);
   render(); sync();
   setInterval(() => { if (isOpen() && !pop) render(); }, 5000);   // sync, undo and other tabs

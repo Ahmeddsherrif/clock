@@ -7,9 +7,11 @@ import { nextFive } from "../windows/window-state.js";
 import { eventForm } from "./event-form.js";
 import { toast } from "../components/toast.js";
 import { state } from "../store/data.js";
-import { isPlaceMode } from "../ui/add-mode.js";
+import { activeKind } from "../shared/kinds.js";
+import { KINDS, registerKind } from "../shared/item-kinds.js";
 import { addPlaceAt } from "../places/places.js";
 import { toMin } from "../domain/time.js";
+import { placeBesidePoint } from "../ui/popup-position.js";
 import { startName, commitName } from "../core/prefix.js";
 
 export function openQuick(time, x, y) {
@@ -19,10 +21,7 @@ export function openQuick(time, x, y) {
   qForm.textContent = "";
   qForm.appendChild(eventForm(qModel, { isNew: true, onChange: (f) => { if (f === "cat") setQCat(qModel.cat); } }));
   quick.hidden = false;
-  const w = quick.offsetWidth, h = quick.offsetHeight;
-  quick.style.left = Math.max(8, x + 12 + w > innerWidth - 8 ? x - 12 - w : x + 12) + "px";   // beside the pointer, never under it
-  const topMin = 8;
-  quick.style.top = Math.min(Math.max(topMin, y - h / 2), Math.max(topMin, innerHeight - h - 8)) + "px";
+  placeBesidePoint(quick, x, y);   // beside the pointer, never under it
   $("[data-f=name]", qForm).focus();
 }
 export const closeQuick = () => { quick.hidden = true; };
@@ -38,6 +37,8 @@ function commitQuick() {
 }
 
 /** Start-up work of this module. main.js calls it once, in load order. */
+registerKind("event", { addAt: (time, x, y) => openQuick(time, x, y) });
+
 export function init() {
   $("#qAdd").addEventListener("click", commitQuick);
   $("#qCancel").addEventListener("click", closeQuick);
@@ -48,7 +49,6 @@ export function init() {
   closeOnOutside(quick, closeQuick, { keep: [".addChip, #agAdd"] });
   $("#agAdd").addEventListener("click", (e) => {
     const r = e.currentTarget.getBoundingClientRect();
-    if (isPlaceMode()) { addPlaceAt(toMin(nextFive()), r.right, r.top); return; }
-    openQuick(nextFive(), r.right, r.top);
+    KINDS[activeKind()].hooks.addAt(nextFive(), r.right, r.top);
   });
 }

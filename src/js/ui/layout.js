@@ -1,17 +1,19 @@
-import { currentPlace } from "../places/places.js";
+import { currentPlace } from "../places/places-model.js";
 import { stickyName } from "../core/prefix.js";
 import { $, $$, MAX_NAME } from "../core/constants.js";
 import { mkEl } from "../core/utils.js";
-import { toMin, fmtHM, fmt12 } from "../domain/time.js";
+import { toMin, fmtHM, fmt12, wrapDay } from "../domain/time.js";
 import { clockNow, shownEventsForDate } from "../schedule/day-view.js";
 import { createLabel } from "../events/create-event.js";
 import { nextFive } from "../windows/window-state.js";
 import { toast } from "../components/toast.js";
 import { state } from "../store/data.js";
+import { kindShown } from "../shared/item-kinds.js";
 import { openCalendar, closeCalendar } from "../calendar/calendar-view.js";
 import { closeNotebook } from "../unscheduled/notebook.js";
 import { setPanel } from "../views/settings-panel-toggle.js";
 import { parseQuick } from "../domain/quick-parse.js";
+import { closeOnOutside } from "./dismiss.js";
 
 /* Layout: one job per area. The bottom bar is "where am I going", the right rail is "how the clock looks" (one View popup)
    plus time tools and settings. Design and Plan live under Calendar. Also here: quick add, the now / next line and the
@@ -76,7 +78,7 @@ function quickAdd() {
     const l = createLabel({ name: stickyName(p.name).slice(0, MAX_NAME), time: p.time || nextFive(), alarm: !p.duration, durationMinutes: p.duration || 30, cat: "", chime: true });
     if (l) { qBox.hidden = true; toast(`Added: ${describe({ ...p, name: l.name })}`); }
   });
-  document.addEventListener("pointerdown", (e) => { if (!qBox.hidden && !qBox.contains(e.target) && !e.target.closest(".railAdd")) qBox.hidden = true; }, true);
+  closeOnOutside(qBox, () => { qBox.hidden = true; }, { keep: [".railAdd"], capture: true });
   document.addEventListener("keydown", (e) => {
     const typing = e.target.closest && e.target.closest("input, textarea, select, [contenteditable]");
     const hot = (e.key.toLowerCase() === "k" && (e.ctrlKey || e.metaKey)) || (e.key === "/" && !typing && !e.ctrlKey && !e.metaKey && state.display.shortcuts);
@@ -96,8 +98,8 @@ function nowNext() {
     const list = shownEventsForDate(n).filter((l) => !l.allDay).map((l) => ({ l, from: toMin(l.time) })).sort((a, b) => a.from - b.from);
     const cur = list.find((x) => !x.l.alarm && x.from <= m && m < x.from + (x.l.durationMinutes || 0));
     const nxt = list.find((x) => x.from > m);
-    const pl = state.display.showPlaces === false ? null : currentPlace(n), plLen = pl ? ((pl.end - pl.start) % 1440 + 1440) % 1440 || 1440 : 0;
-    const rows = [pl && ["Here", pl.name || "Place", `${span(plLen - (((m - pl.start) % 1440) + 1440) % 1440)} left`, pl.color], cur && ["Now", cur.l.name || "Event", `${span(cur.from + cur.l.durationMinutes - m)} left`], nxt && ["Next", nxt.l.name || "Event", `in ${span(nxt.from - m)}`]].filter(Boolean);   // the place always on top, events below
+    const pl = !kindShown(state.display, "place") ? null : currentPlace(n), plLen = pl ? ((pl.end - pl.start) % 1440 + 1440) % 1440 || 1440 : 0;
+    const rows = [pl && ["Here", pl.name || "Place", `${span(plLen - wrapDay((m - pl.start)))} left`, pl.color], cur && ["Now", cur.l.name || "Event", `${span(cur.from + cur.l.durationMinutes - m)} left`], nxt && ["Next", nxt.l.name || "Event", `in ${span(nxt.from - m)}`]].filter(Boolean);   // the place always on top, events below
     const key = JSON.stringify(rows);
     if (line.dataset.key !== key) {   // one tidy row each: label, event name, time
       line.dataset.key = key;

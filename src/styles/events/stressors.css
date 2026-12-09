@@ -122,7 +122,8 @@
 .stHead .stFilterBtn{flex:none}
 
 /* the inbox is the calendar's side panel */
-#calWin .calSide { width: 50%; padding: 0; display: flex; flex-direction: column; overflow: hidden; }
+/* the left panel is the clock screen's Today panel itself: the same 330px column at the same 14px inset (see layout/sidebar.css) */
+#calWin .calSide { box-sizing: border-box; width: 344px; padding: 14px 0 24px 14px; display: flex; flex-direction: column; overflow: hidden; }
 #calWin.sideHidden .calSide { display: none; }
 .calSide .calSideFilter { flex: none; }
 .stDock { flex: 1; min-height: 0; display: flex; flex-direction: column; color-scheme: dark; }
@@ -135,7 +136,7 @@
 #calWin .calSide.drop { outline: 2px dashed var(--accent); outline-offset: -4px; background: color-mix(in srgb, var(--accent) 10%, #0c0e12); }
 #calWin .calSideBtn.drop { outline: 2px dashed var(--accent); }
 @media (max-width: 899px) {
-  #calWin .calSide { width: min(440px, 90vw); }
+  #calWin .calSide { width: min(344px, 94vw); }
   #calWin.sideHidden .calSide { display: flex; }
 }
 #calWin .stDock .stHead { background: none; padding: 0 12px 6px; }

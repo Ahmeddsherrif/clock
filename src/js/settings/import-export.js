@@ -1,8 +1,7 @@
-import { $ } from "../core/constants.js";
+import { $ } from "../ui/setup.js";
 import { str } from "../state/schema.js";
 import { sanitize } from "../state/sanitize.js";
 import { post } from "../sync/tab-channel.js";
-import { save } from "../sync/persistence.js";
 import { todayStr } from "../domain/time.js";
 import { doneState, state, setState } from "../store/data.js";
 import { clearRunning } from "../store/timers.js";
@@ -12,9 +11,9 @@ import { buildAgenda } from "../sidebar/agenda-list.js";
 import { fileBuffer, setFileBuffer } from "../audio/chime-player.js";
 import { idbOp, decode } from "../audio/sound-file-store.js";
 import { sizeInput, setClockSize } from "./clock-size.js";
-import { refreshUI } from "./refresh-ui.js";
 import { renderLabelList } from "../windows/events-list.js";
 import { toast } from "../components/toast.js";
+import { settingsChanged } from "../store/settings.js";
 
 // export / import / reset
 /* One JSON file holds everything: all settings, colours, categories, gauges, timers, the stopwatch, every event, day
@@ -67,7 +66,7 @@ export function init() {
         importDone({ date: bk.done.date, ids: Object.fromEntries(Object.entries(bk.done.ids).filter(([, v]) => v === 1 || v === 2)) });
       }
       clearRunning();
-      save(); refreshUI(); buildFace(); renderLabelList(); buildAgenda();
+      settingsChanged(); buildFace(); renderLabelList(); buildAgenda();
       toast("Everything imported");
     } catch { toast("That isn't a valid settings file"); }
   });
@@ -77,6 +76,6 @@ export function init() {
     try { await idbOp("readwrite", (s) => s.delete("chime")); } catch {}
     post({ k: "sound" });
     setClockSize(0, true);
-    save(); refreshUI();
+    settingsChanged();
   });
 }

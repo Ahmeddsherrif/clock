@@ -1,5 +1,5 @@
 import { eventsChanged } from "../store/events.js";
-import { dateFromKey, dayKey } from "../domain/time.js";
+import { dateFromKey, dayKey, todayKey } from "../domain/time.js";
 import { weekStartKey, WEEK_START } from "../domain/templates.js";
 import { uid } from "../core/constants.js";
 import { mkEl } from "../core/utils.js";
@@ -12,6 +12,7 @@ import { toast } from "../components/toast.js";
 import { fillSelect, wkDefault, wkListEl, WEEK_ORDER, DAY_SHORT, wkNewName, plannerEl, wkName, tplName, ensureDay } from "./day-instances.js";
 import { renderTemplates, wkDeleting, setWkDeleting, plannerOpen } from "./manager-views.js";
 import { pickToday } from "./actions.js";
+import { setDayPlan } from "./day-actions.js";
 import { state } from "../store/data.js";
 
 /* week plans: which template each weekday of a week uses */
@@ -97,7 +98,7 @@ export function renderPlanner() {
       const a = tplForDate(d, true);
       fillSelect(sel, [["", `Follow plan${a ? ` (${tplName(a)})` : ""}`], ["none", "Blank day"], ...state.templates.map((t) => [t.id, t.name])], state.plan.dates[k] || "");
       sel.disabled = k < dayKey(today);
-      sel.addEventListener("change", () => { if (k === dayKey(new Date())) { pickToday(sel.value); return; } if (sel.value) state.plan.dates[k] = sel.value; else delete state.plan.dates[k]; plannerOpen.add(wkey); planChanged(); });
+      sel.addEventListener("change", () => { if (k === todayKey()) { pickToday(sel.value); return; } setDayPlan(k, sel.value); plannerOpen.add(wkey); planChanged(); });
       lab.appendChild(sel); body.appendChild(lab);
     });
     det.appendChild(body);

@@ -1,4 +1,3 @@
-import { PRI_GROUPS, priKey } from "../domain/priority.js";
 import { subscribe } from "../store/bus.js";
 import { toMin } from "../domain/time.js";
 import { $ } from "../core/constants.js";
@@ -11,7 +10,8 @@ import { catFilterEl } from "../events/category-visibility.js";
 import { catUiReady } from "../views/visibility-menu.js";
 import { refreshCatUI } from "../views/category-dropdown.js";
 import { state } from "../store/data.js";
-import { placeChoices, placeNameOf } from "../places/places.js";
+import { groupBy } from "../shared/list-groups.js";
+import { placeNameOf } from "../places/places.js";
 
 export function renderLabelList() {
   const shown = state.labels.filter((l) => (l.tpl || "") === editingTpl);   // normal events, or the template being designed
@@ -35,12 +35,8 @@ export function renderLabelList() {
       items: ordered,
       isSequence: true,
     }];
-  } else if (state.display.labelOrder === "place" && !lwEdit) {
-    const names = placeChoices().map((c) => ({ name: c.name, color: c.color })), seen = new Set();
-    groups = [...names, { name: "No place", color: "#6b7280", none: true }].filter((g) => { const k = g.name.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; })
-      .map((g) => ({ c: { id: "__place_" + g.name, name: g.name, color: g.color }, items: ordered.filter((l) => (g.none ? !placeNameOf(l) : placeNameOf(l).toLowerCase() === g.name.toLowerCase())), isSequence: true })).filter((g) => g.items.length);
-  } else if (state.display.labelOrder === "priority" && !lwEdit) {
-    groups = PRI_GROUPS.map((g) => ({ c: { id: "__pri_" + g.key, name: g.title, color: g.color }, items: ordered.filter((l) => priKey(l) === g.key), isSequence: true })).filter((g) => g.items.length);
+  } else if (!lwEdit && state.display.labelOrder !== "category" && groupBy(state.display.labelOrder, ordered, { linkName: (l) => placeNameOf(l) })) {   // priority, or a kind (place): the shared grouping
+    groups = groupBy(state.display.labelOrder, ordered, { linkName: (l) => placeNameOf(l) }).map((g) => ({ c: { id: "__grp_" + g.id, name: g.name, color: g.color }, items: g.items, isSequence: true }));
   } else {
     groups = state.categories.map((c) => ({ c, items: [] }));
     const none = { c: null, items: [], isUncategorized: true };

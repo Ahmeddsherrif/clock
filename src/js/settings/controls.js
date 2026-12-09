@@ -1,4 +1,4 @@
-import { $, $$ } from "../core/constants.js";
+import { $, $$ } from "../ui/setup.js";
 import { setP } from "../core/utils.js";
 import { sanitize } from "../state/sanitize.js";
 import { readSnaps, takeSnapshot } from "../state/load-and-backups.js";
@@ -14,6 +14,7 @@ import { panel } from "./panel-elements.js";
 import { refreshUI, syncPicks } from "./refresh-ui.js";
 import { toast } from "../components/toast.js";
 import { state, setState } from "../store/data.js";
+import { settingsChanged } from "../store/settings.js";
 
 let snapList;
 export function renderSnaps() {
@@ -52,7 +53,7 @@ export function init() {
   };
   panel.addEventListener("click", (e) => {
     const pre = e.target.closest("[data-preset]");
-    if (pre && PRESETS[pre.dataset.preset]) { Object.assign(state.display, PRESETS[pre.dataset.preset]); buildFace(); save(); refreshUI(); toast(`${pre.textContent} preset applied`); return; }
+    if (pre && PRESETS[pre.dataset.preset]) { Object.assign(state.display, PRESETS[pre.dataset.preset]); buildFace(); settingsChanged(); toast(`${pre.textContent} preset applied`); return; }
     const more = e.target.closest("#liveMoreBtn");
     if (more) { const open = more.getAttribute("aria-expanded") !== "true"; more.setAttribute("aria-expanded", String(open)); $("#liveMoreBody").hidden = !open; return; }
     const pick = e.target.closest("[data-pick] button");
@@ -89,8 +90,7 @@ export function init() {
       state.chime.fileName = f.name.slice(0, 120);
       state.chime.sound = "file";
       if (buf.duration < state.chime.durationSec) toast(`Clip is ${buf.duration.toFixed(1)} s, it plays once`);
-      save();
-      refreshUI();
+      settingsChanged();
       playChime({ silentFlash: true });
     } catch {
       toast("Couldn't read that audio file");

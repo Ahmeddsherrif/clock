@@ -67,8 +67,19 @@ export function ensureDay(date = new Date()) {
   state.labels = state.labels.filter((l) => !(l.from && !l.tpl && l.date < oldest));
   return changed || n !== state.labels.length;
 }
-export const todaySnap = () => ({ labels: state.labels.slice(), places: (state.places || []).slice(), days: JSON.parse(JSON.stringify(state.plan.days)), dates: Object.assign({}, state.plan.dates) });
-export const restoreSnap = (snap) => { state.labels = snap.labels; if (snap.places) state.places = snap.places; state.plan.days = snap.days; state.plan.dates = snap.dates; eventsChanged(); renderTemplates(); };
+/* One snapshot for every undo of a day: the labels, places and the plan of the given days (no days = the whole plan). */
+export const daySnap = (...keys) => {
+  const all = !keys.length, ks = all ? [...new Set([...Object.keys(state.plan.days), ...Object.keys(state.plan.dates)])] : keys;
+  return { all, places: (state.places || []).slice(), labels: state.labels.slice(), dates: ks.map((k) => [k, state.plan.dates[k]]), days: ks.map((k) => [k, state.plan.days[k] && JSON.parse(JSON.stringify(state.plan.days[k]))]) };
+};
+export function applyDaySnap(sn) {
+  state.places = sn.places; state.labels = sn.labels;
+  if (sn.all) { state.plan.dates = {}; state.plan.days = {}; }
+  sn.dates.forEach(([k, v]) => { if (v === undefined) delete state.plan.dates[k]; else state.plan.dates[k] = v; });
+  sn.days.forEach(([k, v]) => { if (v === undefined) delete state.plan.days[k]; else state.plan.days[k] = v; });
+}
+export const todaySnap = () => daySnap();
+export const restoreSnap = (snap) => { applyDaySnap(snap); eventsChanged(); renderTemplates(); };
 export function redrawToday() { eventsChanged(); renderTemplates(); }
 
 /** Start-up work of this module. main.js calls it once, in load order. */

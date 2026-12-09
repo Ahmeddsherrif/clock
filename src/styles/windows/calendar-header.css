@@ -1,0 +1,24 @@
+/* The calendar's top header, built from the same pieces as the clock screen's top-left corner (layout/sidebar.css, base/polish.css):
+   a 40px rounded toggle, then a big gradient readout (here the date range), with the tools as the same glass cards the Today panel uses.
+   Loaded last so it wins over the older bar styles; the narrow (flat) layout keeps its own ordering and only takes the look. */
+#calWin { --calGlass: linear-gradient(155deg, rgba(255,255,255,.12), rgba(255,255,255,.024) 60%), rgba(22,25,32,.82); --calGlassBd: 1px solid rgba(255,255,255,.11); --calGlassSh: inset 0 1px 0 rgba(255,255,255,.09), 0 6px 18px rgba(0,0,0,.45); }
+body #calWin .calBar { padding: 14px 14px 10px; gap: 12px; background: transparent; border-bottom: 0; box-shadow: none; }
+body #calWin .calBar::after { display: none; }
+/* the toggle: the clock screen's #agendaToggle, in the same spot (the real one is hidden while the calendar is open) */
+body.calOpen #agendaToggle { visibility: hidden; pointer-events: none; }
+body #calWin .calBar .calSideBtn { width: 40px; height: 40px; min-height: 40px; padding: 0 !important; justify-content: center; border-radius: 34% !important; border: var(--calGlassBd) !important; background: var(--calGlass) !important; box-shadow: var(--calGlassSh); color: #eceef4; }
+body #calWin .calBar .calSideBtn span { display: none; }
+body #calWin .calBar .calSideBtn[aria-pressed="false"] svg { transform: rotate(180deg); }
+body #calWin .calBar .calSideBtn.drop { outline: 2px dashed var(--accent); }
+/* the readout: the date range, in the clock's big gradient type */
+body #calWin .calBar .calTitle { font-size: clamp(26px, 4.4vmin, 40px); font-weight: 700; letter-spacing: -.02em; line-height: 1.05; margin: 0 6px; background: linear-gradient(#fff 30%, #aebdef); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; white-space: nowrap; }
+/* every tool is a glass card of the same height and radius */
+body #calWin .calBar :is(.calNavGroup, .seg2, .calAdd .addModeSeg) { height: 40px; border-radius: 14px; background: var(--calGlass); border: var(--calGlassBd); box-shadow: var(--calGlassSh); }
+body #calWin .calBar :is(.calFollow, .calJump, .calClose, .calFilter) { height: 40px; border-radius: 14px; background: var(--calGlass); border: var(--calGlassBd); box-shadow: var(--calGlassSh); color: #d7dbe6; }
+body #calWin .calBar :is(.calFollow, .calJump, .calClose):hover { color: #fff; filter: brightness(1.15); }
+body #calWin .calBar .calClose, body #calWin .calBar .calJump { width: 40px; padding: 0; }
+body #calWin .calBar .calFollow[aria-pressed="true"] { background: linear-gradient(155deg, rgba(255,77,77,.22), rgba(255,77,77,.08)), rgba(22,25,32,.82); border-color: rgba(255,77,77,.5); color: #ffb3b3; }
+body #calWin .calBar .calGrp.gView { gap: 10px; }
+/* a thin accent hairline under the header, like the glass cards' edge, instead of the old filled bar */
+body #calWin .calLayout { border-top: 1px solid rgba(255,255,255,.06); }
+@media (max-width: 1099px) { body #calWin .calBar .calTitle { font-size: clamp(18px, 3.4vw, 26px); } }

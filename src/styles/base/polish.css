@@ -25,15 +25,15 @@
 .agGroup.upcomingGroup::before,
 .agGroup.pastGroup::before,
 .usHead #usTitle::before,
-.usHead #plUsTitle::before { content: "▾"; display: inline-block; width: 12px; font-size: 10px; color: var(--muted); transition: transform .15s; }
+.usHead :is(#plUsTitle, .kindUsTitle)::before { content: "▾"; display: inline-block; width: 12px; font-size: 10px; color: var(--muted); transition: transform .15s; }
 .agGroup.folded::before,
 .unsched.folded #usTitle::before,
-.unsched.folded #plUsTitle::before { transform: rotate(-90deg); }
+.unsched.folded :is(#plUsTitle, .kindUsTitle)::before { transform: rotate(-90deg); }
 .pastGroup .pastToggle { margin-left: auto; }
 .foldedRow { display: none !important; }
 .unsched.folded :is(.usList, .usEmpty) { display: none; }
 .usHead #usTitle,
-.usHead #plUsTitle { cursor: pointer; }
+.usHead :is(#plUsTitle, .kindUsTitle) { cursor: pointer; }
 
 /* the mode bar */
 .modeRail { position: fixed; z-index: 9; left: 50%; bottom: calc(12px + env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; align-items: center; gap: 2px; padding: 4px; background: color-mix(in srgb, var(--panel) 92%, transparent); border: 1px solid var(--line); border-radius: 999px; box-shadow: var(--elev-1); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); transition: opacity .4s; }
@@ -79,7 +79,7 @@ body.calOpen .calScroll, body.calOpen .stWrap { padding-bottom: 72px; }
   box-shadow: 0 14px 36px -16px rgba(0,0,0,.85), inset 0 1px 0 rgba(255,255,255,.04);
 }
 #agList,
-#plSchedList { gap: 1px; overflow: visible; }
+:is(#plSchedList, .kindSchedList) { gap: 1px; overflow: visible; }
 /* section captions: quiet uppercase label with a hairline */
 .agGroup { display: flex; align-items: center; gap: 8px; padding: 10px 6px 4px; font-size: 10.5px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); }
 .agGroup::after { content: ""; flex: 1; height: 1px; background: rgba(255,255,255,.07); }
@@ -109,7 +109,7 @@ body.calOpen .calScroll, body.calOpen .stWrap { padding-bottom: 72px; }
   box-shadow: none; transition: background .15s, border-color .15s;
 }
 #agList,
-#plSchedList { gap: 4px; } .usList { gap: 4px; }
+:is(#plSchedList, .kindSchedList) { gap: 4px; } .usList { gap: 4px; }
 .ag:hover, .us:hover { background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.1); border-left-color: var(--c, #7b9cff); }
 .us { display: flex; align-items: center; }
 .us[data-pri] { box-shadow: none; border-left-color: #7b9cff; }
@@ -150,9 +150,9 @@ body.calOpen .calScroll, body.calOpen .stWrap { padding-bottom: 72px; }
 .agendaBody > *,
 #agList > *,
 .usList > *,
-#plSchedList > * { flex-shrink: 0; }
+:is(#plSchedList, .kindSchedList) > * { flex-shrink: 0; }
 #agList,
-#plSchedList { flex: none; overflow: visible; min-height: auto; }
+:is(#plSchedList, .kindSchedList) { flex: none; overflow: visible; min-height: auto; }
 .unsched { flex: none; }
 .usList { flex: none; max-height: none; overflow: visible; }
 .side { width: min(300px, calc(100vw - 110px)); }
@@ -174,9 +174,9 @@ body.calOpen .calScroll, body.calOpen .stWrap { padding-bottom: 72px; }
 .unsched.agCard.drop { box-shadow: 0 0 0 2px var(--accent); }
 .usHead b::before { content: none; }
 #schedTitle::before,
-#plSchedTitle::before { content: "▾"; display: inline-block; width: 12px; font-size: 10px; color: var(--muted); transition: transform .15s; }
+:is(#plSchedTitle, .kindSchedTitle)::before { content: "▾"; display: inline-block; width: 12px; font-size: 10px; color: var(--muted); transition: transform .15s; }
 .schedCard.folded #schedTitle::before,
-.schedCard.folded #plSchedTitle::before { transform: rotate(-90deg); }
+.schedCard.folded :is(#plSchedTitle, .kindSchedTitle)::before { transform: rotate(-90deg); }
 .schedCard.folded > :not(.schedHead) { display: none !important; }
 .schedCard.folded, .unsched.folded { padding-bottom: 4px; }
 .schedHead, .usHead { padding-top: 4px; }
@@ -227,17 +227,17 @@ body.calOpen .calScroll, body.calOpen .stWrap { padding-bottom: 72px; }
 .agTabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .agendaBody[data-tab="sched"] #unsched,
 .agendaBody[data-tab="unsched"] #schedCard,
-.agendaBody[data-tab="sched"] #plUnsched,
-.agendaBody[data-tab="unsched"] #plSchedCard { display: none; }
+.agendaBody[data-tab="sched"] :is(#plUnsched, .kindUns),
+.agendaBody[data-tab="unsched"] :is(#plSchedCard, .kindSched) { display: none; }
 /* the tab names the list, so the card header only keeps its buttons */
 #schedTitle,
 #usTitle,
 #schedCount,
 #usCount,
-#plSchedTitle,
-#plUsTitle,
-#plSchedCount,
-#plUsCount { display: none !important; }
+:is(#plSchedTitle, .kindSchedTitle),
+:is(#plUsTitle, .kindUsTitle),
+:is(#plSchedCount, .kindSchedCount),
+:is(#plUsCount, .kindUsCount) { display: none !important; }
 .schedHead, .usHead { justify-content: flex-end; }
 
 /* the list grows when the gauges are folded or hidden, and shrinks to leave room when they are open */

@@ -17,5 +17,5 @@ export const templateForDate = ({ plan: p, templates }, date) => {
 };
 
 /* each template has a colour (its own pick, else one from the palette by position) */
-export const TPL_COLORS = ["#7b9cff", "#5fcf9f", "#ffb454", "#ff7a90", "#c08bff", "#4fd1e0", "#e6d36a", "#9aa6b8"];
-export const tplColorOf = (templates, id) => { const i = templates.findIndex((t) => t.id === id); return i < 0 ? "" : templates[i].color || TPL_COLORS[i % TPL_COLORS.length]; };
+import { ITEM_COLORS } from "./palette.js";
+export const tplColorOf = (templates, id) => { const i = templates.findIndex((t) => t.id === id); return i < 0 ? "" : templates[i].color || ITEM_COLORS[i % ITEM_COLORS.length]; };

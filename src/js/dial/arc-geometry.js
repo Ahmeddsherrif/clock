@@ -1,11 +1,11 @@
-import { toMin } from "../domain/time.js";
+import { toMin, wrapDay } from "../domain/time.js";
 import { MAX_DUR, splitSegs } from "../domain/events.js";
 import { f2, setArcPath, setLine, pt } from "./face.js";
 import { dialAngle, dialMin } from "./angles.js";
-import { tailDrag, wrap1440, ringOf, gripDeg, setTail, setCtl, showTail, segEls } from "./arc-handles.js";
+import { tailDrag, ringOf, gripDeg, setTail, setCtl, showTail, segEls } from "./arc-handles.js";
 import { drawLead } from "./leader-lines.js";
 import { state } from "../store/data.js";
-import { queueGlow } from "../places/places.js";
+import { queueDialGlow } from "../shared/dial-layers.js";
 
 export function renderGeom(n) {
   const l = n.l, dg = tailDrag && tailDrag.id === l.id ? tailDrag.cur : null;
@@ -13,7 +13,7 @@ export function renderGeom(n) {
   const dur = dg ? Math.min(dg.dur, MAX_DUR) : l.alarm ? 0 : Math.min(l.durationMinutes, MAX_DUR);
   const alarm = dur <= 0.001;
   const win = dg ? dg.win : l.windowMin;
-  const start = wrap1440(dg ? dg.start : toMin(l.time));
+  const start = wrapDay(dg ? dg.start : toMin(l.time));
   n.gStart = start; n.gDur = dur; n.gWin = win;
   // one event = one or more pieces: cut at every 12:00, one half of the day on the inner rings and the other on the outer rings
   const segs = splitSegs(start, dur).map((sg, i) => ({ ...sg, i, r: ringOf(n, i), a: dialAngle(sg.m0), sweep: ((sg.o1 - sg.o0) / dialMin()) * 360 }));
@@ -78,6 +78,6 @@ export function renderGeom(n) {
     n.join.setAttribute("d", jd);
   }
   drawLead(n);
-  queueGlow();
+  queueDialGlow();
   return a;
 }

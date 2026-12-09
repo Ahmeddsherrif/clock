@@ -95,6 +95,10 @@ function placePillsInner() {
     // same steps as the calendar's events: the chip's icon goes first, then the whole chip, never a broken chip
     // (judged by the room the label is given, so a short name in a roomy label keeps its chip)
     if (maxW <= 100) pill.dataset.ap = "none"; else if (maxW <= 150) pill.dataset.ap = "text"; else pill.removeAttribute("data-ap");
+    // a tag like [Work] is never cut short while something else can give way: the pill's icon goes first, so the name keeps the room
+    pill.classList.remove("noIcon");
+    const clipped = () => [...pill.querySelectorAll(".evPrefix")].some((e) => e.scrollWidth > e.clientWidth + 1);
+    if (clipped()) { pill.classList.add("noIcon"); if (wraps()) { pill.classList.add("multi"); if (!pill.classList.contains("compact")) pill.classList.add("stack"); } }
     item.h = pill.offsetHeight;
   });
   const place = (n, left, top) => {

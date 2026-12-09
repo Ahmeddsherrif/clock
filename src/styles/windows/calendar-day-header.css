@@ -1,0 +1,125 @@
+/* ===== calendar day header ===== */
+.calHead { background: linear-gradient(180deg, #151923, #0e1117) !important; border-bottom: 1px solid rgba(255,255,255,.07); padding-top: 4px; }
+.calHeadCell { gap: 6px; padding: 6px 4px 10px; position: relative; }
+.calHeadCell:has(.calDayHead.today)::before { content: ""; position: absolute; inset: 2px 6px 4px; border-radius: 14px; background: linear-gradient(180deg, rgba(255,90,90,.10), transparent); pointer-events: none; }
+.calDayHead { padding: 4px 0 0 !important; gap: 4px; position: relative; }
+.calDayHead small { font-size: 10.5px; font-weight: 600; letter-spacing: .12em; }
+.calDayHead b { width: 40px; height: 40px; font-size: 19px; font-weight: 600; transition: background .15s, transform .15s; }
+.calDayHead:hover b { background: rgba(255,255,255,.09); transform: translateY(-1px); }
+.calDayHead.today b { box-shadow: 0 4px 16px rgba(255,90,90,.45); }
+.calTplSel { -webkit-appearance: none; appearance: none; position: relative; width: auto; min-width: 86px; max-width: calc(100% - 14px); margin: 0 auto; padding: 4px 24px 4px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 600; letter-spacing: .02em; text-align: left; color: var(--muted); background: rgba(255,255,255,.04) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6' fill='none' stroke='%239aa4b8' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1l4 4 4-4'/%3E%3C/svg%3E") no-repeat right 9px center; border: 1px solid rgba(255,255,255,.08); transition: border-color .15s, background-color .15s, color .15s; text-overflow: ellipsis; }
+.calTplSel:hover { color: var(--text); background-color: rgba(255,255,255,.08); border-color: color-mix(in srgb, var(--accent) 60%, transparent); }
+.calTplSel:focus-visible { outline: 2px solid color-mix(in srgb, var(--accent) 70%, transparent); outline-offset: 2px; }
+.calTplSel.picked { color: var(--text); background-color: color-mix(in srgb, var(--accent) 20%, transparent); border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
+.calTplSel.custom { color: #ffd9a0; background-color: rgba(255,177,94,.14); border-color: rgba(255,177,94,.45); }
+.calTplSel option { background: #1a1e26; color: var(--text); }
+
+/* no clipping: room above midnight for the 12 AM label / alarm chips, and the header never shrinks */
+.calHead, .calAllDay { flex: none; }
+.calScroll { padding-top: 16px; scroll-padding-top: 16px; }
+.calCol { overflow: clip; overflow-clip-margin: 18px; }
+.calHeadCell { overflow: visible; }
+
+/* ===== header: template row, strip, copy menu ===== */
+.calTplRow { display: flex; align-items: center; justify-content: center; gap: 4px; width: 100%; padding: 0 6px; box-sizing: border-box; min-width: 0; }
+.calTplRow .calTplSel { margin: 0; flex: 0 1 auto; min-width: 0; border-left: 3px solid var(--tc, rgba(255,255,255,.12)); }
+.calTplBtn { flex: none; width: 24px; height: 24px; padding: 0; display: grid; place-items: center; border-radius: 8px; font-size: 13px; line-height: 1; color: var(--muted); background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08); cursor: pointer; transition: color .15s, border-color .15s, background .15s; }
+.calTplBtn:hover { color: var(--text); border-color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, transparent); }
+.calTplSel.picked { background-color: color-mix(in srgb, var(--tc, var(--accent)) 22%, transparent); border-color: color-mix(in srgb, var(--tc, var(--accent)) 55%, transparent); border-left-color: var(--tc, var(--accent)); }
+.calStrip { position: relative; width: calc(100% - 20px); height: 5px; margin: 0 auto; border-radius: 3px; background: rgba(255,255,255,.06); overflow: hidden; }
+.calStrip i { position: absolute; top: 0; bottom: 0; background: var(--c); }
+.calStrip i.pl { opacity: .35; }
+.calStrip i.ev { top: 1px; bottom: 1px; border-radius: 2px; min-width: 2px; }
+.calTplTag { border-left: 3px solid var(--tc, transparent); }
+.calCopyMenu { position: fixed; z-index: 90; width: 230px; padding: 12px; display: flex; flex-direction: column; gap: 8px; background: #1a1e26; border: 1px solid #2f3541; border-radius: 14px; box-shadow: 0 16px 48px rgba(0,0,0,.6); color: var(--text); }
+.calCopyMenu h4 { margin: 0; font-size: 13px; }
+.ccList { max-height: 260px; overflow-y: auto; display: grid; gap: 2px; }
+.ccRow { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 8px; font-size: 12.5px; cursor: pointer; }
+.ccRow:hover { background: rgba(255,255,255,.06); } .ccRow small { margin-left: auto; color: #ffb15e; font-size: 10.5px; }
+.ccNote { color: var(--muted); font-size: 11px; }
+.ccGo { padding: 8px; border: 0; border-radius: 10px; font: inherit; font-weight: 700; color: #fff; background: var(--accent); cursor: pointer; }
+
+/* ===== happening-now glow in the calendar (same speed / strength as the clock) ===== */
+.calEv.live { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 70%, transparent), 0 0 calc(16px * var(--live-k)) -3px color-mix(in srgb, var(--c) 75%, transparent); animation: liveRing calc(2.4s / var(--live-speed)) ease-out infinite; background-image: linear-gradient(100deg, transparent 30%, color-mix(in srgb, var(--c) 24%, transparent) 50%, transparent 70%); background-size: 250% 100%; background-repeat: no-repeat; animation: liveSheen calc(4.5s / var(--live-speed)) ease-in-out infinite, liveRing calc(2.4s / var(--live-speed)) ease-out infinite; }
+@media (prefers-reduced-motion: reduce) { .calEv.live { animation: none; } }
+
+/* the side drawers sit above their scrim (not dimmed) and the Event / Place switch steps aside while one is open */
+body.drawerOpen .addModeDock { display: none; }
+.agenda { --drawer-z: 10; }
+body.drawerLeft .agenda { z-index: 10; }
+
+/* ===== calendar day header v2: weekday, date, one full-width template pill; reset / copy float in the corner ===== */
+.calHead { padding-top: 6px; background: linear-gradient(180deg, #161a24, #0d1016) !important; box-shadow: 0 1px 0 rgba(255,255,255,.05), 0 10px 24px -18px #000; }
+.calHeadCell { container-type: inline-size; align-items: stretch; gap: 8px; padding: 8px 6px 12px; min-width: 0; }
+.calHeadCell + .calHeadCell::after { content: ""; position: absolute; left: 0; top: 14px; bottom: 16px; width: 1px; background: linear-gradient(180deg, transparent, rgba(255,255,255,.07), transparent); pointer-events: none; }
+.calHeadCell > .calDayHead { align-self: center; }
+.calDayHead small { color: #7f8798; font-size: 10px; letter-spacing: .16em; }
+.calDayHead.today small { color: #ff7b7b; }
+.calDayHead b { width: 38px; height: 38px; font-size: 18px; }
+.calHeadCell:has(.calDayHead.today)::before { inset: 2px 4px 2px; border-radius: 16px; background: linear-gradient(180deg, rgba(255,90,90,.13), rgba(255,90,90,.02) 70%); box-shadow: inset 0 0 0 1px rgba(255,90,90,.16); }
+
+.calTplRow { display: block; width: 100%; padding: 0; position: static; }
+.calTplRow .calTplSel {
+  display: block; width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box; margin: 0; padding: 6px 22px 6px 11px; border-radius: 10px;
+  font-size: 11.5px; font-weight: 600; letter-spacing: .01em; text-align: left; text-overflow: ellipsis; white-space: nowrap; overflow: hidden;
+  border-left-width: 3px;
+}
+.calTplRow .calTplSel.custom { border-left-color: #ffb15e; }
+.calTplBtn { position: absolute; top: 10px; width: 22px; height: 22px; border-radius: 8px; font-size: 12px; opacity: 0; z-index: 2; }
+.calTplBtn[aria-label="Reset day to template"] { right: 8px; color: #ffd9a0; background: rgba(255,177,94,.12); border-color: rgba(255,177,94,.3); }
+.calHeadCell:is(:hover, :focus-within) .calTplBtn, .calHeadCell:has(.calDayHead.today) .calTplBtn[aria-label="Reset day to template"] { opacity: 1; }
+@media (hover: none) { .calTplBtn { opacity: 1; } }
+.calStrip { width: calc(100% - 8px); height: 4px; border-radius: 4px; }
+
+@container (max-width: 112px) {
+  .calDayHead b { width: 32px; height: 32px; font-size: 15px; }
+  .calDayHead small { font-size: 9px; letter-spacing: .1em; }
+  .calTplRow .calTplSel { font-size: 10.5px; padding: 5px 16px 5px 8px; border-radius: 9px; }
+  .calTplBtn { width: 20px; height: 20px; top: 6px; right: 4px !important; }
+}
+@container (max-width: 72px) {
+  .calDayHead b { width: 28px; height: 28px; font-size: 13px; }
+  .calDayHead small { font-size: 8px; letter-spacing: .06em; }
+  .calTplRow .calTplSel { font-size: 9px; padding: 4px 11px 4px 6px; border-left-width: 2px; }
+  .calTplBtn { display: none; }
+}
+
+/* long template names (e.g. "Vodafone Work Day at the office"): one line, cut with an ellipsis, full name in the tooltip and the open list */
+.calTplRow .calTplSel { text-overflow: ellipsis; overflow: hidden; white-space: nowrap; }
+.calTplSel option { white-space: normal; }
+.calMeta .ddBtn > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ddOpt .ddTxt { white-space: normal; overflow-wrap: anywhere; }
+
+/* calendar header: same blue "custom" look as the sidebar picker */
+.calTplSel.custom { color: var(--text); background-color: color-mix(in srgb, var(--accent) 20%, transparent); border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
+.calTplRow .calTplSel.custom { border-left-color: var(--accent); }
+.calTplBtn[aria-label="Reset day to template"] { color: var(--text); background: color-mix(in srgb, var(--accent) 20%, transparent); border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
+
+/* calendar header buttons: always visible, stacked vertically at the right edge */
+.calTplBtn { opacity: 1 !important; }
+.calTplBtn.calPeekBtn { right: 8px; top: 36px; touch-action: none; user-select: none; color: var(--text); background: color-mix(in srgb, var(--accent) 20%, transparent); border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
+
+/* add / edit place in the calendar: same fields as the normal add-place card (From + Minutes + length presets) */
+.calPlDlg .plRow { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); align-items: end; }
+.calPlDlg .plS { display: inline-flex; width: 100%; }
+.calPlDlg .plS .dd, .calPlDlg .plS .dd > .ddBtn { min-width: 0; }
+.calPlDlg .plPre { display: flex; flex-wrap: wrap; gap: 6px; }
+.calPlDlg .plPreB { height: 30px; padding: 0 12px; border: 1px solid #272d38; border-radius: 999px; background: #151922; color: var(--text); font-size: 12.5px; }
+.calPlDlg .plPreB:hover { border-color: var(--pc); }
+.calPlDlg .plPreB[aria-pressed="true"] { border-color: var(--pc); background: color-mix(in srgb, var(--pc) 22%, #1c212b); }
+
+/* stacking: shorter events sit above longer ones (set per event in --z); hover / drag / now-line stay above all */
+.calEv { z-index: var(--z, 2); }
+.calEv.calAlarm { z-index: 1500; }
+.calNow { z-index: 3000; }
+.calEv:hover { z-index: 2000; }
+.calEv.dragging, .calChip.dragging { z-index: 2100; }
+
+/* the red "now" line always sits above every event, alarm, hovered or dragged block */
+.calNow { z-index: 5000 !important; } .calNow .calNowTime { z-index: 5001; }
+
+/* Follow: keep the red line in view */
+.calFollow { height: 30px; padding: 0 12px; margin-right: 6px; border: 1px solid var(--line); border-radius: 10px; background: transparent; color: var(--text); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.calFollow[hidden] { display: none; }
+.calFollow:hover { background: var(--panel-2); }
+.calFollow[aria-pressed="true"] { background: color-mix(in srgb, #ff4d4d 22%, transparent); border-color: #ff4d4d; color: #ff8a8a; }

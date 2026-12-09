@@ -125,3 +125,22 @@ body.wiring .wireSvg { display: block; }
 .allowedRing { position: absolute; inset: 0; border-radius: 50%; pointer-events: none; z-index: 6; -webkit-mask: radial-gradient(circle, transparent 0 60%, #000 62% 100%); mask: radial-gradient(circle, transparent 0 60%, #000 62% 100%); animation: allowedIn .15s ease-out; }
 @keyframes allowedIn { from { opacity: 0; } to { opacity: 1; } }
 .wireTip.bad, .wireTip.bad small { color: #ff8a8a; }
+
+/* the same hover buttons on calendar blocks (components/item-controls.js): delete, unschedule and settings in a row on the top right */
+.calEv, .calPlace { --chipR: -7px; }
+.calEv:hover > .chipX, .calEv:focus-within > .chipX, .calPlace:hover > .chipX, .calEv:hover > .chipU, .calEv:focus-within > .chipU { display: grid; pointer-events: auto; }
+.calEv > .chipX, .calPlace > .chipX { z-index: 60; right: var(--chipR); }
+.calEv > .chipU, .calPlace > .chipU { right: 14px; }
+.calEv > .chipG, .calPlace > .chipG { right: 35px; }
+.calEv > .chipG svg, .calPlace > .chipG svg { width: 11px; height: 11px; }
+.calEv.dragging > .chipX, .calPlace.dragging > .chipX, body.dragCard .calEv > .chipX { display: none; }
+.calPlace > .chipX, .calPlace > .chipU, .calPlace > .chipG { right: 2px; pointer-events: auto; z-index: 70; }   /* stacked in the strip events leave free at the right, so they are never covered */
+.calPlace > .chipX { top: 4px; } .calPlace > .chipU { top: 26px; } .calPlace > .chipG { top: 48px; }
+.calPlace:hover > .chipU, .calPlace:focus-within > .chipU, .calPlace:hover > .chipG { display: grid; pointer-events: auto; }
+@media (hover: none) { .calEv > .chipX, .calPlace > .chipX { width: 22px; height: 22px; } .calEv > .chipU { right: 18px; } .calEv > .chipG { right: 43px; } }
+/* short blocks and alarms clip their content: the buttons sit inside, centred on the line */
+.calEv.short > .chipX, .calEv.calAlarm > .chipX { top: 50%; margin-top: -9px; right: 4px; }
+.calEv.short > .chipU, .calEv.calAlarm > .chipU { right: 25px; } .calEv.short > .chipG, .calEv.calAlarm > .chipG { right: 46px; }
+/* the settings button on a dial pill (same builder as the calendar block's) */
+.mark > .chipG { right: 35px; } .mark > .chipG svg { width: 11px; height: 11px; }
+.mark:hover > .chipG, .mark:focus-within > .chipG { display: grid; } .mark.drag > .chipG { display: none; }

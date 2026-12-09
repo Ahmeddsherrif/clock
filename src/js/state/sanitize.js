@@ -8,6 +8,19 @@ import {
   DEFAULTS, bool, num, pickSound, str, tm, col, isRec, timestamp, legacyClockSize, LINE_STYLES, GAUGE_DOMAINS,
   guessDomain,
 } from "./schema.js";
+import { F, cleanFields } from "./field-schema.js";
+import { eachKind } from "../shared/item-kinds.js";
+
+/** the saved lists of one kind (items, weekly pools, unscheduled cards), cleaned by the kind's own schema (shared/item-kinds.js) */
+function sanitizeKind(K, c, out, ctx) {
+  const S = K.schema, list = (name, spec, max) => {
+    const seen = new Set();
+    return (Array.isArray(c[name]) ? c[name] : []).filter((r) => isRec(r) && typeof r.id === "string" && !seen.has(r.id) && seen.add(r.id)).slice(0, max).map((r) => ({ id: r.id, ...cleanFields(spec, r, ctx) }));
+  };
+  out[K.stores.items] = list(K.stores.items, S.item, S.max.items);
+  out[K.stores.pools] = list(K.stores.pools, S.pool, S.max.pools);
+  out[K.stores.cards] = list(K.stores.cards, S.card, S.max.cards);
+}
 
 export function sanitize(c) {
   const D = DEFAULTS;
@@ -239,6 +252,7 @@ export function sanitize(c) {
     weekStart: ["0", "1", "2", "3", "4", "5", "6"].includes(String(d.weekStart)) ? String(d.weekStart) : D.display.weekStart,
     plannedDay: d.plannedDay === "replace" ? "replace" : "keep",
     placeHatch: bool(d.placeHatch, D.display.placeHatch),
+    arcHash: bool(d.arcHash, D.display.arcHash),
     placeMono: bool(d.placeMono, D.display.placeMono),
     eventMono: bool(d.eventMono, D.display.eventMono),
     placeStrength: ["soft", "medium", "vivid"].includes(d.placeStrength) ? d.placeStrength : D.display.placeStrength,
@@ -265,49 +279,14 @@ export function sanitize(c) {
     checked: timestamp(g.checked),
     history: (Array.isArray(g.history) ? g.history : []).filter((h) => h && timestamp(h.t)).slice(-12).map((h) => ({ t: h.t, v: Math.round(num(h.v, 0, 100, 50)) })),
   }));
-  const seenPl = new Set();
-  out.places = (Array.isArray(c.places) ? c.places : []).filter((p) => p && typeof p.id === "string" && !seenPl.has(p.id) && seenPl.add(p.id)).slice(0, 60).map((p) => ({
-    id: p.id,
-    name: str(p.name, "Place", 60),
-    icon: str(p.icon, "", 4),
-    enabled: bool(p.enabled, true),
-    tpl: typeof p.tpl === "string" && (out.templates || []).some((t) => t.id === p.tpl) ? p.tpl : "",   // a place of a template that no longer exists applies every day
-    date: /^\d{4}-\d{2}-\d{2}$/.test(p.date) && !p.tpl ? p.date : "",   // a place made for one planned date only
-    color: /^#[0-9a-f]{6}$/i.test(p.color) ? p.color : "#7b9cff",
-    cat: out.categories.some((x) => x.id === p.cat) ? p.cat : "",   // a place has a category, like an event
-    urg: bool(p.urg, false), imp: bool(p.imp, false),   // and a priority, like an event
-    start: Math.round(num(p.start, 0, 1439, 0)),
-    end: Math.round(num(p.end, 0, 1439, 0)),
-    ...(str(p.quota, "", 20) ? { quota: str(p.quota, "", 20) } : {}),   // a session of a weekly place pool
-  }));
-  const seenPp = new Set();
-  out.placePools = (Array.isArray(c.placePools) ? c.placePools : []).filter((q) => isRec(q) && typeof q.id === "string" && !seenPp.has(q.id) && seenPp.add(q.id)).slice(0, 30).map((q) => ({
-    id: q.id, name: str(q.name, "Place", 60) || "Place",
-    color: /^#[0-9a-f]{6}$/i.test(q.color) ? q.color : "#7b9cff",
-    cat: out.categories.some((x) => x.id === q.cat) ? q.cat : "",
-    urg: bool(q.urg, false), imp: bool(q.imp, false),
-    times: Math.round(num(q.times, 1, 7, 3)), minutes: Math.round(num(q.minutes, 5, 1440, 120)),
-    pos: isRec(q.pos) && typeof q.pos.x === "number" && typeof q.pos.y === "number" ? { x: num(q.pos.x, 0, 1, 0.5), y: num(q.pos.y, 0, 1, 0.5) } : null,
-  }));
-  // unscheduled places {id,name,color,cat,tpl,date,len,pos}: a place with no time yet (docked in the list, or floating at pos)
-  const seenPc = new Set();
-  out.placeCards = (Array.isArray(c.placeCards) ? c.placeCards : []).filter((k) => isRec(k) && typeof k.id === "string" && !seenPc.has(k.id) && seenPc.add(k.id)).slice(0, 60).map((k) => ({
-    id: k.id,
-    name: str(k.name, "Place", 60) || "Place",
-    color: /^#[0-9a-f]{6}$/i.test(k.color) ? k.color : "#7b9cff",
-    cat: out.categories.some((x) => x.id === k.cat) ? k.cat : "",
-    urg: bool(k.urg, false), imp: bool(k.imp, false),
-    poolFrom: str(k.poolFrom, "", 40),   // the weekly pool it was unscheduled from
-    tpl: typeof k.tpl === "string" && (out.templates || []).some((t) => t.id === k.tpl) ? k.tpl : "",
-    date: /^\d{4}-\d{2}-\d{2}$/.test(k.date) && !k.tpl ? k.date : "",
-    len: Math.round(num(k.len, 5, 1440, 120)),
-    pos: isRec(k.pos) && typeof k.pos.x === "number" && typeof k.pos.y === "number" ? { x: Math.round(num(k.pos.x, 0, 1, 0.5) * 10000) / 10000, y: Math.round(num(k.pos.y, 0, 1, 0.5) * 10000) / 10000 } : null,
-  }));
+  const kindCtx = { cats: new Set(out.categories.map((x) => x.id)), tpls: new Set((out.templates || []).map((x) => x.id)) };
+  eachKind((K) => { if (K.schema) sanitizeKind(K, c, out, kindCtx); });   // places (and any later kind): items, weekly pools and unscheduled cards from KINDS[...].schema
   // older saved data: give it the four default gauges once (if you remove one later, it stays removed)
   out.gaugesSeeded = bool(c.gaugesSeeded, false);
   if (!out.gaugesSeeded) {
     CORE_CATEGORIES.forEach((k) => { if (!out.gauges.some((g) => g.cat === k.id)) out.gauges.push(blankGauge(k.id, k.domain)); });
     out.gaugesSeeded = true;
   }
+  eachKind((k) => Object.values(k.stores).forEach((name) => { if (!Array.isArray(out[name])) out[name] = []; }));   // every kind has all its stores (a new kind needs no schema edit)
   return out;
 }

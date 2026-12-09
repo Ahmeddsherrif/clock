@@ -1,7 +1,7 @@
 import { detachEvent } from "../unscheduled/cards-model.js";
-import { isPlaceMode } from "../ui/add-mode.js";
+import { isActiveKind } from "../shared/kinds.js";
 import { eventsChanged, moveEvent, ensureEventPlace } from "../store/events.js";
-import { fmt12, toMin, fmtHM } from "../domain/time.js";
+import { fmt12, toMin, fmtHM, wrapDay } from "../domain/time.js";
 import { $ } from "../core/constants.js";
 import { eventColor } from "../state/load-and-backups.js";
 import { save } from "../sync/persistence.js";
@@ -20,6 +20,7 @@ import { renderLabelList } from "../windows/events-list.js";
 import { deleteEvent, openEventSettings } from "../events/event-settings.js";
 import { hideEventMenu, showEventMenu } from "../events/context-menu.js";
 import { state } from "../store/data.js";
+import { startTrack, trackMove } from "../shared/dial-track.js";
 
 export const syncTimeInput = (l) => {
   if (eventSettingsId === l.id && !eventSettings.hidden) {
@@ -44,7 +45,6 @@ export let drag = null, cardDrag = null; // cardDrag: an unscheduled card being 
      across the ring of ticks - AM <-> PM: inside it is the half kept inside the clock, outside it the other one
      in or out on one side    - the place in the stack, ring by ring
    The two edges differ, so a pointer resting on the ticks never flickers between the halves. */
-const RIM_IN = 47, RIM_OUT = 50;   // dial units: back inside below the first, outside beyond the second
 const RING_STEP = 4.2, DEAD = 2.4; // how far to pull for the next ring, and the wobble a plain time drag may have
 function restack(r) {
   const same = drag.out === drag.out0, id = drag.n.l.id;
@@ -67,11 +67,8 @@ function restack(r) {
 }
 // start moving an event around the dial (grabbed by its pill, or by its arc: `fromArc`)
 export function beginMoveDrag(n, e, captureEl, fromArc = false) {
-  const rc = clockEl.getBoundingClientRect();
-  const cx = rc.left + rc.width / 2, cy = rc.top + rc.height / 2;
-  const ang = (ev) => (Math.atan2(ev.clientX - cx, -(ev.clientY - cy)) * 180) / Math.PI;
-  const rad = (ev) => (Math.hypot(ev.clientX - cx, ev.clientY - cy) / (rc.width / 2)) * 50;   // distance from the centre, in dial units
-  drag = { x0: e.clientX, y0: e.clientY, slop: e.pointerType === "touch" ? 8 : 4, started: fromArc, tgt: e.target, n, ang, rad, rad0: rad(e), out0: rad(e) > RIM_IN, out: rad(e) > RIM_IN, pris: new Map(layerPri), lanes: new Map(labelNodes.map((x) => [x.l.id, x.lane || 0])), slot: "", prev: ang(e), acc: 0, startMin: toMin(n.l.time), before: n.l.time, moved: false, fromArc, hit: captureEl };
+  const tr = startTrack(e, toMin(n.l.time));   // angle, radius and AM / PM tracking: shared with every kind (shared/dial-track.js)
+  drag = { x0: e.clientX, y0: e.clientY, slop: e.pointerType === "touch" ? 8 : 4, started: fromArc, tgt: e.target, n, ...tr, pris: new Map(layerPri), lanes: new Map(labelNodes.map((x) => [x.l.id, x.lane || 0])), slot: "", before: n.l.time, moved: false, fromArc, hit: captureEl };
   if (!fromArc && e.pointerType === "touch") drag.lp = setTimeout(() => {   // held without moving: the actions menu
     if (drag && drag.n === n && !drag.moved) { drag.longPressed = true; showEventMenu(e.clientX, e.clientY, n.l.id, () => startPillRename(n), n.pill, true); }
   }, 550);
@@ -88,21 +85,7 @@ export const dragMove = (e) => {
     clearTimeout(drag.lp);
   }
   const l = drag.n.l;
-  const a = drag.ang(e);   // a pill and an arc are dragged the same way: round the dial
-  let d = a - drag.prev;
-  if (d > 180) d -= 360;
-  if (d < -180) d += 360;
-  drag.prev = a;
-  drag.acc += d;
-  const r = drag.rad(e), halves = !state.display.dial24;
-  if (halves) drag.out = drag.out ? r >= RIM_IN : r > RIM_OUT;
-  const snap = e.shiftKey ? 1 : 5;
-  let m = Math.round((drag.startMin + (drag.acc / 360) * dialMin()) / snap) * snap;
-  m = ((m % 1440) + 1440) % 1440;
-  if (halves) {   // the side the pointer is on decides AM or PM, however far round it has been turned
-    const pm = (drag.startMin >= 720) !== (drag.out !== drag.out0);
-    m = (m % 720) + (pm ? 720 : 0);
-  }
+  const { r, minute: m } = trackMove(drag, e, e.shiftKey ? 1 : 5);   // a pill and an arc are dragged the same way: round the dial; the side of the rim picks AM / PM
   const t = fmtHM(m), retimed = t !== l.time, bumped = false;   // free movement: an arc may be dragged anywhere round the clock, over other arcs too
   if (bumped) drag.moved = true;
   if (retimed) {
@@ -163,7 +146,7 @@ export function init() {
   /* ---- drag a label around the dial ---- */
   dragTip = $("#dragTip");
   marksEl.addEventListener("pointerdown", (e) => {
-    if (isPlaceMode()) return;   // events can only be moved in Event mode
+    if (!isActiveKind("event")) return;   // events can only be moved in Event mode
     const pill = e.target.closest(".mark");
     const n = pill && labelNodes.find((x) => x.pill === pill);
     if (!n || e.button > 0 || e.target.closest(".ren, .renGear")) return;

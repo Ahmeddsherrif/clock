@@ -71,7 +71,7 @@
 .wwDay .wwName i { color: var(--tc, var(--accent)); background: color-mix(in srgb, var(--tc, var(--accent)) 18%, transparent); }
 .wwDay.on::before { background: var(--tc, var(--accent)); }
 #schedCard > .schedHead,
-#plSchedCard > .schedHead { align-self: start; margin-top: 8px; }
+:is(#plSchedCard, .kindSched) > .schedHead { align-self: start; margin-top: 8px; }
 
 /* ===== Week planner v2: name on the left, picker fills the rest of the row ===== */
 #wwDays { gap: 10px; margin-top: 14px; }
@@ -100,7 +100,7 @@
 #wwDays .wwDay .ddBtn:hover:not(:disabled), #wwDays .wwDay .ddBtn[aria-expanded="true"] { border-color: color-mix(in srgb, var(--tc, var(--accent)) 70%, transparent); }
 @media (max-width: 360px) { #wwDays > .wwDay { grid-template-columns: 1fr; gap: 8px; } }
 #schedCard > .schedHead,
-#plSchedCard > .schedHead { align-self: center; margin-top: 0; }
+:is(#plSchedCard, .kindSched) > .schedHead { align-self: center; margin-top: 0; }
 
 /* ===== confirm popup ===== */
 .cfmLayer { position: fixed; inset: 0; z-index: 300; display: grid; place-items: center; padding: 16px; }

@@ -1,7 +1,8 @@
-import { fmt12 } from "../domain/time.js";
+import { fmt12, wrapDay } from "../domain/time.js";
 import { hourEl, clockEl } from "../dial/face.js";
 import { dialMin } from "../dial/angles.js";
-import { editingTpl, previewing, setEditingTpl, scrubMin, setScrubMin, scrubDrag, setScrubDrag, setScrubDirty } from "../schedule/day-view.js";
+import { setEditingTpl } from "./design-state.js";
+import { editingTpl, previewing, scrubMin, setScrubMin, scrubDrag, setScrubDrag, setScrubDirty } from "../schedule/day-view.js";
 import { refreshUI } from "../settings/refresh-ui.js";
 import { scrubTimeEl, scrubResetBtn, tplBarPick } from "./day-instances.js";
 import { state } from "../store/data.js";
@@ -23,7 +24,7 @@ export function syncScrubUI() {
   }
 }
 function setScrub(m) {
-  m = ((Math.round(m) % 1440) + 1440) % 1440;   // no stop at midnight: the arm goes round and round
+  m = wrapDay(Math.round(m));   // no stop at midnight: the arm goes round and round
   if (m === scrubMin) return;
   setScrubMin(m); setScrubDirty(true);
   syncScrubUI();
