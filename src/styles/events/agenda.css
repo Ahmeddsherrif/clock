@@ -86,3 +86,13 @@
 
 /* idle dimming applies to every list row (upcoming included) even if the pointer or focus rests in the list; only the live event stays lit */
 .agenda :is(.agGroup, .ag, .agOrder, .agAdd, .agEmpty) { transition: opacity .6s ease; }
+
+/* ---- polish: today's plan list ---- */
+.agGroup { letter-spacing: .06em; text-transform: uppercase; font-size: 10.5px; opacity: .8; }
+.ag { border-radius: 10px; transition: background .18s ease, box-shadow .18s ease, opacity .4s; }
+.ag:hover { background: rgba(255,255,255,.07); box-shadow: inset 0 0 0 1px rgba(255,255,255,.06); }
+.ag.live { background: color-mix(in srgb, var(--c, var(--accent)) 12%, transparent); box-shadow: inset 2px 0 0 var(--c, var(--accent)); }
+.ck { border-radius: 50%; transition: background .18s ease, transform .15s ease, box-shadow .18s ease; }
+.ck:hover { transform: scale(1.1); box-shadow: 0 0 0 3px color-mix(in srgb, var(--c, var(--accent)) 25%, transparent); }
+.ag.done .eventName { opacity: .55; text-decoration: line-through; text-decoration-color: rgba(255,255,255,.25); }
+@media (prefers-reduced-motion: reduce) { .ag, .ck { transition: none; } }

@@ -7,7 +7,7 @@ import { eventColor } from "../state/load-and-backups.js";
 import { labelNodes, setLabelNodes, gLabels, gCtl, marksEl, setFocusN, arcsEl, firstBuild, setFirstBuild } from "./face.js";
 import { clockNow, shownEventsForDate } from "../schedule/day-view.js";
 import { updatePastEventDim } from "../events/live-status.js";
-import { hitW, BTN_TIPS, BTN_ICONS, BTN_ICON_OF, showTail } from "./arc-handles.js";
+import { buildGrip, BTN_TIPS, BTN_ICONS, BTN_ICON_OF, showTail } from "./arc-handles.js";
 import { LANE_TOP, relaneLive } from "./lanes.js";
 import { layoutLabels } from "./leader-lines.js";
 import { buildAgenda } from "../sidebar/agenda-list.js";
@@ -75,20 +75,8 @@ export function buildFace() {
     // heads: event start, event end, notification start, and the lone alarm slicer. Each one owns its hover buttons.
     n.c = svgEl("g", { class: "ctlSet" });
     const mkTail = (kind, tip, buttons = []) => {
-      const c = svgEl("g", { class: `ctl ctl-${kind}` });
-      c.style.setProperty("--c", color);
-      const g = svgEl("g", { class: `tail tail-${kind}` });
-      const title = svgEl("title"); title.textContent = tip;
-      // `data-move` on the alarm: its one slicer is also what you drag to move it
-      const hw = hitW(), hitAttrs = { class: "tailHit", x: -hw / 2, y: -2.6, width: hw, height: 5.2, rx: Math.min(1.3, hw / 2) };
-      if (kind === "alarm") hitAttrs["data-move"] = "1"; else hitAttrs["data-tail"] = kind;
-      const hit = svgEl("rect", hitAttrs);
-      const grip = svgEl("g", { class: "grip" });
-      // every head shares one look; an alarm is simply a single one
-      grip.append(svgEl("rect", { class: "gripGlow", x: -0.85, y: -2.7, width: 1.7, height: 5.4, rx: 0.85 }),
-        svgEl("rect", { class: "gripBody", x: -0.45, y: -2.3, width: 0.9, height: 4.6, rx: 0.45 }),
-        svgEl("rect", { class: "gripCore", x: -0.15, y: -1.55, width: 0.3, height: 3.1, rx: 0.15 }));
-      g.append(title, hit, grip);
+      const hitExtra = kind === "alarm" ? { "data-move": "1" } : { "data-tail": kind };
+      const { c, g, hit } = buildGrip(kind, color, tip, hitExtra);
       const btns = buttons.map(([act, side]) => {
         const stem = svgEl("line", { class: "stem" });
         const bridge = svgEl("line", { class: "bridge" });   // an invisible, wide copy: the pointer can cross from the head to the button

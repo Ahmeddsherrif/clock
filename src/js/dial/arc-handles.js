@@ -13,6 +13,22 @@ export const hitW = () => Math.max(2.6, Math.min(5.5, 18 / ((clockEl.clientWidth
 const GRIP_LEN = 1.7; // how much room one grip takes along the arc (dial units): handles are kept this far apart
 export const HEAD_LEN = 4.6; // how far a head reaches across the arc (dial units, radially) at full size
 export const gripDeg = (r, k = 1) => ((GRIP_LEN * k) / r) * (180 / Math.PI);
+/* ONE pillar for everything that has a start or an end on the dial (events AND places): the same shapes, the same hit area,
+   the same classes, so it looks, hovers and drags identically. Returns {c, g, hit}; callers add buttons or listeners. */
+export const buildGrip = (kind, color, tip, hitExtra = {}) => {
+  const c = svgEl("g", { class: `ctl ctl-${kind}` });
+  c.style.setProperty("--c", color);
+  const g = svgEl("g", { class: `tail tail-${kind}` });
+  const title = svgEl("title"); title.textContent = tip;
+  const hw = hitW(), hit = svgEl("rect", { class: "tailHit", x: -hw / 2, y: -2.6, width: hw, height: 5.2, rx: Math.min(1.3, hw / 2), ...hitExtra });
+  const grip = svgEl("g", { class: "grip" });
+  grip.append(svgEl("rect", { class: "gripGlow", x: -0.85, y: -2.7, width: 1.7, height: 5.4, rx: 0.85 }),
+    svgEl("rect", { class: "gripBody", x: -0.45, y: -2.3, width: 0.9, height: 4.6, rx: 0.45 }),
+    svgEl("rect", { class: "gripCore", x: -0.15, y: -1.55, width: 0.3, height: 3.1, rx: 0.15 }));
+  g.append(title, hit, grip);
+  c.append(g);
+  return { c, g, hit };
+};
 export const showTail = (t, on) => { if (t) t.c.style.display = on ? "" : "none"; };
 // the head sits across the arc (its long side runs from the centre outwards): its centre line is the exact time it sets.
 // `k` is the head's size: 1 normally, smaller when many rings are stacked (see computeLanes) so neighbouring heads never touch

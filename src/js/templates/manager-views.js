@@ -28,6 +28,7 @@ import { fmt12 } from "../domain/time.js";
 import { PRI_GROUPS, priKey } from "../domain/priority.js";
 import { eventColor, evMono } from "../state/load-and-backups.js";
 import { GEAR_ICON } from "../core/constants.js";
+import { designMenuBtn } from "./design-io.js";
 import { trackPointer } from "../ui/pointer-track.js";
 
 export let tplDeleting = "", wkDeleting = "";
@@ -416,7 +417,8 @@ function renderDesignSide() {
   [["days", "Days", state.templates.length], ["week", "Week"]].forEach(([id, label, n]) => {
     const b = button("", `<span>${label}</span>${n === undefined ? "" : `<em>${n}</em>`}`, () => { dsTab = id; renderDesignSide(); }); b.setAttribute("role", "tab"); b.setAttribute("aria-selected", String(tab === id)); tabs.append(b);
   });
-  ctlBody.append(tabs); ctl.append(ctlBody);
+  const tabRow = mkEl("div", "dsTabRow"); tabRow.append(tabs, designMenuBtn(() => renderDesignSide()));
+  ctlBody.append(tabRow); ctl.append(ctlBody);
   body.append(top, ctl, card("dsData", tab === "week" ? weekTabEl() : daysTabEl()));
   body.scrollTop = keep;
 }

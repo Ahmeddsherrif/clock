@@ -6,6 +6,8 @@ import { state } from "../store/data.js";
 import { save } from "../sync/persistence.js";
 import { toast } from "../components/toast.js";
 import { arcsEl, clockEl, labelNodes, pt, f2, placeLabelItems, layoutFlag } from "../dial/face.js";
+import { LANE_TOP, OUTER_R } from "../dial/lanes.js";
+import { buildGrip, setTail } from "../dial/arc-handles.js";
 import { pillBounds, layoutLabels } from "../dial/leader-lines.js";
 import { dialMin, dialAngle } from "../dial/angles.js";
 import { isActiveKind } from "../shared/kinds.js";
@@ -253,8 +255,8 @@ export function renderPlaces() {
       hp.style.fill = `url(#${pid})`; vis.append(hp);
     }
     // the label: a pill outside the arc, like an event's, joined to the band by a short leader line
-    const mid = (s.a + sweep / 2) % 360;
-    if (sweep > 6 && s.len === longest.get(p.id) && p.name && state.display.placeNames !== false) {
+    const mid = ((s.a % 360) + 360) % 360;   // the label hangs off the START pillar, like an event's pill hangs off its start
+    if (sweep > 6 && s.first && p.name && state.display.placeNames !== false) {
       // same time + AM / PM chip (sun or moon) that an event pill carries
       const hm = (m) => { const h = Math.floor(wrapDay(m) / 60), mm = Math.round(wrapDay(m) % 60) % 60; return { t: `${h % 12 || 12}:${String(mm).padStart(2, "0")}`, pm: h >= 12 }; };
       const runs = nameRuns(p.name, 14);
@@ -267,7 +269,7 @@ export function renderPlaces() {
       const IS = .95 * AF, CHW = (.38 + .3 + .5) * AF + IS + AW, CHH = AF * 1.25 + .12 * AF + .3;   // the chip: icon, gap, letters, padding (as .ap on an event pill)
       const H = 2.09 * F, PAD = .78 * F, ICO = 1.2 * F, GAP = .55 * F, TG = .42 * TF;
       const w = PAD + ICO + GAP + NW + GAP + W0 + TG + CHW + PAD;
-      const th = (mid * Math.PI) / 180, base = (s.inside ? RIM : ro) + 5 + (s.inside ? W * 0 : 0);
+      const th = (mid * Math.PI) / 180, base = RIM + 5;
       const lr = base + (w / 2) * Math.abs(Math.sin(th)) + (H / 2) * Math.abs(Math.cos(th));   // upright pill, pushed out so it never overlaps the band
       let [lx, ly] = pt(lr, mid);
       {   // keep the pill on screen and clear of the readout / list / buttons, like the event pills
@@ -278,7 +280,7 @@ export function renderPlaces() {
           lx = (cx - rc.left) / sc; ly = (cy - rc.top) / sc;
         }
       }
-      const [qx, qy] = pt(s.inside ? RIM : ro, mid), lbl = svgEl("g", { class: "placeLbl", transform: `translate(${f2(lx)} ${f2(ly)})` });
+      const [qx, qy] = pt(s.inside ? LANE_TOP : OUTER_R, mid), lbl = svgEl("g", { class: "placeLbl", transform: `translate(${f2(lx)} ${f2(ly)})` });
       // the pill and its line follow the AM / PM line style of events: solid, dashed (hashed) or dotted
       const ls = (s.m0 + s.len / 2) % 1440 >= 720 ? state.display.pmLine : state.display.amLine, hashed = ls === "dashed" || ls === "dotted";
       const leadEl = svgEl("line", { class: "plLead" + (hashed ? " ls-" + ls : ""), x1: f2(qx), y1: f2(qy), x2: f2(lx), y2: f2(ly), stroke: pcol(p) });
@@ -350,9 +352,13 @@ export function renderPlaces() {
       defs.append(lg);
       g.append(svgEl("line", { class: "placeEdge" + (real ? "" : " cut"), x1: x0, y1: y0, x2: x1, y2: y1, stroke: real ? `url(#${eg})` : pcol(p) }));
       if (!real) return;
-      const h = svgEl("line", { class: "placeEdgeHit", x1: x0, y1: y0, x2: x1, y2: y1 });
-      h.addEventListener("pointerdown", (e) => startGesture(e, p, kind));
-      g.append(h);
+      // the pillar is the very same grip an event uses (buildGrip + setTail): same shape, same spot on the arc, same hover look.
+      // Dragging it stretches the place from that end, exactly like an event's start / end head.
+      const gp = buildGrip("place-" + kind, pcol(p), kind === "start" ? "Drag the start to stretch the place" : "Drag the end to stretch the place");
+      setTail(gp, s.inside ? LANE_TOP : OUTER_R, a);   // on the same first ring an event's pillar uses: inside the clock for the inner half, outside for the other
+      gp.hit.addEventListener("pointerdown", (e) => startGesture(e, p, kind));
+      if (kind === "end") gp.c.style.opacity = "0";   // a place shows ONE pillar, at its start (like an event); the end stays draggable but unseen
+      g.append(gp.c);
     });
     const tip = svgEl("title"); tip.textContent = `${p.name}: ${fmt12(p.start)} – ${fmt12(p.end)}. Drag to move, drag an end to stretch.`; g.append(tip);
     layer.append(g);

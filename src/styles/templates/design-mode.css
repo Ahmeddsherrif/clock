@@ -298,3 +298,25 @@ body:not(.tplEdit) .dsDaysPop { display: none; }
 .dayPalDot { width: 28px; height: 28px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; padding: 0; }
 .dayPalDot:hover { transform: scale(1.1); }
 .dayPalDot.on { border-color: #fff; }
+
+/* three-dots import / export menu beside the Days | Week tabs */
+.dsTabRow { display: flex; align-items: center; gap: 6px; }
+.dsTabRow .agTabs { flex: 1; min-width: 0; }
+.dsMore { position: relative; flex: none; }
+.dsMoreBtn { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 10px; border: 1px solid rgba(255,255,255,.08); background: color-mix(in srgb, var(--panel) 82%, transparent); color: var(--muted); cursor: pointer; transition: background .15s, color .15s; }
+.dsMoreBtn:hover, .dsMoreBtn[aria-expanded="true"] { background: rgba(255,255,255,.08); color: var(--text); }
+.dsMoreMenu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 20; min-width: 210px; padding: 5px; border-radius: 12px; background: var(--panel); border: 1px solid rgba(255,255,255,.1); box-shadow: 0 14px 36px rgba(0,0,0,.55); display: flex; flex-direction: column; gap: 2px; }
+.dsMoreMenu[hidden] { display: none; }
+.dsMoreMenu button { text-align: left; padding: 9px 11px; border: 0; border-radius: 8px; background: none; color: var(--text); font-size: 13px; cursor: pointer; }
+.dsMoreMenu button:hover:not(:disabled) { background: rgba(255,255,255,.08); }
+.dsMoreMenu button:disabled { opacity: .4; cursor: default; }
+
+/* import / export menu: grouped, with icons and a one-line description per item */
+.dsMoreMenu { min-width: 292px; padding: 6px; }
+.dsMoreHead { padding: 8px 10px 4px; font-size: 10.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.dsMoreSep { height: 1px; margin: 5px 6px; background: rgba(255,255,255,.07); }
+.dsMoreMenu button { display: flex; align-items: flex-start; gap: 11px; width: 100%; }
+.dsMoreMenu button > svg { flex: none; margin-top: 2px; color: var(--accent); }
+.dsMoreMenu button > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.dsMoreMenu button b { font-weight: 600; font-size: 13px; }
+.dsMoreMenu button small { font-size: 11.5px; line-height: 1.3; color: var(--muted); white-space: normal; }

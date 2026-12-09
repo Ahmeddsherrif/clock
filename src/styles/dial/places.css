@@ -179,3 +179,25 @@ body[data-kind="event"] .arcs .placeBand, body[data-kind="event"] .arcs .placeHi
 .plEditPill .pepGear { flex: none; width: 26px; height: 26px; padding: 0; display: grid; place-items: center; border: 0; border-radius: 50%; background: transparent; color: #cfd5e3; cursor: pointer; }
 .plEditPill .pepGear:hover, .plEditPill .pepGear:focus-visible { background: rgba(255,255,255,.12); color: #fff; outline: none; }
 .plEditPill .pepGear svg { width: 16px; height: 16px; }
+
+/* ---- polish: calmer, more refined places ---- */
+.arcs .place .placeBand { fill-opacity: .9; stroke-width: .25; stroke-linejoin: round; filter: drop-shadow(0 0 1.6px color-mix(in srgb, var(--pc) 22%, transparent)); }
+.arcs .place .placeHatch { opacity: .6; }
+/* far edge: a quiet solid hairline instead of a busy dashed one */
+.arcs .place .placeFar { stroke-width: .22; stroke-dasharray: none; opacity: .32; }
+/* rim track: a bright, rounded, softly glowing rail */
+.arcs .place .placeRim { stroke-width: .85; opacity: .95; stroke-linecap: round; filter: drop-shadow(0 0 1.1px var(--pc)) drop-shadow(0 0 3px color-mix(in srgb, var(--pc) 45%, transparent)); }
+.arcs .place:hover .placeRim { stroke-width: 1.15; opacity: 1; }
+.arcs .place:hover .placeFar { opacity: .6; }
+.arcs .place:hover .placeBand { fill-opacity: 1; }
+/* side edges: fade out instead of hard dashed cuts (e.g. at the 12:00 split) */
+.arcs .place .placeEdge { stroke-width: .4; opacity: .55; }
+.arcs .place .placeEdge.cut { stroke-dasharray: none; opacity: .1; }
+/* leader line: fine and light, so the pill feels attached rather than tied on */
+.arcs .plLead { stroke-width: .28; opacity: .55; stroke-linecap: round; }
+.arcs .plLead.ls-dashed { stroke-width: .3; opacity: .65; stroke-dasharray: .9 1.1; }
+.arcs .plLead.ls-dotted { stroke-width: .5; opacity: .7; }
+/* pill: gentle lift on hover */
+.arcs .placeLbl { transition: opacity .18s ease, filter .2s ease; }
+.arcs .placeLbl:hover { filter: drop-shadow(0 0 2px color-mix(in srgb, var(--pc, currentColor) 60%, transparent)); }
+@media (prefers-reduced-motion: reduce) { .arcs .placeLbl { transition: none; } }

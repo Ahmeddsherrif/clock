@@ -62,3 +62,15 @@
 @media (prefers-reduced-motion: reduce) { .arcs .cbIn, .arcs .cbtn, .arcs .stem, .arcs .grip { transition: none; } }
 .hand, .hub { pointer-events: none; }   /* so the hands never block an arc handle */
 .simple .arcs .lg, .simple .arcs .cg { display: none; }
+
+/* ---- polish: calmer, more refined event arcs ---- */
+.arcs .dur { stroke-linecap: round; filter: drop-shadow(0 0 .9px color-mix(in srgb, currentColor 60%, transparent)) drop-shadow(0 .12px .35px rgba(0,0,0,.8)); }
+.arcs .trk { stroke-width: .35; opacity: .22; stroke-linecap: round; }
+.arcs .rem { stroke-linecap: round; opacity: .3; stroke-dasharray: .9 1.1; }
+.arcs .conn { stroke-width: .3; opacity: .4; stroke-dasharray: .8 1.2; stroke-linecap: round; }
+.arcs .node { filter: drop-shadow(0 0 1px currentColor); }
+.arcs .join { opacity: .75; }
+/* pillars: softer resting state, a clear lift on hover */
+.arcs .grip { opacity: .92; }
+.arcs .gripBody { filter: drop-shadow(0 .15px .5px rgba(0,0,0,.75)); }
+@media (prefers-reduced-motion: reduce) { .arcs .dur { transition: none; } }
